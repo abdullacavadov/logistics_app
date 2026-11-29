@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Link } from 'react-router-dom'
+import { MyWorkspaceSidebar } from '../marketplace/components/MyWorkspaceSidebar'
 import { Plus, Pencil, Truck } from 'lucide-react'
 import { catalogApi } from '../catalog/catalogApi'
 import { vehiclesApi } from '../vehicles/vehiclesApi'
@@ -53,11 +53,12 @@ export default function OffersPage() {
 
   return (
     <div className="app-shell" data-theme="light">
+      <MyWorkspaceSidebar />
       <div className="workspace">
-        <header className="topbar"><div className="page-title"><h1>Marşrutlarım</h1></div><div className="my-load-actions"><Link className="outline-action" to="/my/vehicles">Nəqliyyat vasitələrim</Link><Link className="outline-action" to="/my/assignments">Sifarişlərim</Link></div></header>
+        <header className="topbar"><div className="page-title"><h1>Marşrutlarım</h1></div></header>
         <main className="content-area"><section className="form-page">
           <div className="form-page-heading"><div><span className="overline">CARRIER WORKSPACE</span><h2>{editing ? 'Təklifi redaktə et' : 'Yeni daşıma təklifi'}</h2><p>Marşrut, yükləmə tarixi, tutum və təklif etdiyiniz nəqliyyat vasitələrinin sayını daxil edin.</p></div></div>
-          {vehicles.isLoading || countries.isLoading || bodyTypes.isLoading ? <div className="my-loads-state">Məlumatlar yüklənir…</div> : !vehicles.data?.length ? <div className="my-loads-state"><Truck size={30} /><strong>Əvvəlcə nəqliyyat vasitəsi əlavə edin</strong><p>Daşıma təklifi yaratmaq üçün aktiv vasitəniz olmalıdır.</p><Link className="primary-button" to="/my/vehicles">Nəqliyyat vasitəsi əlavə et</Link></div> : (
+          {vehicles.isLoading || countries.isLoading || bodyTypes.isLoading ? <div className="my-loads-state">Məlumatlar yüklənir…</div> : !vehicles.data?.length ? <div className="my-loads-state"><Truck size={30} /><strong>Əvvəlcə nəqliyyat vasitəsi əlavə edin</strong><p>Daşıma təklifi yaratmaq üçün aktiv vasitəniz olmalıdır.</p><a className="primary-button" href="/my/vehicles">Nəqliyyat vasitəsi əlavə et</a></div> : (
             <form className="data-form" onSubmit={submit}><section className="data-form-section"><div className="data-form-grid">
               
               <label className="data-field"><span>Başlanğıc ölkə *</span><select required value={form.from_country_id} onChange={e => { const selected = countries.data?.find(country => country.id === Number(e.target.value)); setForm(s => ({ ...s, from_country_id: e.target.value, from_location_id: '', currency: selected?.default_currency ?? s.currency })) }}><option value="">Ölkə seçin</option>{(countries.data ?? []).map(x => <option key={x.id} value={x.id}>{x.name}</option>)}</select></label>
