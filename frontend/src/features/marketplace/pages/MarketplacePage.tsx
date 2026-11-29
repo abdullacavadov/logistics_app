@@ -217,16 +217,33 @@ export default function MarketplacePage() {
     const loadsQuery = useLoads(loadFilters);
     const vehicleOffersQuery = useQuery({
         queryKey: ["marketplace-vehicle-offers", query, fromCountry, fromCity, toCountry, toCity, vehicleType, minWeight, maxWeight, minVolume, maxVolume, dateFrom, minPrice, maxPrice, currency, pageNumber],
-        queryFn: async () => (await api.get<{ data: any[]; meta: { total: number; current_page: number; last_page: number } }>("/offers", { params: {
-            per_page: 12, page: pageNumber, search: query || undefined,
-            from_country_id: fromCountry || undefined, from_location_id: fromCity || undefined,
-            to_country_id: toCountry || undefined, to_location_id: toCity || undefined,
-            load_vehicle_type_id: vehicleType || undefined,
-            min_weight: minWeight || undefined, max_weight: maxWeight || undefined,
-            min_volume: minVolume || undefined, max_volume: maxVolume || undefined,
-            date: dateFrom || undefined, min_price: minPrice || undefined, max_price: maxPrice || undefined,
-            currency: currency || undefined,
-        } })).data,
+        queryFn: async () => {
+            // Laravel paginator for /offers returns pagination fields at the top level,
+            // unlike /loads which already exposes them inside a meta object.
+            const response = await api.get<{
+                data: any[];
+                total: number;
+                current_page: number;
+                last_page: number;
+            }>("/offers", { params: {
+                per_page: 12, page: pageNumber, search: query || undefined,
+                from_country_id: fromCountry || undefined, from_location_id: fromCity || undefined,
+                to_country_id: toCountry || undefined, to_location_id: toCity || undefined,
+                load_vehicle_type_id: vehicleType || undefined,
+                min_weight: minWeight || undefined, max_weight: maxWeight || undefined,
+                min_volume: minVolume || undefined, max_volume: maxVolume || undefined,
+                date: dateFrom || undefined, min_price: minPrice || undefined, max_price: maxPrice || undefined,
+                currency: currency || undefined,
+            } });
+            return {
+                data: response.data.data,
+                meta: {
+                    total: response.data.total,
+                    current_page: response.data.current_page,
+                    last_page: response.data.last_page,
+                },
+            };
+        },
         enabled: kind === "vehicle",
         staleTime: 20_000,
     });
