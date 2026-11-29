@@ -10,6 +10,7 @@ import LoadDetailsPage from '../features/loads/LoadDetailsPage'
 import LoadsMapPage from '../features/loads/map/LoadsMapPage'
 import VehiclesPage from '../features/vehicles/VehiclesPage'
 import OffersPage from '../features/offers/OffersPage'
+import RouteFormPage from '../features/offers/RouteFormPage'
 import SubscriptionPage from '../features/subscriptions/SubscriptionPage'
 import AdminSubscriptionPlansPage from '../features/subscriptions/AdminSubscriptionPlansPage'
 import AssignmentsPage from '../features/assignments/AssignmentsPage'
@@ -28,6 +29,7 @@ export function AppRouter() {
       <Route path="/loads/:id/edit" element={<RequireAuth><LoadFormPage /></RequireAuth>} />
       <Route path="/my/vehicles" element={<RequireAuth><VehiclesPage /></RequireAuth>} />
       <Route path="/my/offers" element={<RequireAuth><OffersPage /></RequireAuth>} />
+      <Route path="/my/routes/new" element={<RequireAuth><RouteFormPage /></RequireAuth>} />
       <Route path="/my/assignments" element={<RequireAuth><AssignmentsPage /></RequireAuth>} />
       <Route path="/drivers/offers" element={<RequireAuth><DriverOffersPage /></RequireAuth>} />
       <Route path="/pricing-analytics" element={<SubscriptionPage />} />
