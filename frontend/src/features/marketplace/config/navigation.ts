@@ -1,11 +1,10 @@
-import { BookOpen, ChartNoAxesCombined, CircleHelp, ClipboardList, FileText, House, Info, LayoutGrid, Map, Network, Route, Shield, Truck, UserRound } from 'lucide-react'
+import { BookOpen, ChartNoAxesCombined, CircleHelp, ClipboardList, FileText, House, Info, LayoutGrid, Map, Network, Route, Shield, UserRound } from 'lucide-react'
 
 export const primaryNav = [
     { label: "Bütün elanlar", icon: House },
     { label: "Mənim elanlarım", icon: LayoutGrid },
     { label: "Yük xəritəsi", icon: Map },
     { label: "Marşrutlarım", icon: Route },
-    { label: "Nəqliyyat vasitələrim", icon: Truck },
     { label: "Sifarişlərim", icon: ClipboardList },
     { label: "Xidmətlərimiz", icon: Network },
     { label: "Tariflər və Analitika", icon: ChartNoAxesCombined },
