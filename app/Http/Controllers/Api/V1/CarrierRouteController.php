@@ -109,18 +109,20 @@ class CarrierRouteController extends Controller
         ];
     }
 
-    private function normalize(array $data): array
+    private function normalize(array $data, ?object $existing = null): array
     {
-        $ready = (bool) ($data['is_ready_for_loading'] ?? false);
-        $negotiable = (bool) ($data['price_negotiable'] ?? true);
+        $ready = (bool) ($data['is_ready_for_loading'] ?? $existing->is_ready_for_loading ?? false);
+        $negotiable = (bool) ($data['price_negotiable'] ?? $existing->price_negotiable ?? true);
         $data['loading_date'] = $ready ? null : ($data['loading_date'] ?? $existing->loading_date ?? null);
         $data['is_ready_for_loading'] = $ready;
         $data['price_negotiable'] = $negotiable;
-        $price = $data['price'] ?? $existing->price ?? null;\n        if ($negotiable || $price === null) {
+        $price = $data['price'] ?? $existing->price ?? null;
+        if ($negotiable || $price === null) {
             $data['price'] = null;
             $data['currency'] = null;
         } else {
-            $data['currency'] = strtoupper($data['currency']);
+            $data['price'] = $price;
+            $data['currency'] = strtoupper($data['currency'] ?? $existing->currency ?? 'USD');
         }
         return $data;
     }
