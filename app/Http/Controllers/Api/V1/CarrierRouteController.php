@@ -75,7 +75,7 @@ class CarrierRouteController extends Controller
         $data = $request->validate($this->rules(true));
         $this->validateLocations($data, $route);
         $this->enforceQuantityLimit($request, (int) ($data['quantity'] ?? $route->quantity));
-        DB::table('carrier_routes')->where('id', $id)->update($this->normalize($data) + ['updated_at' => now()]);
+        DB::table('carrier_routes')->where('id', $id)->update($this->normalize($data, $route) + ['updated_at' => now()]);
 
         return response()->json(['data' => DB::table('carrier_routes')->find($id)]);
     }
@@ -113,10 +113,10 @@ class CarrierRouteController extends Controller
     {
         $ready = (bool) ($data['is_ready_for_loading'] ?? false);
         $negotiable = (bool) ($data['price_negotiable'] ?? true);
-        $data['loading_date'] = $ready ? null : ($data['loading_date'] ?? null);
+        $data['loading_date'] = $ready ? null : ($data['loading_date'] ?? $existing->loading_date ?? null);
         $data['is_ready_for_loading'] = $ready;
         $data['price_negotiable'] = $negotiable;
-        if ($negotiable || !isset($data['price'])) {
+        $price = $data['price'] ?? $existing->price ?? null;\n        if ($negotiable || $price === null) {
             $data['price'] = null;
             $data['currency'] = null;
         } else {
