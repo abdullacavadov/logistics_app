@@ -71,7 +71,16 @@ export default function OffersPage() {
       <MarketplaceSidebar theme={theme} page={page} onNavigate={changePage} />
       <div className="workspace">
         <MarketplaceTopbar page={page} theme={theme} country={country} onCountryChange={setCountry} onNavigate={changePage} onToggleTheme={() => setTheme(value => value === 'light' ? 'dark' : 'light')} showNotices={showNotices} onToggleNotices={() => setShowNotices(value => !value)} onLogin={() => navigate('/login')} userName={auth.data?.data.user.name ?? null} onLogout={() => logout.mutate()} onToggleMobileMenu={() => setShowMobileMenu(value => !value)} />
-        {showMobileMenu && <div className="mobile-menu-panel">{[...primaryNav, ...secondaryNav].map(({ label, icon: Icon }) => <button key={label} onClick={() => changePage(label)}><Icon size={18} />{label}</button>)}</div>
+        {showMobileMenu && (
+          <div className="mobile-menu-panel">
+            {[...primaryNav, ...secondaryNav].map(({ label, icon: Icon }) => (
+              <button key={label} onClick={() => changePage(label)}>
+                <Icon size={18} />
+                {label}
+              </button>
+            ))}
+          </div>
+        )}
         <main className="content-area"><section className="form-page">
           <div className="form-page-heading"><div><span className="overline">CARRIER WORKSPACE</span><h2>{editing ? 'Təklifi redaktə et' : 'Yeni daşıma təklifi'}</h2><p>Marşrut, yükləmə tarixi, tutum və təklif etdiyiniz nəqliyyat vasitələrinin sayını daxil edin.</p></div></div>
           {vehicles.isLoading || countries.isLoading || bodyTypes.isLoading ? <div className="my-loads-state">Məlumatlar yüklənir…</div> : !vehicles.data?.length ? <div className="my-loads-state"><Truck size={30} /><strong>Əvvəlcə nəqliyyat vasitəsi əlavə edin</strong><p>Daşıma təklifi yaratmaq üçün aktiv vasitəniz olmalıdır.</p><button type="button" className="primary-button" onClick={() => navigate("/my/vehicles")}>Nəqliyyat vasitəsi əlavə et</button></div> : (
