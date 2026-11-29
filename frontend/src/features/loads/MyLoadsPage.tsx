@@ -111,6 +111,7 @@ export default function MyLoadsPage() {
     const cancel = useCancelLoad();
     const archive = useArchiveLoad();
     const [theme, setTheme] = useState<"light" | "dark">("light");
+    const [country, setCountry] = useState("AZ Azərbaycan");
     const [showNotices, setShowNotices] = useState(false);
     const [showMobileMenu, setShowMobileMenu] = useState(false);
     const rows = loads.data?.data ?? [];
@@ -130,8 +131,8 @@ export default function MyLoadsPage() {
                 <MarketplaceTopbar
                     page={page}
                     theme={theme}
-                    country="AZ Azərbaycan"
-                    onCountryChange={() => undefined}
+                    country={country}
+                    onCountryChange={setCountry}
                     onNavigate={changePage}
                     onToggleTheme={() => setTheme(theme === "light" ? "dark" : "light")}
                     showNotices={showNotices}

@@ -211,6 +211,7 @@ export default function LoadDetailsPage() {
   const logout = useLogout()
   const apply = useMutation({ mutationFn: () => api.post(`/loads/${loadId}/applications`, {}) })
   const [theme, setTheme] = useState<'light' | 'dark'>('light')
+  const [country, setCountry] = useState('AZ Azərbaycan')
   const [showNotices, setShowNotices] = useState(false)
   const [mapOpen, setMapOpen] = useState(false)
   const [showMobileMenu, setShowMobileMenu] = useState(false)
@@ -224,8 +225,8 @@ export default function LoadDetailsPage() {
         <MarketplaceTopbar
           page="Yük detalları"
           theme={theme}
-          country="AZ Azərbaycan"
-          onCountryChange={() => undefined}
+          country={country}
+          onCountryChange={setCountry}
           onNavigate={changePage}
           onToggleTheme={() => setTheme(theme === 'light' ? 'dark' : 'light')}
           showNotices={showNotices}

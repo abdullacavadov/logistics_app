@@ -1,6 +1,11 @@
 import { useState, type FormEvent } from 'react'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { MyWorkspaceSidebar } from '../marketplace/components/MyWorkspaceSidebar'
+import { MarketplaceSidebar } from '../marketplace/components/MarketplaceSidebar'
+import { MarketplaceTopbar } from '../marketplace/components/MarketplaceTopbar'
+import { MarketplaceMobileNav } from '../marketplace/components/MarketplaceMobileNav'
+import { primaryNav, secondaryNav, pagePaths } from '../marketplace/config/navigation'
+import { useAuth, useLogout } from '../auth/hooks/useAuth'
 import { Plus, Pencil, Truck } from 'lucide-react'
 import { catalogApi } from '../catalog/catalogApi'
 import { vehiclesApi } from '../vehicles/vehiclesApi'
@@ -10,6 +15,16 @@ const blank = { vehicle_id: '', from_country_id: '', from_location_id: '', to_co
 const statusLabel: Record<VehicleOffer['status'], string> = { draft: 'Qaralama', active: 'Aktiv', applied: 'Müraciət var', agreed: 'Razılaşdırılıb', busy: 'Məşğuldur', completed: 'Tamamlanıb', cancelled: 'Ləğv edilib', expired: 'Müddəti bitib' }
 
 export default function OffersPage() {
+  const navigate = useNavigate()
+  const location = useLocation()
+  const auth = useAuth()
+  const logout = useLogout()
+  const [theme, setTheme] = useState<'light' | 'dark'>('light')
+  const [country, setCountry] = useState('AZ Azərbaycan')
+  const [showNotices, setShowNotices] = useState(false)
+  const [showMobileMenu, setShowMobileMenu] = useState(false)
+  const page = Object.entries(pagePaths).find(([, path]) => path === location.pathname)?.[0] ?? 'Marşrutlarım'
+  const changePage = (label: string) => { navigate(pagePaths[label] ?? '/'); setShowMobileMenu(false) }
   const client = useQueryClient()
   const offers = useQuery({ queryKey: ['my-offers'], queryFn: offersApi.mine })
   const vehicles = useQuery({ queryKey: ['vehicles'], queryFn: vehiclesApi.list })
@@ -52,13 +67,14 @@ export default function OffersPage() {
   const errorText = error?.response?.data?.error?.message ?? error?.response?.data?.message ?? (save.isError ? 'Təklifi yadda saxlamaq mümkün olmadı.' : '')
 
   return (
-    <div className="app-shell" data-theme="light">
-      <MyWorkspaceSidebar />
+    <div className="app-shell" data-theme={theme}>
+      <MarketplaceSidebar theme={theme} page={page} onNavigate={changePage} />
       <div className="workspace">
-        <header className="topbar"><div className="page-title"><h1>Marşrutlarım</h1></div></header>
+        <MarketplaceTopbar page={page} theme={theme} country={country} onCountryChange={setCountry} onNavigate={changePage} onToggleTheme={() => setTheme(value => value === 'light' ? 'dark' : 'light')} showNotices={showNotices} onToggleNotices={() => setShowNotices(value => !value)} onLogin={() => navigate('/login')} userName={auth.data?.data.user.name ?? null} onLogout={() => logout.mutate()} onToggleMobileMenu={() => setShowMobileMenu(value => !value)} />
+        {showMobileMenu && <div className="mobile-menu-panel">{[...primaryNav, ...secondaryNav].map(({ label, icon: Icon }) => <button key={label} onClick={() => changePage(label)}><Icon size={18} />{label}</button>)}</div>
         <main className="content-area"><section className="form-page">
           <div className="form-page-heading"><div><span className="overline">CARRIER WORKSPACE</span><h2>{editing ? 'Təklifi redaktə et' : 'Yeni daşıma təklifi'}</h2><p>Marşrut, yükləmə tarixi, tutum və təklif etdiyiniz nəqliyyat vasitələrinin sayını daxil edin.</p></div></div>
-          {vehicles.isLoading || countries.isLoading || bodyTypes.isLoading ? <div className="my-loads-state">Məlumatlar yüklənir…</div> : !vehicles.data?.length ? <div className="my-loads-state"><Truck size={30} /><strong>Əvvəlcə nəqliyyat vasitəsi əlavə edin</strong><p>Daşıma təklifi yaratmaq üçün aktiv vasitəniz olmalıdır.</p><a className="primary-button" href="/my/vehicles">Nəqliyyat vasitəsi əlavə et</a></div> : (
+          {vehicles.isLoading || countries.isLoading || bodyTypes.isLoading ? <div className="my-loads-state">Məlumatlar yüklənir…</div> : !vehicles.data?.length ? <div className="my-loads-state"><Truck size={30} /><strong>Əvvəlcə nəqliyyat vasitəsi əlavə edin</strong><p>Daşıma təklifi yaratmaq üçün aktiv vasitəniz olmalıdır.</p><button type="button" className="primary-button" onClick={() => navigate("/my/vehicles")}>Nəqliyyat vasitəsi əlavə et</button></div> : (
             <form className="data-form" onSubmit={submit}><section className="data-form-section"><div className="data-form-grid">
               
               <label className="data-field"><span>Başlanğıc ölkə *</span><select required value={form.from_country_id} onChange={e => { const selected = countries.data?.find(country => country.id === Number(e.target.value)); setForm(s => ({ ...s, from_country_id: e.target.value, from_location_id: '', currency: selected?.default_currency ?? s.currency })) }}><option value="">Ölkə seçin</option>{(countries.data ?? []).map(x => <option key={x.id} value={x.id}>{x.name}</option>)}</select></label>
@@ -83,6 +99,7 @@ export default function OffersPage() {
           </section>
         </section></main>
       </div>
+      <MarketplaceMobileNav page={page} onNavigate={changePage} onToggleMore={() => setShowMobileMenu(value => !value)} />
     </div>
   )
 }
