@@ -291,7 +291,7 @@ export default function MarketplacePage() {
         )?.[0] ?? "Bütün elanlar";
     const [theme, setTheme] = useState<"light" | "dark">("light");
     const [filterOpen, setFilterOpen] = useState(false);
-    const [country, setCountry] = useState("🇦🇿 Azərbaycan");
+    const [country, setCountry] = useState("AZ Azərbaycan");
     const [saved, setSaved] = useState<string[]>([]);
     const [showNotices, setShowNotices] = useState(false);
     const [showMobileMenu, setShowMobileMenu] = useState(false);
@@ -668,7 +668,7 @@ export default function MarketplacePage() {
                                 <div className="map-route route-a" />
                                 <div className="map-route route-b" />
                                 {[
-                                    ["Bakı", "🇦🇿", "47%", "56%", "133"],
+                                    ["Bakı", "AZ", "47%", "56%", "133"],
                                     ["İstanbul", "🇹🇷", "24%", "66%", "186"],
                                     ["Moskva", "🇷🇺", "54%", "22%", "82"],
                                     ["Tbilisi", "🇬🇪", "39%", "47%", "31"],

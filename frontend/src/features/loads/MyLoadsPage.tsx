@@ -130,7 +130,7 @@ export default function MyLoadsPage() {
                 <MarketplaceTopbar
                     page={page}
                     theme={theme}
-                    country="🇦🇿 Azərbaycan"
+                    country="AZ Azərbaycan"
                     onCountryChange={() => undefined}
                     onNavigate={changePage}
                     onToggleTheme={() => setTheme(theme === "light" ? "dark" : "light")}

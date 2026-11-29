@@ -224,7 +224,7 @@ export default function LoadDetailsPage() {
         <MarketplaceTopbar
           page="Yük detalları"
           theme={theme}
-          country="🇦🇿 Azərbaycan"
+          country="AZ Azərbaycan"
           onCountryChange={() => undefined}
           onNavigate={changePage}
           onToggleTheme={() => setTheme(theme === 'light' ? 'dark' : 'light')}
