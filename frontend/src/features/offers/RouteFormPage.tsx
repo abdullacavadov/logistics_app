@@ -1,7 +1,7 @@
 import { useMemo, useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ArrowLeft, Check, ChevronDown, MapPin, Plus, Search, X } from 'lucide-react'
+import { Check, ChevronDown, MapPin, Plus, Search, X } from 'lucide-react'
 import { catalogApi, type Country, type LoadVehicleType } from '../catalog/catalogApi'
 import { routesApi, type CarrierRoutePayload } from './routesApi'
 import logoLight from '../../assets/img/logo-light.png'
@@ -75,7 +75,7 @@ export default function RouteFormPage() {
   const filteredCountries = countryList.filter(x => x.name.toLocaleLowerCase().includes(countrySearch.toLocaleLowerCase()))
   const filteredGroups = groups.filter(g => g.label.toLocaleLowerCase().includes(bodySearch.toLocaleLowerCase()) || g.items.some(x => x.name.toLocaleLowerCase().includes(bodySearch.toLocaleLowerCase())))
   const activeGroup = groups.find(g => g.key === activeCategory)
-  const activeItems = activeGroup?.items.filter(x => x.name.toLocaleLowerCase().includes(bodySearch.toLocaleLowerCase())) ?? []
+  const activeItems = activeGroup && (!bodySearch.trim() || activeGroup.label.toLocaleLowerCase().includes(bodySearch.toLocaleLowerCase())) ? activeGroup.items : activeGroup?.items.filter(x => x.name.toLocaleLowerCase().includes(bodySearch.toLocaleLowerCase())) ?? []
 
   const save = useMutation({
     mutationFn: (payload: CarrierRoutePayload) => routesApi.create(payload),
