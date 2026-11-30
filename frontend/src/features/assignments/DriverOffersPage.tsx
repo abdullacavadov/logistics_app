@@ -1,6 +1,7 @@
 import { useMemo } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { MyWorkspaceSidebar } from '../marketplace/components/MyWorkspaceSidebar'
+import { UnifiedTopbar } from '../marketplace/components/UnifiedTopbar'
 import { Link, useSearchParams } from 'react-router-dom'
 import { api } from '../../lib/api'
 import type { Load } from '../loads/types'
@@ -51,7 +52,7 @@ export default function DriverOffersPage() {
 
   return (
     <div className="app-shell" data-theme="light"><MyWorkspaceSidebar /><div className="workspace">
-      <header className="topbar"><div className="page-title"><h1>Sürücü seçimi</h1></div><Link className="outline-action" to={`/loads/${loadId}`}>Elana qayıt</Link></header>
+      <UnifiedTopbar page="Sürücü seçimi" />
       <main className="content-area"><section className="form-page">
         <div className="form-page-heading"><div><span className="overline">DRIVER MARKETPLACE</span><h2>{load.data?.title ?? 'Yük üzrə sürücülər'}</h2><p>Yükün marşrutu və yükləmə tarixinə uyğun aktiv sürücü təklifləri.</p></div></div>
         {load.isLoading ? <div className="my-loads-state">Yük məlumatları yüklənir…</div> : load.isError || !load.data ? <div className="my-loads-state">Yük tapılmadı və ya bu elana giriş yoxdur.</div> : offers.isLoading ? <div className="my-loads-state">Sürücü təklifləri yüklənir…</div> : offers.isError ? <div className="my-loads-state">Sürücü təkliflərini əldə etmək mümkün olmadı.</div> : !candidates.length ? <div className="my-loads-state">Bu yükün tarix və tutum tələblərinə uyğun aktiv sürücü təklifi tapılmadı.</div> : <div className="my-loads-list">
