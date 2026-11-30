@@ -103,6 +103,11 @@
     object-fit: contain;
 }
 
+.load-body-type-trigger > .load-body-type-placeholder {
+    flex: 0 0 42px;
+    text-align: center;
+}
+
 .load-body-type-placeholder {
     width: 42px;
     height: 42px;
