@@ -33,6 +33,41 @@ class CarrierRouteController extends Controller
         )->paginate($request->integer('per_page', 15))]);
     }
 
+    public function adminPending(Request $request)
+    {
+        if (!DB::table('user_roles')->where(['user_id' => $request->user()->id, 'role' => 'admin'])->exists()) {
+            return $this->error('forbidden', 'Administrator hüququ lazımdır', 403);
+        }
+
+        $rows = DB::table('carrier_routes as r')
+            ->join('users as u', 'u.id', '=', 'r.user_id')
+            ->leftJoin('countries as fc', 'fc.id', '=', 'r.from_country_id')
+            ->leftJoin('countries as tc', 'tc.id', '=', 'r.to_country_id')
+            ->leftJoin('locations as fl', 'fl.id', '=', 'r.from_location_id')
+            ->leftJoin('locations as tl', 'tl.id', '=', 'r.to_location_id')
+            ->leftJoin('load_vehicle_types as lvt', 'lvt.id', '=', 'r.load_vehicle_type_id')
+            ->where('r.status', 'pending_moderation')->orderBy('r.created_at')
+            ->select('r.*', 'u.name as carrier_name', 'fc.name as from_country_name', 'fl.name as from_location_name',
+                'tc.name as to_country_name', 'tl.name as to_location_name', 'lvt.name as load_vehicle_type_name')
+            ->paginate($request->integer('per_page', 20));
+
+        return response()->json($rows);
+    }
+
+    public function moderate(Request $request, int $id)
+    {
+        if (!DB::table('user_roles')->where(['user_id' => $request->user()->id, 'role' => 'admin'])->exists()) {
+            return $this->error('forbidden', 'Administrator hüququ lazımdır', 403);
+        }
+        $data = $request->validate(['decision' => 'required|in:approve,reject']);
+        $route = DB::table('carrier_routes')->where('id', $id)->first();
+        if (!$route) return $this->error('not_found', 'Marşrut tapılmadı', 404);
+        if ($route->status !== 'pending_moderation') return $this->error('bad_status', 'Yalnız moderasiya gözləyən marşrutlara qərar verilə bilər', 409);
+        $status = $data['decision'] === 'approve' ? 'active' : 'rejected';
+        DB::table('carrier_routes')->where('id', $id)->update(['status' => $status, 'updated_at' => now()]);
+        return response()->json(['data' => ['id' => $id, 'status' => $status]]);
+    }
+
     public function mine(Request $request)
     {
         return response()->json(['data' => DB::table('carrier_routes as r')
@@ -57,7 +92,7 @@ class CarrierRouteController extends Controller
 
         $id = DB::table('carrier_routes')->insertGetId($this->normalize($data) + [
             'user_id' => $request->user()->id,
-            'status' => 'active',
+            'status' => 'pending_moderation',
             'created_at' => now(),
             'updated_at' => now(),
         ]);
