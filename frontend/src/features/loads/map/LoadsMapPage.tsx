@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useNavigate } from 'react-router-dom'
+import { usePersistentTheme } from '../../marketplace/hooks/usePersistentTheme'
 import { Filter, MapPin, X, ChevronLeft, ChevronRight, LoaderCircle, Truck, CalendarDays, RefreshCw, List, Map as MapIcon } from 'lucide-react'
 import { api } from '../../../lib/api'
 import { loadsApi } from '../api/loadsApi'
@@ -69,7 +70,7 @@ function toListing(load: Load) {
 
 export default function LoadsMapPage() {
   const navigate = useNavigate()
-  const [theme, setTheme] = useState<'light' | 'dark'>('light')
+  const [theme, setTheme] = usePersistentTheme()
   const [country, setCountry] = useState('AZ Azərbaycanca')
   const [showNotices, setShowNotices] = useState(false)
   const [showMobileMenu, setShowMobileMenu] = useState(false)
