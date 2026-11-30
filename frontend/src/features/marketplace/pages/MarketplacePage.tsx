@@ -415,7 +415,7 @@ export default function MarketplacePage() {
                                     }
                                     onClick={() => setKind("vehicle")}
                                 >
-                                    <b>{statsQuery.data?.vehicles.active.toLocaleString("az-AZ") ?? "—"}</b> <Truck size={18} /> Nəqliyyat vasitələri
+                                    <b>{statsQuery.data?.vehicles.active.toLocaleString("az-AZ") ?? "—"}</b> <Truck size={18} /> Marşrutlar
                                 </button>
                             </div>
                             <section className="search-tools">

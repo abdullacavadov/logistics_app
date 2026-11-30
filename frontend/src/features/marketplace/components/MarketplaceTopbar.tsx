@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Bell, Bookmark, ChevronDown, LogOut, Menu, Moon, Sun, UserRound } from 'lucide-react'
+import { Bell, Bookmark, ChevronDown, LogOut, Menu, Moon, Sun, UserRound, User } from 'lucide-react'
 
 interface MarketplaceTopbarProps {
   page: string
@@ -48,7 +48,7 @@ export function MarketplaceTopbar({
             <UserRound size={16} /> {userName ?? 'Daxil ol'} <ChevronDown size={14} />
           </button>
           {profileOpen && userName && <div className="notice-popover profile-menu" role="menu">
-            <button role="menuitem" onClick={() => { setProfileOpen(false); onNavigate('Profil') }}>Profil</button>
+            <button role="menuitem" onClick={() => { setProfileOpen(false); onNavigate('Profil') }}><User size={15} />Profil</button>
             <button role="menuitem" onClick={() => { setProfileOpen(false); onLogout() }}><LogOut size={15} /> Çıxış</button>
           </div>}
         </div>
