@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { MyWorkspaceSidebar } from '../marketplace/components/MyWorkspaceSidebar'
 import { UnifiedTopbar } from '../marketplace/components/UnifiedTopbar'
 import { api } from '../../lib/api'
+import { formatUsdPrice } from '../../lib/money'
 
 type Assignment = {
   id: number; load_id: number; driver_user_id: number; status: string; initiated_by: string
@@ -129,7 +130,7 @@ export default function AssignmentsPage() {
             </article>)}
           </div>}
           <section className="my-loads-section"><div className="my-loads-section-heading"><div><h3>Yük müraciətləri</h3><p>Sürücünün göndərdiyi müraciətlər və sizə gələn müraciətlər</p></div><button className="my-loads-refresh" onClick={() => applications.refetch()} disabled={applications.isFetching}>Yenilə</button></div>
-            {applications.isLoading ? <div className="my-loads-state">Müraciətlər yüklənir…</div> : applications.isError ? <div className="my-loads-state">Müraciətləri əldə etmək mümkün olmadı.</div> : !applications.data?.length ? <div className="my-loads-state">Müraciət yoxdur.</div> : <div className="my-loads-list">{applications.data.map(app => <article className="my-load-card" key={app.id}><div className="my-load-card-main"><div className="my-load-card-top"><span className="my-load-id">APP-{app.id}</span><span className="my-load-status status-published">{statusLabels[app.status] ?? app.status}</span></div><h4>{app.load_title}</h4><div className="my-load-meta"><span>{app.viewer_role === 'shipper' ? 'Sürücü: ' + app.carrier_name : 'Müraciətiniz'}</span><span>{app.price == null ? 'Qiymət razılaşma ilə' : Number(app.price).toLocaleString('az-AZ') + ' ' + 'USD'}</span></div>{app.message && <p>{app.message}</p>}</div>
+            {applications.isLoading ? <div className="my-loads-state">Müraciətlər yüklənir…</div> : applications.isError ? <div className="my-loads-state">Müraciətləri əldə etmək mümkün olmadı.</div> : !applications.data?.length ? <div className="my-loads-state">Müraciət yoxdur.</div> : <div className="my-loads-list">{applications.data.map(app => <article className="my-load-card" key={app.id}><div className="my-load-card-main"><div className="my-load-card-top"><span className="my-load-id">APP-{app.id}</span><span className="my-load-status status-published">{statusLabels[app.status] ?? app.status}</span></div><h4>{app.load_title}</h4><div className="my-load-meta"><span>{app.viewer_role === 'shipper' ? 'Sürücü: ' + app.carrier_name : 'Müraciətiniz'}</span><span>{app.price == null ? 'Qiymət razılaşma ilə' : formatUsdPrice(app.price, app.currency)}</span></div>{app.message && <p>{app.message}</p>}</div>
               {app.viewer_role === 'shipper' && app.status === 'pending' && <div className="my-load-actions"><button className="primary-button" onClick={() => decide.mutate({ id: app.id, decision: 'accept' })}>Təsdiqlə</button><button className="outline-action is-danger" onClick={() => decide.mutate({ id: app.id, decision: 'reject' })}>Rədd et</button></div>}
             </article>)}</div>}
           </section>
