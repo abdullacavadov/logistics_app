@@ -299,7 +299,7 @@ export default function MarketplacePage() {
         )?.[0] ?? "Bütün elanlar";
     const [theme, setTheme] = useState<"light" | "dark">("light");
     const [filterOpen, setFilterOpen] = useState(false);
-    const [country, setCountry] = useState("AZ Azərbaycan");
+    const [country, setCountry] = useState("AZ Azərbaycanca");
     const [saved, setSaved] = useState<string[]>([]);
     const [showNotices, setShowNotices] = useState(false);
     const [showMobileMenu, setShowMobileMenu] = useState(false);
