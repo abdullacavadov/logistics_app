@@ -110,7 +110,7 @@ export function DetailDialog({ load, loading = false, error = false, open, onClo
         : null
     const price = load?.price == null
         ? (load?.price_negotiable ? 'Razılaşma ilə' : null)
-        : `${Number(load.price).toLocaleString('az-AZ')}${load.currency ? ` ${load.currency}` : ''}`
+        : `${Number(load.price).toLocaleString('az-AZ')} USD`
     const channel = load?.applications && channelLabels[load.applications]
     const pickupDate = isEnabled(load?.is_ready_for_loading) ? null : formatDate(load?.pickup_from)
     const publishedAt = formatDateTime(load?.created_at)
