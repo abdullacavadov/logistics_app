@@ -831,7 +831,7 @@ export default function LoadFormPage() {
                                     {form.price_mode === "fixed" && (
                                         <div className="data-form-grid">
                                             <label className="data-field">
-                                                <span>Qiymət *</span>
+                                                <span>Qiymət (USD) *</span>
                                                 <input
                                                     required
                                                     type="number"
