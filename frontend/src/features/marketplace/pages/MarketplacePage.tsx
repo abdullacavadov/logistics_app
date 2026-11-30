@@ -480,7 +480,7 @@ export default function MarketplacePage() {
                                     <div>
                                         <strong>Ətraflı filtrlər</strong>
                                         <small>{kind === "load" ? "Yüklər üçün parametrlər" : "Marşrut təklifləri üçün tutum, tarix, yük yeri növü və qiymət filtrləri"}</small>
-                                        <small>Qiymətlər USD ilə göstərilir.</small>
+                                        <small>Qiymət filtrləri USD üçündür.</small>
                                     </div>
                                     <label>
                                         <span>Yükləmə şəhəri</span>
@@ -516,11 +516,11 @@ export default function MarketplacePage() {
                                         <input type="date" value={dateTo} min={dateFrom || undefined} onChange={(e) => { setDateTo(e.target.value); setPageNumber(1); }} />
                                     </label>}
                                     <label>
-                                        <span>Minimum qiymət</span>
+                                        <span>Minimum qiymət (USD)</span>
                                         <input type="number" min="0" value={minPrice} onChange={(e) => { setMinPrice(e.target.value); setPageNumber(1); }} placeholder="0" />
                                     </label>
                                     <label>
-                                        <span>Maksimum qiymət</span>
+                                        <span>Maksimum qiymət (USD)</span>
                                         <input type="number" min="0" value={maxPrice} onChange={(e) => { setMaxPrice(e.target.value); setPageNumber(1); }} placeholder="—" />
                                     </label>
                                     {kind === "load" && <label>
