@@ -11,6 +11,7 @@ import { MarketplaceTopbar } from '../../marketplace/components/MarketplaceTopba
 import { MarketplaceMobileNav } from '../../marketplace/components/MarketplaceMobileNav'
 import { primaryNav, secondaryNav, pagePaths } from '../../marketplace/config/navigation'
 import { useAuth, useLogout } from '../../auth/hooks/useAuth'
+import { formatUsdPrice } from '../../../lib/money'
 import './loads-map.css'
 
 type CatalogItem = { id: number; name: string; iso2?: string | null }
@@ -57,7 +58,7 @@ function toListing(load: Load) {
     toFlag: load.to_country_iso2 ?? '', cargo: load.cargo_type_name ?? 'Digər yük',
     weight: `${(Number(load.weight_kg) / 1000).toLocaleString('az-AZ', { maximumFractionDigits: 2 })} ton`,
     vehicle: load.load_vehicle_type_name ?? 'Nəqliyyat növü göstərilməyib',
-    price: load.price === null ? 'Razılaşma ilə' : `${Number(load.price).toLocaleString('az-AZ')} USD`,
+    price: load.price === null ? 'Razılaşma ilə' : formatUsdPrice(load.price, load.currency),
     application: source, date: dateTime(load.created_at),
     pickupDate: load.is_ready_for_loading ? null : load.pickup_from,
     isReadyForLoading: Boolean(load.is_ready_for_loading), isHazardous: Boolean(load.is_hazardous),
