@@ -3,6 +3,7 @@ import { useAuth } from '../auth/hooks/useAuth'
 import { MyWorkspaceSidebar } from '../marketplace/components/MyWorkspaceSidebar'
 import { UnifiedTopbar } from '../marketplace/components/UnifiedTopbar'
 import { subscriptionsApi } from './subscriptionsApi'
+import { formatUsdPrice } from '../../lib/money'
 
 export default function SubscriptionPage() {
   const auth = useAuth()
@@ -27,11 +28,11 @@ export default function SubscriptionPage() {
         </section>}
         {isCarrier && <section className="my-loads-section">
           <div className="my-loads-section-heading"><div><h3>Hesabınız üçün qiymət hesablaması</h3><p>Aktiv nəqliyyat vasitələrinin sayı və qeydiyyat ölkəsi üzrə hesablanır.</p></div><button className="my-loads-refresh" onClick={() => quote.refetch()} disabled={quote.isFetching}>Yenilə</button></div>
-          {quote.isLoading ? <div className="my-loads-state">Tarif hesablanır…</div> : quote.isError ? <div className="my-loads-state"><strong>Qiyməti hesablamaq mümkün olmadı</strong><p>{quoteErrorText ?? 'Əvvəlcə aktiv nəqliyyat vasitəsi əlavə edin və ölkəniz üçün tarifin təyin edildiyini yoxlayın.'}</p></div> : quote.data && <article className="my-load-card"><div className="my-load-card-main"><h4>{quote.data.vehicle_count} nəqliyyat vasitəsi · {quote.data.duration_months} ay</h4><div className="my-load-meta"><span>Bir vasitə: {quote.data.unit_price.toLocaleString('az-AZ')} USD</span><span>Endirim: {quote.data.discount.toLocaleString('az-AZ')} USD</span></div></div><div className="my-load-card-aside"><small>Yekun məbləğ</small><strong>{quote.data.total.toLocaleString('az-AZ')} USD</strong></div></article>}
+          {quote.isLoading ? <div className="my-loads-state">Tarif hesablanır…</div> : quote.isError ? <div className="my-loads-state"><strong>Qiyməti hesablamaq mümkün olmadı</strong><p>{quoteErrorText ?? 'Əvvəlcə aktiv nəqliyyat vasitəsi əlavə edin və ölkəniz üçün tarifin təyin edildiyini yoxlayın.'}</p></div> : quote.data && <article className="my-load-card"><div className="my-load-card-main"><h4>{quote.data.vehicle_count} nəqliyyat vasitəsi · {quote.data.duration_months} ay</h4><div className="my-load-meta"><span>Bir vasitə: {formatUsdPrice(quote.data.unit_price, quote.data.currency)}</span><span>Endirim: {formatUsdPrice(quote.data.discount, quote.data.currency)}</span></div></div><div className="my-load-card-aside"><small>Yekun məbləğ</small><strong>{formatUsdPrice(quote.data.total, quote.data.currency)}</strong></div></article>}
           <p className="auth-subtitle">Ödəniş provayderinin recurring/token inteqrasiyası təsdiqlənmədiyi üçün bu səhifə hazırda yalnız qiymət və status göstərir; ödəniş başlatmır.</p>
         </section>}
         <section className="my-loads-section"><div className="my-loads-section-heading"><div><h3>Aktiv ölkə tarifləri</h3><p>Qiymətlər admin panelindən idarə olunur.</p></div><button className="my-loads-refresh" onClick={() => plans.refetch()} disabled={plans.isFetching}>Yenilə</button></div>
-          {plans.isLoading ? <div className="my-loads-state">Tariflər yüklənir…</div> : plans.isError ? <div className="my-loads-state">Tarifləri əldə etmək mümkün olmadı.</div> : !plans.data?.length ? <div className="my-loads-state">Hələ aktiv daşıyıcı tarifi təyin edilməyib.</div> : <div className="my-loads-list">{plans.data.map(plan => <article className="my-load-card" key={plan.id}><div className="my-load-card-main"><h4>{plan.country_name} ({plan.iso2})</h4><div className="my-load-meta"><span>{Number(plan.unit_price).toLocaleString('az-AZ')} USD / vasitə</span><span>{plan.duration_months} ay</span></div></div></article>)}</div>}
+          {plans.isLoading ? <div className="my-loads-state">Tariflər yüklənir…</div> : plans.isError ? <div className="my-loads-state">Tarifləri əldə etmək mümkün olmadı.</div> : !plans.data?.length ? <div className="my-loads-state">Hələ aktiv daşıyıcı tarifi təyin edilməyib.</div> : <div className="my-loads-list">{plans.data.map(plan => <article className="my-load-card" key={plan.id}><div className="my-load-card-main"><h4>{plan.country_name} ({plan.iso2})</h4><div className="my-load-meta"><span>{formatUsdPrice(plan.unit_price, plan.currency)} / vasitə</span><span>{plan.duration_months} ay</span></div></div></article>)}</div>}
         </section>
       </section></main>
     </div></div>
