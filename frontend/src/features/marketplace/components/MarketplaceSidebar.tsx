@@ -12,7 +12,17 @@ interface MarketplaceSidebarProps {
 export function MarketplaceSidebar({ theme, page, onNavigate }: MarketplaceSidebarProps) {
   const location = useLocation()
   const currentPath = location.pathname.replace(/\/+$/, '') || '/'
-  const specialActivePage = currentPath === '/loads/new' || /^\\/loads\\/\\d+\\/edit$/.test(currentPath) ? 'Mənim elanlarım' : /^\\/loads\\/\\d+$/.test(currentPath) ? 'Bütün elanlar' : currentPath === '/drivers/offers' ? 'Sifarişlərim' : currentPath === '/admin/subscription-plans' ? 'Tariflər və Analitika' : null\n  const activePage = specialActivePage ?? Object.entries(pagePaths)
+  const specialActivePage =
+    currentPath === '/loads/new' || /^\/loads\/\d+\/edit$/.test(currentPath)
+      ? 'Mənim elanlarım'
+      : /^\/loads\/\d+$/.test(currentPath)
+        ? 'Bütün elanlar'
+        : currentPath === '/drivers/offers'
+          ? 'Sifarişlərim'
+          : currentPath === '/admin/subscription-plans'
+            ? 'Tariflər və Analitika'
+            : null
+  const activePage = specialActivePage ?? Object.entries(pagePaths)
     .filter(([, path]) => path === '/' ? currentPath === '/' : currentPath === path || currentPath.startsWith(path + '/'))
     .sort((a, b) => b[1].length - a[1].length)[0]?.[0] ?? page
 
