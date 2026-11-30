@@ -60,7 +60,7 @@ export default function DriverOffersPage() {
             <div className="my-load-card-top"><span className="my-load-id">OFR-{offer.id}</span><span className="my-load-status status-published">Aktiv</span></div>
             <h4>{offer.driver_name}</h4><div className="my-load-route"><strong>{offer.vehicle_name}</strong></div>
             <div className="my-load-meta"><span>{offer.available_from} – {offer.available_to}</span><span>{(Number(offer.capacity_kg) / 1000).toLocaleString('az-AZ')} ton</span><span>{offer.capacity_m3 ? `${offer.capacity_m3} m³` : 'Həcm göstərilməyib'}</span><span>{offer.is_refrigerated ? 'Soyuduculu' : 'Soyuducusuz'}</span><span>{offer.quantity ?? 1} nəqliyyat vasitəsi</span><span>{offer.load_vehicle_type_name ?? 'Yük yeri növü göstərilməyib'}</span></div>
-            <div className="my-load-meta"><strong>{offer.price_negotiable || offer.price == null ? 'Qiymət razılaşma ilə' : `${Number(offer.price).toLocaleString('az-AZ')} ${offer.currency ?? ''}`}</strong></div>
+            <div className="my-load-meta"><strong>{offer.price_negotiable || offer.price == null ? 'Qiymət razılaşma ilə' : `${Number(offer.price).toLocaleString('az-AZ')} USD`}</strong></div>
           </div><div className="my-load-actions"><button className="primary-button" disabled={send.isPending} onClick={() => send.mutate(offer.id)}>Sifariş göndər</button></div></article>)}
         </div>}
         {send.isError && <p className="auth-error" role="alert">Sifarişi göndərmək mümkün olmadı. Yükün statusunu və sürücünün mövcudluğunu yoxlayın.</p>}
