@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Bell, Bookmark, ChevronDown, LogOut, Menu, Moon, Sun, UserRound, User } from 'lucide-react'
 
 interface MarketplaceTopbarProps {
@@ -21,22 +21,71 @@ export function MarketplaceTopbar({
   showNotices, onToggleNotices, onLogin, userName, onLogout, onToggleMobileMenu,
 }: MarketplaceTopbarProps) {
   const [profileOpen, setProfileOpen] = useState(false)
+  const [languageOpen, setLanguageOpen] = useState(false)
+  const languageRef = useRef<HTMLDivElement>(null)
+  const languages = [
+    { value: 'AZ Azərbaycanca', label: 'Azərbaycanca', flag: 'https://flagcdn.com/w40/az.png', code: 'AZ' },
+    { value: 'RU Русский', label: 'Русский', flag: 'https://flagcdn.com/w40/ru.png', code: 'RU' },
+    { value: 'TR Türkçe', label: 'Türkçe', flag: 'https://flagcdn.com/w40/tr.png', code: 'TR' },
+    { value: 'GB English', label: 'English', flag: 'https://flagcdn.com/w40/gb.png', code: 'EN' },
+  ]
+  const selectedLanguage = languages.find(item => item.value === country) ?? languages[0]
+
+  useEffect(() => {
+    const handlePointerDown = (event: MouseEvent) => {
+      if (!languageRef.current?.contains(event.target as Node)) setLanguageOpen(false)
+    }
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setLanguageOpen(false)
+    }
+    document.addEventListener('mousedown', handlePointerDown)
+    document.addEventListener('keydown', handleKeyDown)
+    return () => {
+      document.removeEventListener('mousedown', handlePointerDown)
+      document.removeEventListener('keydown', handleKeyDown)
+    }
+  }, [])
 
   return (
     <header className="topbar">
       <button className="mobile-menu-trigger icon-button" onClick={onToggleMobileMenu} aria-label="Menyunu aç"><Menu /></button>
       <div className="page-title"><h1>{page}</h1></div>
       <div className="top-actions">
-        <label className="country-select language-select">
-          <span className="country-select-value">{country.replace(country.split(' ')[0], '').trim()}</span>
-          <select aria-label="Dil seçimi" value={country} onChange={event => onCountryChange(event.target.value)}>
-            <option value="AZ Azərbaycanca">Azərbaycanca</option>
-            <option value="RU Русский">Русский</option>
-            <option value="TR Türkçe">Türkçe</option>
-            <option value="GB English">English</option>
-          </select>
-          <ChevronDown size={15} />
-        </label>
+        <div className={`language-dropdown${languageOpen ? ' is-open' : ''}`} ref={languageRef}>
+          <button
+            type="button"
+            className="language-dropdown-trigger"
+            aria-label="Dil seçimi"
+            aria-haspopup="listbox"
+            aria-expanded={languageOpen}
+            onClick={() => setLanguageOpen(value => !value)}
+          >
+            <img className="language-flag" src={selectedLanguage.flag} alt="" />
+            <span>{selectedLanguage.label}</span>
+            <ChevronDown size={15} />
+          </button>
+          {languageOpen && (
+            <div className="language-dropdown-menu" role="listbox" aria-label="Dil seçin">
+              {languages.map(language => (
+                <button
+                  key={language.value}
+                  type="button"
+                  role="option"
+                  aria-selected={country === language.value}
+                  className={`language-dropdown-option${country === language.value ? ' is-selected' : ''}`}
+                  onClick={() => {
+                    onCountryChange(language.value)
+                    setLanguageOpen(false)
+                  }}
+                >
+                  <img className="language-flag" src={language.flag} alt="" />
+                  <span>{language.label}</span>
+                  {country === language.value && <span className="language-option-code">{language.code}</span>}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
         <button className="icon-button desktop-only" aria-label="Saxlanılmışlar" onClick={() => onNavigate('Yadda saxlanılanlar')}><Bookmark /></button>
         <div className="notice-wrap">
           <button className="icon-button" aria-label="Bildirişlər" onClick={onToggleNotices}><Bell /><i className="notification-dot" /></button>
