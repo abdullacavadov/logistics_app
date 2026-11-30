@@ -17,7 +17,7 @@ export default function OffersPage() {
   const auth = useAuth()
   const logout = useLogout()
   const [theme, setTheme] = useState<'light' | 'dark'>('light')
-  const [country, setCountry] = useState('AZ Azərbaycan')
+  const [country, setCountry] = useState('AZ Azərbaycanca')
   const [showNotices, setShowNotices] = useState(false)
   const [showMobileMenu, setShowMobileMenu] = useState(false)
   const page = Object.entries(pagePaths).find(([, path]) => path === location.pathname)?.[0] ?? 'Marşrutlarım'
