@@ -14,6 +14,7 @@ import type { Load } from './types'
 import LoadOriginMap from './LoadOriginMap'
 import { MarketplaceTopbar } from '../marketplace/components/MarketplaceTopbar'
 import { useAuth, useLogout } from '../auth/hooks/useAuth'
+import { formatUsdPrice } from '../../lib/money'
 import { MarketplaceSidebar } from '../marketplace/components/MarketplaceSidebar'
 import { MarketplaceMobileNav } from '../marketplace/components/MarketplaceMobileNav'
 import { pagePaths, primaryNav, secondaryNav } from '../marketplace/config/navigation'
@@ -133,7 +134,7 @@ function LoadContent({ load, onOpenMap }: { load: Load; onOpenMap: () => void })
   const to = [load.to_location_name, load.to_country_name].filter(Boolean).join(', ')
   const price = load.price == null
     ? (load.price_negotiable ? 'Razılaşma ilə' : '')
-    : `${Number(load.price).toLocaleString('az-AZ')} USD`
+    : formatUsdPrice(load.price, load.currency)
   const ready = enabled(load.is_ready_for_loading)
 
   return (
