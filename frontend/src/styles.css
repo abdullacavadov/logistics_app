@@ -50,6 +50,13 @@ select:focus-visible {
     --soft-green: #a2f0cf;
     --danger: #d85a5a;
     --shadow: 0 8px 28px rgba(27, 48, 78, 0.06);
+    /* Compatibility aliases used by feature-level stylesheets. */
+    --border: var(--line);
+    --border-color: var(--line);
+    --text-primary: var(--text);
+    --text-secondary: var(--text-soft);
+    --text-muted: var(--muted);
+    --surface-muted: var(--surface-soft);
     background: var(--bg);
     color: var(--text);
     min-height: 100vh;
@@ -73,6 +80,12 @@ select:focus-visible {
     --soft-green: #1f3e2b;
     --danger: #ff8e86;
     --shadow: 0 12px 32px rgba(0, 0, 0, 0.22);
+    --border: var(--line);
+    --border-color: var(--line);
+    --text-primary: var(--text);
+    --text-secondary: var(--text-soft);
+    --text-muted: var(--muted);
+    --surface-muted: var(--surface-soft);
 }
 
 .span-round {
@@ -2959,9 +2972,10 @@ select:focus-visible {
     color: var(--text-muted, #64748b);
 }
 .load-body-type.is-selected {
-    border-color: #2563eb;
-    background: #eff6ff;
-    box-shadow: 0 0 0 2px #2563eb22;
+    border-color: var(--primary);
+    background: var(--primary-soft);
+    color: var(--primary);
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--primary) 14%, transparent);
 }
 .load-choice-row {
     display: flex;
@@ -2978,8 +2992,9 @@ select:focus-visible {
     cursor: pointer;
 }
 .load-choice.is-selected {
-    border-color: #2563eb;
-    background: #eff6ff;
+    border-color: var(--primary);
+    background: var(--primary-soft);
+    color: var(--primary);
 }
 .load-date-field {
     margin-top: 14px;
@@ -3034,14 +3049,20 @@ select:focus-visible {
     padding: 11px 13px;
     border: 1px solid var(--border-color, #dce3ec);
     border-radius: 11px;
+    background: var(--surface-soft, #f7f9fc);
+    color: var(--text-soft, #64748b);
 }
 .load-modal-search input {
     width: 100%;
     border: 0;
     outline: 0;
     background: transparent;
-    color: inherit;
+    color: var(--text, inherit);
     font: inherit;
+}
+.load-modal-search input::placeholder {
+    color: var(--muted, #8b98aa);
+    opacity: 1;
 }
 .load-modal-list {
     overflow: auto;
@@ -3054,24 +3075,24 @@ select:focus-visible {
     align-items: center;
     padding: 12px 10px;
     border: 0;
-    border-bottom: 1px solid #e8edf3;
+    border-bottom: 1px solid var(--line, #e8edf3);
     background: transparent;
-    color: inherit;
+    color: var(--text, inherit);
     text-align: left;
     cursor: pointer;
 }
 .load-modal-list button:hover {
-    background: #f1f5f9;
+    background: var(--surface-soft, #f1f5f9);
 }
 .load-modal-list small {
-    color: #64748b;
+    color: var(--muted, #64748b);
 }
 .load-modal-list p {
     padding: 10px;
 }
 .load-modal-back {
     padding: 12px 20px 18px;
-    color: #2563eb;
+    color: var(--primary, #2563eb);
     text-align: left;
 }
 @media (max-width: 640px) {
