@@ -137,6 +137,7 @@ class LoadController extends Controller
                 return response()->json(['message' => 'Xəritə məntəqəsi yanlışdır'], 422);
             }
         }
+        if ($r->filled('min_price') || $r->filled('max_price')) $q->where('l.currency', 'USD');
         if ($r->filled('min_price')) $q->where('l.price', '>=', $r->min_price);
         if ($r->filled('max_price')) $q->where('l.price', '<=', $r->max_price);
 
