@@ -26,6 +26,7 @@ class CarrierRouteController extends Controller
         }
         if ($request->filled('min_weight')) $query->where('r.weight_tons', '>=', $request->input('min_weight'));
         if ($request->filled('max_weight')) $query->where('r.weight_tons', '<=', $request->input('max_weight'));
+        if ($request->filled('min_price') || $request->filled('max_price')) $query->where('r.currency', 'USD');
         if ($request->filled('min_price')) $query->where('r.price', '>=', $request->input('min_price'));
         if ($request->filled('max_price')) $query->where('r.price', '<=', $request->input('max_price'));
         if ($request->filled('date_from')) $query->whereDate('r.loading_date', '>=', $request->input('date_from'));
