@@ -11,7 +11,13 @@ export function UnifiedTopbar({ page }: UnifiedTopbarProps) {
   const navigate = useNavigate()
   const auth = useAuth()
   const logout = useLogout()
-  const [theme, setTheme] = useState<'light' | 'dark'>('light')
+  const [theme, setTheme] = useState<'light' | 'dark'>(() => {
+    try {
+      return window.localStorage.getItem('logistics-app-theme') === 'dark' ? 'dark' : 'light'
+    } catch {
+      return 'light'
+    }
+  })
   const [language, setLanguage] = useState('AZ Azərbaycanca')
   const [showNotices, setShowNotices] = useState(false)
   const [showMobileMenu, setShowMobileMenu] = useState(false)
@@ -19,6 +25,12 @@ export function UnifiedTopbar({ page }: UnifiedTopbarProps) {
   useEffect(() => {
     const shell = document.querySelector<HTMLElement>('.app-shell')
     shell?.setAttribute('data-theme', theme)
+
+    try {
+      window.localStorage.setItem('logistics-app-theme', theme)
+    } catch {
+      // Keep the theme usable for this session if browser storage is unavailable.
+    }
   }, [theme])
 
   useEffect(() => {
