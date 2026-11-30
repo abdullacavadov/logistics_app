@@ -17,7 +17,7 @@ export function MarketplaceSidebar({ theme, page, onNavigate }: MarketplaceSideb
       ? 'Mənim elanlarım'
       : /^\/loads\/\d+$/.test(currentPath)
         ? 'Bütün elanlar'
-        : currentPath === '/drivers/offers'
+        : currentPath === '/my/vehicles'\n          ? 'Marşrutlarım'\n          : currentPath === '/saved' || currentPath === '/messages'\n            ? 'Bütün elanlar'\n            : currentPath === '/drivers/offers'
           ? 'Sifarişlərim'
           : currentPath === '/admin/subscription-plans'
             ? 'Tariflər və Analitika'
