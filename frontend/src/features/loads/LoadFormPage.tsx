@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { Search, X, MapPin } from "lucide-react";
+import { Search, X, MapPin, ChevronDown } from "lucide-react";
 import {
     catalogApi,
     getCatalogLocale,
@@ -690,17 +690,23 @@ export default function LoadFormPage() {
                                         aria-expanded={bodyModalOpen}
                                         onClick={() => {
                                             setBodySearch("");
+                                            setActiveBodyCategory(null);
                                             setBodyModalOpen(true);
                                         }}
                                     >
+                                        {selectedLoadVehicle &&
+                                        getVehicleTypeImage(selectedLoadVehicle.image_path) ? (
+                                            <img
+                                                src={getVehicleTypeImage(selectedLoadVehicle.image_path)}
+                                                alt=""
+                                            />
+                                        ) : (
+                                            <span className="load-body-type-placeholder">＋</span>
+                                        )}
                                         <span>
-                                            {bodies.find(
-                                                (x) =>
-                                                    String(x.id) ===
-                                                    form.load_vehicle_type_id,
-                                            )?.name ?? "Yük yeri növünü seçin"}
+                                            {selectedLoadVehicle?.name ?? "Yük yeri növünü seçin"}
                                         </span>
-                                        <Search size={16} />
+                                        <ChevronDown size={18} />
                                     </button>
                                     {vehicleValidationError && <p className="load-vehicle-validation" role="alert">{vehicleValidationError}</p>}
                                 </section>
