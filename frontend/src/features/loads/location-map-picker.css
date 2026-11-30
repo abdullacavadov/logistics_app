@@ -8,3 +8,22 @@
 .location-map-footer{padding:.55rem .8rem;color:#64748b;font-size:.73rem;line-height:1.45}
 .location-map-error{padding:.6rem .8rem;margin:0;color:#b91c1c;font-size:.78rem}
 .location-map-picker .leaflet-container{font:inherit}
+
+.app-shell[data-theme="dark"] .location-map-picker {
+  background: var(--surface);
+  border-color: var(--line);
+}
+.app-shell[data-theme="dark"] .location-map-picker-heading {
+  color: var(--text);
+}
+.app-shell[data-theme="dark"] .location-map-clear,
+.app-shell[data-theme="dark"] .location-map-footer {
+  color: var(--text-soft);
+}
+.app-shell[data-theme="dark"] .location-map-clear:hover {
+  background: var(--surface-soft);
+  color: var(--text);
+}
+.app-shell[data-theme="dark"] .location-map-error {
+  color: var(--danger);
+}
