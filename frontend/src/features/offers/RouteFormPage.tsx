@@ -15,7 +15,7 @@ const today = () => {
 }
 
 const initial = {
-  from_country_id: '', from_location_id: '', to_country_id: '', to_location_id: '',
+  from_country_id: '', from_location_id: '', from_location_name: '', to_country_id: '', to_location_id: '', to_location_name: '',
   load_vehicle_type_id: '', weight_tons: '', quantity: '1',
   loading_date: today(), is_ready_for_loading: false,
   additional_info: '', price: '', price_negotiable: true,
@@ -44,20 +44,17 @@ export default function RouteFormPage() {
   const types = useQuery({ queryKey: ['catalog', 'load-vehicle-types'], queryFn: catalogApi.loadVehicleTypes })
   const [form, setForm] = useState(initial)
   const [countryTarget, setCountryTarget] = useState<'from' | 'to' | null>(null)
+  const [countryStep, setCountryStep] = useState<'country' | 'city'>('country')
+  const [selectedCountry, setSelectedCountry] = useState<Country | null>(null)
   const [countrySearch, setCountrySearch] = useState('')
   const [bodyModalOpen, setBodyModalOpen] = useState(false)
   const [bodySearch, setBodySearch] = useState('')
   const [activeCategory, setActiveCategory] = useState<string | null>(null)
 
-  const fromLocations = useQuery({
-    queryKey: ['catalog', 'locations', form.from_country_id],
-    queryFn: () => catalogApi.locations(Number(form.from_country_id)),
-    enabled: !!form.from_country_id,
-  })
-  const toLocations = useQuery({
-    queryKey: ['catalog', 'locations', form.to_country_id],
-    queryFn: () => catalogApi.locations(Number(form.to_country_id)),
-    enabled: !!form.to_country_id,
+  const modalCities = useQuery({
+    queryKey: ['catalog', 'locations', selectedCountry?.id, 'route-modal', countrySearch],
+    queryFn: () => catalogApi.locations(selectedCountry!.id, countrySearch),
+    enabled: !!selectedCountry && countryStep === 'city',
   })
   const countryList = countries.data ?? []
   const bodyList = types.data ?? []
@@ -74,6 +71,7 @@ export default function RouteFormPage() {
     }))
   }, [bodyList])
   const filteredCountries = countryList.filter(x => x.name.toLocaleLowerCase().includes(countrySearch.toLocaleLowerCase()))
+  const filteredCities = (modalCities.data ?? []).filter(x => x.name.toLocaleLowerCase().includes(countrySearch.toLocaleLowerCase()))
   const filteredGroups = groups.filter(g => g.label.toLocaleLowerCase().includes(bodySearch.toLocaleLowerCase()) || g.items.some(x => x.name.toLocaleLowerCase().includes(bodySearch.toLocaleLowerCase())))
   const activeGroup = groups.find(g => g.key === activeCategory)
   const activeItems = activeGroup && (!bodySearch.trim() || activeGroup.label.toLocaleLowerCase().includes(bodySearch.toLocaleLowerCase())) ? activeGroup.items : activeGroup?.items.filter(x => x.name.toLocaleLowerCase().includes(bodySearch.toLocaleLowerCase())) ?? []
@@ -91,13 +89,28 @@ export default function RouteFormPage() {
     setForm(current => ({ ...current, [key]: value }))
   }
 
-  function chooseCountry(country: Country) {
+  function openPlace(target: 'from' | 'to') {
+    setCountryTarget(target)
+    setCountryStep('country')
+    setSelectedCountry(null)
+    setCountrySearch('')
+  }
+
+  function pickCountry(country: Country) {
+    setSelectedCountry(country)
+    setCountryStep('city')
+    setCountrySearch('')
+  }
+
+  function pickCity(city: { id: number; name: string } | null) {
+    if (!countryTarget || !selectedCountry) return
     if (countryTarget === 'from') {
-      setForm(current => ({ ...current, from_country_id: String(country.id), from_location_id: '' }))
-    } else if (countryTarget === 'to') {
-      setForm(current => ({ ...current, to_country_id: String(country.id), to_location_id: '' }))
+      setForm(current => ({ ...current, from_country_id: String(selectedCountry.id), from_location_id: city ? String(city.id) : '', from_location_name: city?.name ?? '' }))
+    } else {
+      setForm(current => ({ ...current, to_country_id: String(selectedCountry.id), to_location_id: city ? String(city.id) : '', to_location_name: city?.name ?? '' }))
     }
     setCountryTarget(null)
+    setSelectedCountry(null)
     setCountrySearch('')
   }
 
@@ -144,19 +157,19 @@ export default function RouteFormPage() {
                   <div className="route-place-grid">
                     <div className="data-field">
                       <span><MapPin size={15} /> Haradan — ölkə *</span>
-                      <button type="button" className="route-country-trigger" onClick={() => { setCountryTarget('from'); setCountrySearch('') }}>
-                        {selectedFromCountry?.iso2 && <img src={`https://flagcdn.com/w40/${selectedFromCountry.iso2.toLowerCase()}.png`} alt="" />}
-                        <span>{selectedFromCountry?.name ?? 'Ölkə seçin'}</span><Search size={16} />
+                      <button type="button" className="load-place-trigger route-country-trigger" onClick={() => openPlace('from')}>
+                        <MapPin size={17} />
+                        {selectedFromCountry?.iso2 && <img src={`https://flagcdn.com/w40/${selectedFromCountry.iso2.toLowerCase()}.png`} alt="" style={{ width: 24, height: 16, objectFit: 'cover', borderRadius: 2, flexShrink: 0 }} />}
+                        <span>{selectedFromCountry?.name ?? 'Ölkə seçin'}{form.from_location_name ? `, ${form.from_location_name}` : ''}</span><Search size={16} />
                       </button>
-                      <label className="data-field route-city-field"><span>Şəhər</span><select value={form.from_location_id} disabled={!form.from_country_id} onChange={e => set('from_location_id', e.target.value)}><option value="">Şəhər seçin (istəyə bağlı)</option>{(fromLocations.data ?? []).map(x => <option key={x.id} value={x.id}>{x.name}</option>)}</select></label>
                     </div>
                     <div className="data-field">
                       <span><MapPin size={15} /> Haraya — ölkə *</span>
-                      <button type="button" className="route-country-trigger" onClick={() => { setCountryTarget('to'); setCountrySearch('') }}>
-                        {selectedToCountry?.iso2 && <img src={`https://flagcdn.com/w40/${selectedToCountry.iso2.toLowerCase()}.png`} alt="" />}
-                        <span>{selectedToCountry?.name ?? 'Ölkə seçin'}</span><Search size={16} />
+                      <button type="button" className="load-place-trigger route-country-trigger" onClick={() => openPlace('to')}>
+                        <MapPin size={17} />
+                        {selectedToCountry?.iso2 && <img src={`https://flagcdn.com/w40/${selectedToCountry.iso2.toLowerCase()}.png`} alt="" style={{ width: 24, height: 16, objectFit: 'cover', borderRadius: 2, flexShrink: 0 }} />}
+                        <span>{selectedToCountry?.name ?? 'Ölkə seçin'}{form.to_location_name ? `, ${form.to_location_name}` : ''}</span><Search size={16} />
                       </button>
-                      <label className="data-field route-city-field"><span>Şəhər</span><select value={form.to_location_id} disabled={!form.to_country_id} onChange={e => set('to_location_id', e.target.value)}><option value="">Şəhər seçin (istəyə bağlı)</option>{(toLocations.data ?? []).map(x => <option key={x.id} value={x.id}>{x.name}</option>)}</select></label>
                     </div>
                   </div>
                 </section>
@@ -166,7 +179,7 @@ export default function RouteFormPage() {
                   <div className="data-field route-body-field">
                     <span>Yük yeri növü *</span>
                     <button type="button" className="route-body-trigger" onClick={() => { setBodyModalOpen(true); setBodySearch(''); setActiveCategory(null) }}>
-                      {selectedType && getTypeImage(selectedType.image_path) ? <img src={getTypeImage(selectedType.image_path)} alt="" /> : <span className="route-body-placeholder">＋</span>}
+                      {selectedType && getTypeImage(selectedType.image_path) ? <img src={getTypeImage(selectedType.image_path)} alt="" style={{ width: 24, height: 16, objectFit: 'cover', borderRadius: 2, flexShrink: 0 }} /> : <span className="route-body-placeholder">＋</span>}
                       <span>{selectedType?.name ?? 'Yük yeri növünü seçin'}</span><ChevronDown size={18} />
                     </button>
                   </div>
@@ -203,7 +216,7 @@ export default function RouteFormPage() {
         </main>
       </div>
 
-      {countryTarget && <div className="load-modal-backdrop" onMouseDown={e => { if (e.target === e.currentTarget) setCountryTarget(null) }}><section className="load-place-modal route-country-modal" role="dialog" aria-modal="true"><header><div><h3>Ölkə seçin</h3><p>Marşrutun {countryTarget === 'from' ? 'başlanğıc' : 'təyinat'} ölkəsi</p></div><button type="button" onClick={() => setCountryTarget(null)} aria-label="Bağla"><X /></button></header><label className="load-modal-search"><Search size={18} /><input autoFocus value={countrySearch} onChange={e => setCountrySearch(e.target.value)} placeholder="Ölkə axtar..." /></label><div className="route-country-list">{filteredCountries.map(country => <button type="button" key={country.id} onClick={() => chooseCountry(country)}>{country.iso2 && <img src={`https://flagcdn.com/w40/${country.iso2.toLowerCase()}.png`} alt="" />}<span>{country.name}</span>{String(country.id) === (countryTarget === 'from' ? form.from_country_id : form.to_country_id) && <Check size={17} />}</button>)}</div></section></div>}
+      {countryTarget && <div className="load-modal-backdrop" onMouseDown={e => { if (e.target === e.currentTarget) setCountryTarget(null) }}><section className="load-place-modal route-country-modal" role="dialog" aria-modal="true"><header><div><h3>{countryStep === 'country' ? 'Ölkə seçin' : 'Şəhər seçin'}</h3><p>{countryStep === 'city' ? selectedCountry?.name : 'Əvvəlcə ölkə, sonra şəhər seçin'}</p></div><button type="button" onClick={() => setCountryTarget(null)} aria-label="Bağla"><X /></button></header><label className="load-modal-search"><Search size={18} /><input autoFocus value={countrySearch} onChange={e => setCountrySearch(e.target.value)} placeholder={countryStep === 'country' ? 'Ölkə axtar...' : 'Şəhər axtar...'} /></label><div className="load-modal-list">{countryStep === 'country' ? filteredCountries.map(country => <button type="button" key={country.id} onClick={() => pickCountry(country)}>{country.iso2 && <img src={`https://flagcdn.com/w40/${country.iso2.toLowerCase()}.png`} alt="" style={{ width: 24, height: 16, objectFit: 'cover', borderRadius: 2, flexShrink: 0 }} />}<span>{country.name}</span></button>) : <>{modalCities.isLoading ? <p>Şəhərlər yüklənir…</p> : <><button type="button" onClick={() => pickCity(null)}>Şəhər göstərilməsin</button>{filteredCities.map(city => <button type="button" key={city.id} onClick={() => pickCity(city)}>{city.name}</button>)}</>}</>}</div>{countryStep === 'city' && <button type="button" className="load-modal-back" onClick={() => { setCountryStep('country'); setSelectedCountry(null); setCountrySearch('') }}>Ölkə siyahısına qayıt</button>}</section></div>}
 
       {bodyModalOpen && <div className="load-modal-backdrop" onMouseDown={e => { if (e.target === e.currentTarget) { setBodyModalOpen(false); setActiveCategory(null) } }}><section className="load-place-modal load-body-modal" role="dialog" aria-modal="true"><header><div><h3>{activeGroup?.label ?? 'Yük yeri növünü seçin'}</h3><p>{activeGroup ? 'Alt kateqoriyanı seçin' : 'Əsas kateqoriyanı seçin'}</p></div><button type="button" onClick={() => { setBodyModalOpen(false); setActiveCategory(null) }} aria-label="Bağla"><X /></button></header><label className="load-modal-search"><Search size={18} /><input autoFocus value={bodySearch} onChange={e => setBodySearch(e.target.value)} placeholder="Kateqoriya və ya növ axtar..." /></label>{!activeGroup ? <div className="load-body-category-grid">{filteredGroups.map(group => <button type="button" key={group.key} className="load-body-category-card" onClick={() => setActiveCategory(group.key)}>{group.image && <img src={group.image} alt={group.label} />}<span>{group.label}</span><small>{group.items.length} alt növ</small></button>)}</div> : <><div className="load-body-subcategory-list">{activeItems.map(item => <button type="button" key={item.id} className={form.load_vehicle_type_id === String(item.id) ? 'load-body-subcategory-option is-selected' : 'load-body-subcategory-option'} onClick={() => { set('load_vehicle_type_id', String(item.id)); setBodyModalOpen(false); setActiveCategory(null) }}><span>{item.name}</span>{item.capacity_m3 ? <small>{item.capacity_m3} m³</small> : null}</button>)}</div><button type="button" className="load-modal-back" onClick={() => setActiveCategory(null)}>Əsas kateqoriyalara qayıt</button></>}</section></div>}
     </div>
