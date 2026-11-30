@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { MyWorkspaceSidebar } from '../marketplace/components/MyWorkspaceSidebar'
+import { UnifiedTopbar } from '../marketplace/components/UnifiedTopbar'
 import { Link } from 'react-router-dom'
 import { api } from '../../lib/api'
 
@@ -107,7 +108,7 @@ export default function AssignmentsPage() {
   return (
     <div className="app-shell" data-theme="light"><MyWorkspaceSidebar />
       <div className="workspace">
-        <header className="topbar"><div className="page-title"><h1>Sifarişlər və müraciətlər</h1></div><div className="my-load-actions"><Link className="outline-action" to="/my/vehicles">Vasitəm</Link><Link className="outline-action" to="/my/offers">Marşrut təkliflərim</Link></div></header>
+        <UnifiedTopbar page="Sifarişlər və müraciətlər" />
         <main className="content-area"><section className="form-page">
           <div className="form-page-heading"><div><span className="overline">DRIVER & SHIPPER WORKSPACE</span><h2>Sifarişlərim</h2><p>Sürücü sifarişləri, yük müraciətləri və GPS izləmə.</p></div></div>
           {assignments.isLoading ? <div className="my-loads-state">Sifarişlər yüklənir…</div> : assignments.isError ? <div className="my-loads-state">Sifarişləri əldə etmək mümkün olmadı.</div> : !assignments.data?.length ? <div className="my-loads-state">Hələ sifariş yoxdur.</div> : <div className="my-loads-list">
