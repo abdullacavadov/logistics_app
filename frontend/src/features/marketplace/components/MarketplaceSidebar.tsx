@@ -12,16 +12,22 @@ interface MarketplaceSidebarProps {
 export function MarketplaceSidebar({ theme, page, onNavigate }: MarketplaceSidebarProps) {
   const location = useLocation()
   const currentPath = location.pathname.replace(/\/+$/, '') || '/'
-  const specialActivePage =
-    currentPath === '/loads/new' || /^\/loads\/\d+\/edit$/.test(currentPath)
-      ? 'Mənim elanlarım'
-      : /^\/loads\/\d+$/.test(currentPath)
-        ? 'Bütün elanlar'
-        : currentPath === '/my/vehicles'\n          ? 'Marşrutlarım'\n          : currentPath === '/saved' || currentPath === '/messages'\n            ? 'Bütün elanlar'\n            : currentPath === '/drivers/offers'
-          ? 'Sifarişlərim'
-          : currentPath === '/admin/subscription-plans'
-            ? 'Tariflər və Analitika'
-            : null
+  let specialActivePage: string | null = null
+
+  if (currentPath === '/loads/new' || /^\/loads\/\d+\/edit$/.test(currentPath)) {
+    specialActivePage = 'Mənim elanlarım'
+  } else if (/^\/loads\/\d+$/.test(currentPath)) {
+    specialActivePage = 'Bütün elanlar'
+  } else if (currentPath === '/my/vehicles') {
+    specialActivePage = 'Marşrutlarım'
+  } else if (currentPath === '/saved' || currentPath === '/messages') {
+    specialActivePage = 'Bütün elanlar'
+  } else if (currentPath === '/drivers/offers') {
+    specialActivePage = 'Sifarişlərim'
+  } else if (currentPath === '/admin/subscription-plans') {
+    specialActivePage = 'Tariflər və Analitika'
+  }
+
   const activePage = specialActivePage ?? Object.entries(pagePaths)
     .filter(([, path]) => path === '/' ? currentPath === '/' : currentPath === path || currentPath.startsWith(path + '/'))
     .sort((a, b) => b[1].length - a[1].length)[0]?.[0] ?? page
