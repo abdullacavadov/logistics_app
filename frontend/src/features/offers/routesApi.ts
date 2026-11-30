@@ -21,7 +21,7 @@ export interface CarrierRoute {
   price: number | string | null
   currency: string | null
   price_negotiable: boolean
-  status: 'active' | 'cancelled'
+  status: 'pending_moderation' | 'active' | 'rejected' | 'cancelled'
 }
 
 export interface CarrierRoutePayload {
