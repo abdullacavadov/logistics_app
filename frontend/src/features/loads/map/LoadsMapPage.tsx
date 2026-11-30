@@ -57,7 +57,7 @@ function toListing(load: Load) {
     toFlag: load.to_country_iso2 ?? '', cargo: load.cargo_type_name ?? 'Digər yük',
     weight: `${(Number(load.weight_kg) / 1000).toLocaleString('az-AZ', { maximumFractionDigits: 2 })} ton`,
     vehicle: load.load_vehicle_type_name ?? 'Nəqliyyat növü göstərilməyib',
-    price: load.price === null ? 'Razılaşma ilə' : `${Number(load.price).toLocaleString('az-AZ')} ${load.currency ?? ''}`.trim(),
+    price: load.price === null ? 'Razılaşma ilə' : `${Number(load.price).toLocaleString('az-AZ')} USD`,
     application: source, date: dateTime(load.created_at),
     pickupDate: load.is_ready_for_loading ? null : load.pickup_from,
     isReadyForLoading: Boolean(load.is_ready_for_loading), isHazardous: Boolean(load.is_hazardous),
