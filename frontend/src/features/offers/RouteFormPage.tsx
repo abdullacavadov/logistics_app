@@ -1,7 +1,7 @@
 import { useMemo, useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Check, ChevronDown, MapPin, Plus, Search, X } from 'lucide-react'
+import { ChevronDown, MapPin, Plus, Search, X } from 'lucide-react'
 import { catalogApi, type Country, type LoadVehicleType } from '../catalog/catalogApi'
 import { routesApi, type CarrierRoutePayload } from './routesApi'
 import { MyWorkspaceSidebar } from '../marketplace/components/MyWorkspaceSidebar'
