@@ -298,7 +298,21 @@ export default function MarketplacePage() {
         Object.entries(pagePaths).find(
             ([, path]) => path === currentPath,
         )?.[0] ?? "Bütün elanlar";
-    const [theme, setTheme] = useState<"light" | "dark">("light");
+    const [theme, setTheme] = useState<"light" | "dark">(() => {
+        try {
+            return window.localStorage.getItem("logistics-app-theme") === "dark" ? "dark" : "light";
+        } catch {
+            return "light";
+        }
+    });
+
+    useEffect(() => {
+        try {
+            window.localStorage.setItem("logistics-app-theme", theme);
+        } catch {
+            // Keep the selected theme for the current session if storage is unavailable.
+        }
+    }, [theme]);
     const [filterOpen, setFilterOpen] = useState(false);
     const [country, setCountry] = useState("AZ Azərbaycanca");
     const [saved, setSaved] = useState<string[]>([]);
