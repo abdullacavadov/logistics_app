@@ -1,5 +1,4 @@
 import { useQuery } from '@tanstack/react-query'
-import { Link } from 'react-router-dom'
 import { useAuth } from '../auth/hooks/useAuth'
 import { MyWorkspaceSidebar } from '../marketplace/components/MyWorkspaceSidebar'
 import { UnifiedTopbar } from '../marketplace/components/UnifiedTopbar'
@@ -9,7 +8,6 @@ export default function SubscriptionPage() {
   const auth = useAuth()
   const roles = auth.data?.data.roles ?? []
   const isCarrier = roles.includes('carrier')
-  const isAdmin = roles.includes('admin')
   const plans = useQuery({ queryKey: ['subscription-plans', 'carrier'], queryFn: () => subscriptionsApi.plans() })
   const current = useQuery({ queryKey: ['my-subscription'], queryFn: subscriptionsApi.mine, enabled: isCarrier })
   const quote = useQuery({ queryKey: ['subscription-quote'], queryFn: subscriptionsApi.quote, enabled: isCarrier })
