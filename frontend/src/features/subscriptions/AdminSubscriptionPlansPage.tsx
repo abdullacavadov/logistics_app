@@ -52,7 +52,7 @@ export default function AdminSubscriptionPlansPage() {
         <form className="data-form" onSubmit={submit}><section className="data-form-section"><div className="data-form-grid">
           <label className="data-field"><span>Tarif növü *</span><select value={form.kind} onChange={e => setForm(s => ({ ...s, kind: e.target.value as 'carrier' | 'business_place' }))}><option value="carrier">Daşıyıcı</option><option value="business_place">Biznes məkanı</option></select></label>
           <label className="data-field"><span>Ölkə *</span><select required value={form.country_id} onChange={e => { setForm(s => ({ ...s, country_id: e.target.value })) }}><option value="">Ölkə seçin</option>{(countries.data ?? []).map(x => <option key={x.id} value={x.id}>{x.name}</option>)}</select></label>
-          <label className="data-field"><span>Bir vasitə üçün qiymət *</span><input required type="number" min="0" max="999999999" step="0.01" value={form.price} onChange={e => setForm(s => ({ ...s, price: e.target.value }))} /></label>
+          <label className="data-field"><span>Bir vasitə üçün qiymət (USD) *</span><input required type="number" min="0" max="999999999" step="0.01" value={form.price} onChange={e => setForm(s => ({ ...s, price: e.target.value }))} /></label>
           
           <label className="data-field"><span>Müddət (ay) *</span><input required type="number" min="1" max="12" value={form.duration_months} onChange={e => setForm(s => ({ ...s, duration_months: e.target.value }))} /></label>
         </div>
