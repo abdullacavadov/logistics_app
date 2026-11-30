@@ -142,3 +142,26 @@
   .loads-map-mobile-switch button.active { background: #17365d; color: #fff; }
   .loads-map-mobile-switch button:disabled { opacity: .4; }
 }
+
+
+/* Dark-theme contrast fixes for the mobile map overlays. */
+.loads-map-app[data-theme="dark"] .loads-map-point-title small,
+.loads-map-app[data-theme="dark"] .loads-map-mobile-sheet h4 {
+  color: var(--text-soft);
+}
+.loads-map-app[data-theme="dark"] .loads-map-point-title > b,
+.loads-map-app[data-theme="dark"] .loads-map-destination b {
+  color: var(--text);
+}
+.loads-map-app[data-theme="dark"] .loads-map-mobile-switch button {
+  color: var(--text-soft);
+}
+.loads-map-app[data-theme="dark"] .loads-map-mobile-switch button.active {
+  background: var(--primary);
+  color: #fff;
+}
+.loads-map-app[data-theme="dark"] .loads-map-sheet-actions button + button {
+  background: var(--surface-raised);
+  color: var(--text);
+  border: 1px solid var(--line);
+}
