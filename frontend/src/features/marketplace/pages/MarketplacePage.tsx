@@ -247,6 +247,23 @@ export default function MarketplacePage() {
         enabled: kind === "vehicle",
         staleTime: 20_000,
     });
+    const carrierRoutesQuery = useQuery({
+        queryKey: ["marketplace-carrier-routes", query, fromCountry, fromCity, toCountry, toCity, vehicleType, minWeight, maxWeight, dateFrom, minPrice, maxPrice, currency, pageNumber, sort],
+        queryFn: async () => {
+            const response = await api.get<{ data: { data: any[]; total: number; current_page: number; last_page: number } }>("/routes", { params: {
+                per_page: 12, page: pageNumber, search: query || undefined,
+                from_country_id: fromCountry || undefined, from_location_id: fromCity || undefined,
+                to_country_id: toCountry || undefined, to_location_id: toCity || undefined,
+                load_vehicle_type_id: vehicleType || undefined,
+                min_weight: minWeight || undefined, max_weight: maxWeight || undefined,
+                date_from: dateFrom || undefined, min_price: minPrice || undefined, max_price: maxPrice || undefined,
+                currency: currency || undefined, sort: sort === "Əvvəlcə köhnələr" ? "oldest" : "newest",
+            } });
+            return { data: response.data.data.data, meta: { total: response.data.data.total, current_page: response.data.data.current_page, last_page: response.data.data.last_page } };
+        },
+        enabled: kind === "vehicle",
+        staleTime: 20_000,
+    });
     const auth = useAuth();
     const logout = useLogout();
     const apiListings: Listing[] = (loadsQuery.data?.data ?? []).map(
@@ -314,7 +331,25 @@ export default function MarketplacePage() {
         quantity: Number(offer.quantity ?? 1),
         source: "Marşrut təklifi", kind: "vehicle",
     }));
-    const filtered = kind === "load" ? apiListings : vehicleListings;
+    const carrierRouteListings: Listing[] = (carrierRoutesQuery.data?.data ?? []).map((route: any) => ({
+        id: `CR-${route.id}`,
+        title: route.carrier_name ?? "Daşıyıcı marşrutu",
+        from: route.from_location_name ?? route.from_country_name ?? "—",
+        to: route.to_location_name ?? route.to_country_name ?? "—",
+        fromFlag: route.from_country_iso2 ?? "", toFlag: route.to_country_iso2 ?? "",
+        cargo: route.load_vehicle_type_name ?? "Yük yeri növü göstərilməyib",
+        weight: `${Number(route.weight_tons).toLocaleString("az-AZ", { maximumFractionDigits: 2 })} ton`,
+        vehicle: route.load_vehicle_type_name ?? "Yük yeri növü",
+        price: route.price_negotiable || route.price == null ? "Razılaşma ilə" : `${Number(route.price).toLocaleString("az-AZ")} ${route.currency ?? ""}`.trim(),
+        application: route.carrier_name ?? "Daşıyıcı",
+        date: formatLoadDateTime(route.created_at),
+        isReadyForLoading: Boolean(route.is_ready_for_loading),
+        pickupDate: route.is_ready_for_loading ? null : formatLoadDate(route.loading_date),
+        isHazardous: false, needsRefrigeration: false, volume: null,
+        quantity: Number(route.quantity ?? 1), source: "Daşıyıcı marşrutu", kind: "route",
+    }));
+    const publicVehicleListings = [...vehicleListings, ...carrierRouteListings];
+    const filtered = kind === "load" ? apiListings : publicVehicleListings;
     const changePage = (label: string) => {
         navigate(pagePaths[label] ?? "/");
         setShowMobileMenu(false);
@@ -586,7 +621,7 @@ export default function MarketplacePage() {
                                             ? "Bütün yük elanları"
                                             : "Marşrut üzrə nəqliyyat təklifləri"}{" "}
                                         <span className="span-round">
-                                            {kind === "load" ? (loadsQuery.data?.meta.total ?? 0) : (vehicleOffersQuery.data?.meta.total ?? 0)}
+                                            {kind === "load" ? (loadsQuery.data?.meta.total ?? 0) : ((vehicleOffersQuery.data?.meta.total ?? 0) + (carrierRoutesQuery.data?.meta.total ?? 0))}
                                         </span>
                                     </h2>
                                 </div>
@@ -600,11 +635,11 @@ export default function MarketplacePage() {
                                 </div>
                             </div>
                             <div className="listing-grid">
-                                {((kind === "load" && loadsQuery.isLoading) || (kind === "vehicle" && vehicleOffersQuery.isLoading)) ? (
+                                {((kind === "load" && loadsQuery.isLoading) || (kind === "vehicle" && (vehicleOffersQuery.isLoading || carrierRoutesQuery.isLoading))) ? (
                                     <div className="no-results">
                                         <strong>Yüklər yüklənir…</strong>
                                     </div>
-                                ) : ((kind === "load" && loadsQuery.isError) || (kind === "vehicle" && vehicleOffersQuery.isError)) ? (
+                                ) : ((kind === "load" && loadsQuery.isError) || (kind === "vehicle" && (vehicleOffersQuery.isError || carrierRoutesQuery.isError))) ? (
                                     <div className="no-results">
                                         <strong>
                                             Yükləri əldə etmək mümkün olmadı
@@ -619,8 +654,8 @@ export default function MarketplacePage() {
                                         <ListingCard
                                             key={item.id}
                                             item={item}
-                                            onSelect={() => navigate(`/loads/${Number(item.id.replace(/^LA-/, ""))}`)}
-                                            onMap={() => { setMapFocusLoadId(Number(item.id.replace(/^LA-/, ""))); setMapOpen(true); }}
+                                            onSelect={() => item.kind === "route" ? undefined : navigate(`/loads/${Number(item.id.replace(/^LA-/, ""))}`)}
+                                            onMap={() => { if (item.kind !== "route") { setMapFocusLoadId(Number(item.id.replace(/^LA-/, ""))); setMapOpen(true); } }}
                                             showApplication={item.kind === "load"}
                                             saved={saved.includes(item.id)}
                                             onSave={() => toggleSaved(item.id)}

@@ -24,13 +24,63 @@ class CarrierRouteController extends Controller
         foreach (['from_country_id', 'to_country_id', 'from_location_id', 'to_location_id', 'load_vehicle_type_id'] as $field) {
             if ($request->filled($field)) $query->where("r.$field", $request->input($field));
         }
+        if ($request->filled('min_weight')) $query->where('r.weight_tons', '>=', $request->input('min_weight'));
+        if ($request->filled('max_weight')) $query->where('r.weight_tons', '<=', $request->input('max_weight'));
+        if ($request->filled('min_price')) $query->where('r.price', '>=', $request->input('min_price'));
+        if ($request->filled('max_price')) $query->where('r.price', '<=', $request->input('max_price'));
+        if ($request->filled('currency')) $query->where('r.currency', $request->input('currency'));
+        if ($request->filled('date_from')) $query->whereDate('r.loading_date', '>=', $request->input('date_from'));
+        if ($request->filled('search')) {
+            $search = '%' . str_replace(['%', '_'], ['\\%', '\\_'], $request->input('search')) . '%';
+            $query->where(function ($q) use ($search) {
+                $q->where('fc.name', 'like', $search)->orWhere('tc.name', 'like', $search)
+                    ->orWhere('fl.name', 'like', $search)->orWhere('tl.name', 'like', $search)
+                    ->orWhere('lvt.name', 'like', $search)->orWhere('u.name', 'like', $search);
+            });
+        }
+        $direction = $request->input('sort') === 'oldest' ? 'asc' : 'desc';
 
-        return response()->json(['data' => $query->orderByDesc('r.id')->select(
+        return response()->json(['data' => $query->orderBy('r.id', $direction)->select(
             'r.*', 'u.name as carrier_name',
             'fc.name as from_country_name', 'fc.iso2 as from_country_iso2', 'fl.name as from_location_name',
             'tc.name as to_country_name', 'tc.iso2 as to_country_iso2', 'tl.name as to_location_name',
             'lvt.name as load_vehicle_type_name'
         )->paginate($request->integer('per_page', 15))]);
+    }
+
+    public function adminPending(Request $request)
+    {
+        if (!DB::table('user_roles')->where(['user_id' => $request->user()->id, 'role' => 'admin'])->exists()) {
+            return $this->error('forbidden', 'Administrator hüququ lazımdır', 403);
+        }
+
+        $rows = DB::table('carrier_routes as r')
+            ->join('users as u', 'u.id', '=', 'r.user_id')
+            ->leftJoin('countries as fc', 'fc.id', '=', 'r.from_country_id')
+            ->leftJoin('countries as tc', 'tc.id', '=', 'r.to_country_id')
+            ->leftJoin('locations as fl', 'fl.id', '=', 'r.from_location_id')
+            ->leftJoin('locations as tl', 'tl.id', '=', 'r.to_location_id')
+            ->leftJoin('load_vehicle_types as lvt', 'lvt.id', '=', 'r.load_vehicle_type_id')
+            ->where('r.status', 'pending_moderation')->orderBy('r.created_at')
+            ->select('r.*', 'u.name as carrier_name', 'fc.name as from_country_name', 'fl.name as from_location_name',
+                'tc.name as to_country_name', 'tl.name as to_location_name', 'lvt.name as load_vehicle_type_name')
+            ->paginate($request->integer('per_page', 20));
+
+        return response()->json($rows);
+    }
+
+    public function moderate(Request $request, int $id)
+    {
+        if (!DB::table('user_roles')->where(['user_id' => $request->user()->id, 'role' => 'admin'])->exists()) {
+            return $this->error('forbidden', 'Administrator hüququ lazımdır', 403);
+        }
+        $data = $request->validate(['decision' => 'required|in:approve,reject']);
+        $route = DB::table('carrier_routes')->where('id', $id)->first();
+        if (!$route) return $this->error('not_found', 'Marşrut tapılmadı', 404);
+        if ($route->status !== 'pending_moderation') return $this->error('bad_status', 'Yalnız moderasiya gözləyən marşrutlara qərar verilə bilər', 409);
+        $status = $data['decision'] === 'approve' ? 'active' : 'rejected';
+        DB::table('carrier_routes')->where('id', $id)->update(['status' => $status, 'updated_at' => now()]);
+        return response()->json(['data' => ['id' => $id, 'status' => $status]]);
     }
 
     public function mine(Request $request)
@@ -57,7 +107,7 @@ class CarrierRouteController extends Controller
 
         $id = DB::table('carrier_routes')->insertGetId($this->normalize($data) + [
             'user_id' => $request->user()->id,
-            'status' => 'active',
+            'status' => 'pending_moderation',
             'created_at' => now(),
             'updated_at' => now(),
         ]);
