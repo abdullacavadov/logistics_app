@@ -28,6 +28,7 @@ class VehicleOfferController extends Controller
         if ($r->filled('max_weight')) $q->where('o.capacity_kg', '<=', (float) $r->max_weight * 1000);
         if ($r->filled('min_volume')) $q->where('o.capacity_m3', '>=', $r->min_volume);
         if ($r->filled('max_volume')) $q->where('o.capacity_m3', '<=', $r->max_volume);
+        if ($r->filled('min_price') || $r->filled('max_price')) $q->where('o.currency', 'USD');
         if ($r->filled('min_price')) $q->where('o.price', '>=', $r->min_price);
         if ($r->filled('max_price')) $q->where('o.price', '<=', $r->max_price);
         if ($r->filled('search')) $q->where(function ($s) use ($r) { $s->where('v.name', 'like', '%' . $r->search . '%')->orWhere('fl.name', 'like', '%' . $r->search . '%')->orWhere('fc.name', 'like', '%' . $r->search . '%')->orWhere('tl.name', 'like', '%' . $r->search . '%')->orWhere('tc.name', 'like', '%' . $r->search . '%'); });
