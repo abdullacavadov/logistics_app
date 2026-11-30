@@ -37,8 +37,8 @@ export default function AdminSubscriptionPlansPage() {
     })
   }
 
-  if (auth.isLoading) return <div className="app-shell"><main className="content-area">İstifadəçi məlumatları yüklənir…</main></div>
-  if (!isAdmin) return <div className="app-shell"><main className="content-area"><section className="form-page"><h2>Giriş məhdudlaşdırılıb</h2><p>Bu bölmə yalnız administrator üçündür.</p><Link to="/" className="outline-action">Ana səhifəyə qayıt</Link></section></main></div>
+  if (auth.isLoading) return <div className="app-shell" data-theme="light"><MyWorkspaceSidebar /><div className="workspace"><UnifiedTopbar page="Abunəlik tarifləri" /><main className="content-area">İstifadəçi məlumatları yüklənir…</main></div></div>
+  if (!isAdmin) return <div className="app-shell" data-theme="light"><MyWorkspaceSidebar /><div className="workspace"><UnifiedTopbar page="Abunəlik tarifləri" /><main className="content-area"><section className="form-page"><h2>Giriş məhdudlaşdırılıb</h2><p>Bu bölmə yalnız administrator üçündür.</p><Link to="/" className="outline-action">Ana səhifəyə qayıt</Link></section></main></div></div>
 
   const error = save.error as { response?: { data?: { message?: string; error?: { message?: string } } } } | null
   const errorText = error?.response?.data?.error?.message ?? error?.response?.data?.message ?? (save.isError ? 'Tarifi yadda saxlamaq mümkün olmadı.' : '')
