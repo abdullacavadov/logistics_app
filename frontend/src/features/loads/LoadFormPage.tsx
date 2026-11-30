@@ -317,7 +317,7 @@ export default function LoadFormPage() {
             is_hazardous: Boolean(l.is_hazardous),
             price_mode: l.price_negotiable ? "negotiable" : "fixed",
             price: String(l.price ?? ""),
-            currency: l.currency ?? "USD",
+            currency: "USD",
         });
     }, [loadQuery.data]);
     const mutation = useMutation({
@@ -445,7 +445,7 @@ export default function LoadFormPage() {
                     : null,
             currency:
                 form.price_mode === "fixed" && form.price
-                    ? form.currency
+                    ? "USD"
                     : null,
             price_negotiable: form.price_mode === "negotiable",
             publish: true,
@@ -864,11 +864,6 @@ export default function LoadFormPage() {
                                                 />
                                             </label>
                                             <label className="data-field">
-                                                <span>Valyuta</span>
-                                                <input
-                                                    disabled
-                                                    value={form.currency}
-                                                />
                                             </label>
                                         </div>
                                     )}
