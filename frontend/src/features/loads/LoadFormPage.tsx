@@ -935,8 +935,8 @@ export default function LoadFormPage() {
                                         key={c.id}
                                         onClick={() => pickCountry(c)}
                                     >
-                                        {c.name}
-                                        <small>{c.iso2}</small>
+                                        <img src={`https://flagcdn.com/w40/${c.iso2.toLowerCase()}.png`} alt={c.name} /> {c.name}
+                                        
                                     </button>
                                 ))
                             ) : (
