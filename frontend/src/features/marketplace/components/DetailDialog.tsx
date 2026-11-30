@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { formatUsdPrice } from '../../../lib/money'
 import { AlertTriangle, ArrowRight, Copy, CalendarDays, MapPin, Package, Truck, X } from 'lucide-react'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faTelegram, faWhatsapp } from '@fortawesome/free-brands-svg-icons'
@@ -110,7 +111,7 @@ export function DetailDialog({ load, loading = false, error = false, open, onClo
         : null
     const price = load?.price == null
         ? (load?.price_negotiable ? 'Razılaşma ilə' : null)
-        : `${Number(load.price).toLocaleString('az-AZ')} USD`
+        : formatUsdPrice(load.price, load.currency)
     const channel = load?.applications && channelLabels[load.applications]
     const pickupDate = isEnabled(load?.is_ready_for_loading) ? null : formatDate(load?.pickup_from)
     const publishedAt = formatDateTime(load?.created_at)
