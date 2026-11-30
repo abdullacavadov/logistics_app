@@ -49,3 +49,40 @@
 @media(max-width:560px){.map-filter-notice{align-items:flex-start;flex-direction:column;gap:7px}}
 
 .load-origin-map-address{margin:6px 0 0 32px;color:#718096;font-size:12px;line-height:1.45}
+
+
+.app-shell[data-theme="dark"] .load-origin-map-overlay {
+  background: var(--bg);
+}
+.app-shell[data-theme="dark"] .load-origin-map-header,
+.app-shell[data-theme="dark"] .load-origin-map-popup,
+.app-shell[data-theme="dark"] .load-origin-map-state {
+  background: var(--surface);
+  border-color: var(--line);
+  color: var(--text);
+}
+.app-shell[data-theme="dark"] .load-origin-map-header button,
+.app-shell[data-theme="dark"] .load-origin-map-popup-close {
+  background: var(--surface-soft);
+  color: var(--text);
+}
+.app-shell[data-theme="dark"] .load-origin-map-location > span,
+.app-shell[data-theme="dark"] .load-origin-map-total span,
+.app-shell[data-theme="dark"] .load-origin-map-popup h4,
+.app-shell[data-theme="dark"] .load-origin-map-destination small,
+.app-shell[data-theme="dark"] .load-origin-map-address {
+  color: var(--text-soft);
+}
+.app-shell[data-theme="dark"] .load-origin-map-vehicles span {
+  background: var(--surface-soft);
+  border-color: var(--line);
+  color: var(--text-soft);
+}
+.app-shell[data-theme="dark"] .load-origin-map-vehicles b {
+  color: var(--text);
+}
+.app-shell[data-theme="dark"] .map-filter-notice {
+  background: var(--primary-soft);
+  border-color: var(--line);
+  color: var(--text);
+}
