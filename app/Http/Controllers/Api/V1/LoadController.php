@@ -438,7 +438,7 @@ class LoadController extends Controller
         $d['status'] = 'pending_moderation';
         // Website-created ads default to the website channel; integrations may provide another supported source.
         $d['applications'] = $d['applications'] ?? 'web';
-        $d['currency'] = !empty($d['price']) ? 'USD' : null;
+        $d['currency'] = array_key_exists('price', $d) && $d['price'] !== null ? 'USD' : null;
         $id = DB::table('loads')->insertGetId($d + ['user_id' => $r->user()->id, 'created_at' => now(), 'updated_at' => now()]);
         $this->audit($r, 'load.create', $id, null, $d);
         return response()->json(['data' => DB::table('loads')->find($id)], 201);
@@ -470,7 +470,8 @@ class LoadController extends Controller
         if (in_array($load->status, ['has_applications', 'agreed']) && $changedCritical) {
             return $this->err('critical_locked', 'Müraciət daxil olduqdan sonra marşrut, tarix və yük parametrləri dəyişdirilə bilməz', 409);
         }
-        $d['currency'] = !empty($d['price']) ? 'USD' : null;
+        $effectivePrice = array_key_exists('price', $d) ? $d['price'] : $load->price;
+        $d['currency'] = $effectivePrice !== null ? 'USD' : null;
         DB::table('loads')->where('id', $id)->update($d + ['updated_at' => now()]);
         $this->audit($r, 'load.update', $id, (array) $load, $d);
         if (in_array($load->status, self::PUBLIC_STATUSES, true)) $this->matcher->forLoad($id);
