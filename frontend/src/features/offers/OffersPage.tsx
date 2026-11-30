@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { usePersistentTheme } from '../marketplace/hooks/usePersistentTheme'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Plus, Route, XCircle } from 'lucide-react'
@@ -17,7 +18,7 @@ export default function OffersPage() {
   const location = useLocation()
   const auth = useAuth()
   const logout = useLogout()
-  const [theme, setTheme] = useState<'light' | 'dark'>('light')
+  const [theme, setTheme] = usePersistentTheme()
   const [country, setCountry] = useState('AZ Azərbaycanca')
   const [showNotices, setShowNotices] = useState(false)
   const [showMobileMenu, setShowMobileMenu] = useState(false)
