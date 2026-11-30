@@ -2,7 +2,6 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { MyWorkspaceSidebar } from '../marketplace/components/MyWorkspaceSidebar'
 import { UnifiedTopbar } from '../marketplace/components/UnifiedTopbar'
-import { Link } from 'react-router-dom'
 import { api } from '../../lib/api'
 
 type Assignment = {
