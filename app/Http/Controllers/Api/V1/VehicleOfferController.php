@@ -119,7 +119,8 @@ class VehicleOfferController extends Controller
             return $this->err('vehicle_conflict', 'Bu nəqliyyat vasitəsi həmin tarixlərdə başqa təklifə ayrılıb', 409);
         }
 
-        $data['currency'] = !empty($data['price']) ? 'USD' : null;
+        $effectivePrice = array_key_exists('price', $data) ? $data['price'] : $o->price;
+        $data['currency'] = $effectivePrice !== null && $effectivePrice !== '' ? 'USD' : null;
         DB::table('vehicle_offers')->where('id', $id)->update($data + [
             'vehicle_id' => $vehicleId,
             'updated_at' => now(),
