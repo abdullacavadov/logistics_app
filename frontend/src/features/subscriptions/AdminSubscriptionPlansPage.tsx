@@ -5,6 +5,7 @@ import { Plus } from 'lucide-react'
 import { catalogApi } from '../catalog/catalogApi'
 import { useAuth } from '../auth/hooks/useAuth'
 import { subscriptionsApi } from './subscriptionsApi'
+import { formatUsdPrice } from '../../lib/money'
 import { MyWorkspaceSidebar } from '../marketplace/components/MyWorkspaceSidebar'
 import { UnifiedTopbar } from '../marketplace/components/UnifiedTopbar'
 
@@ -59,7 +60,7 @@ export default function AdminSubscriptionPlansPage() {
         <div className="data-form-actions"><button type="submit" className="primary-button" disabled={save.isPending || !form.country_id || !form.price}>{save.isPending ? 'Yadda saxlanılır…' : <><Plus size={16} /> Yeni tarif versiyası yarat</>}</button></div>
         </section></form>
         <section className="my-loads-section"><div className="my-loads-section-heading"><div><h3>Tarif tarixçəsi</h3><p>{plans.data?.length ?? 0} tarif qeydi</p></div><button className="my-loads-refresh" onClick={() => plans.refetch()} disabled={plans.isFetching}>Yenilə</button></div>
-          {plans.isLoading ? <div className="my-loads-state">Tariflər yüklənir…</div> : plans.isError ? <div className="my-loads-state">Tarifləri əldə etmək mümkün olmadı.</div> : <div className="my-loads-list">{(plans.data ?? []).map(plan => <article className="my-load-card" key={plan.id}><div className="my-load-card-main"><div className="my-load-card-top"><span className="my-load-id">PLAN-{plan.id}</span><span className={`my-load-status ${plan.is_active ? 'status-published' : 'status-archived'}`}>{plan.is_active ? 'Aktiv' : 'Tarixçə'}</span></div><h4>{plan.country_name} · {plan.kind === 'carrier' ? 'Daşıyıcı' : 'Biznes məkanı'}</h4><div className="my-load-meta"><span>{Number(plan.price).toLocaleString('az-AZ')} USD / vasitə</span><span>{plan.duration_months} ay</span><span>{new Date(plan.effective_from).toLocaleDateString('az-AZ')}</span></div></div></article>)}</div>}
+          {plans.isLoading ? <div className="my-loads-state">Tariflər yüklənir…</div> : plans.isError ? <div className="my-loads-state">Tarifləri əldə etmək mümkün olmadı.</div> : <div className="my-loads-list">{(plans.data ?? []).map(plan => <article className="my-load-card" key={plan.id}><div className="my-load-card-main"><div className="my-load-card-top"><span className="my-load-id">PLAN-{plan.id}</span><span className={`my-load-status ${plan.is_active ? 'status-published' : 'status-archived'}`}>{plan.is_active ? 'Aktiv' : 'Tarixçə'}</span></div><h4>{plan.country_name} · {plan.kind === 'carrier' ? 'Daşıyıcı' : 'Biznes məkanı'}</h4><div className="my-load-meta"><span>{formatUsdPrice(plan.price, plan.currency)} / vasitə</span><span>{plan.duration_months} ay</span><span>{new Date(plan.effective_from).toLocaleDateString('az-AZ')}</span></div></div></article>)}</div>}
         </section>
       </section></main>
     </div></div>
