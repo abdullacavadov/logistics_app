@@ -95,3 +95,23 @@
     line-height: 1.4;
     font-weight: 500;
 }
+
+.load-body-type-trigger > img {
+    width: 64px;
+    height: 42px;
+    flex: 0 0 64px;
+    object-fit: contain;
+}
+
+.load-body-type-placeholder {
+    width: 42px;
+    height: 42px;
+    flex: 0 0 42px;
+    display: grid;
+    place-items: center;
+    border: 1px dashed var(--border-color, #cbd5e1);
+    border-radius: 10px;
+    color: var(--text-secondary, #64748b);
+    font-size: 24px;
+    line-height: 1;
+}
