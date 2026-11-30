@@ -479,7 +479,7 @@ export default function MarketplacePage() {
                                     <div>
                                         <strong>Ətraflı filtrlər</strong>
                                         <small>{kind === "load" ? "Yüklər üçün parametrlər" : "Marşrut təklifləri üçün tutum, tarix, yük yeri növü və qiymət filtrləri"}</small>
-                                        <small>Qiymət aralığı tətbiq etmək üçün valyuta seçin.</small>
+                                        <small>Qiymətlər USD ilə göstərilir.</small>
                                     </div>
                                     <label>
                                         <span>Yükləmə şəhəri</span>
