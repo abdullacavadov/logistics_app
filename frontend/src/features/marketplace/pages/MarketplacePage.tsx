@@ -479,8 +479,7 @@ export default function MarketplacePage() {
                                 <section className="expanded-filters">
                                     <div>
                                         <strong>Ətraflı filtrlər</strong>
-                                        <small>{kind === "load" ? "Yüklər üçün parametrlər" : "Marşrut təklifləri üçün tutum, tarix, yük yeri növü və qiymət filtrləri"}</small>
-                                        <small>Qiymət filtrləri USD üçündür.</small>
+                                        
                                     </div>
                                     <label>
                                         <span>Yükləmə şəhəri</span>
