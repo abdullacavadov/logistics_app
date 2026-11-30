@@ -31,6 +31,7 @@ import { MarketplaceTopbar } from "../components/MarketplaceTopbar";
 import { MarketplaceMobileNav } from "../components/MarketplaceMobileNav";
 import { useLoads } from "../../loads/hooks/useLoads";
 import { useAuth, useLogout } from "../../auth/hooks/useAuth";
+import { formatUsdPrice } from "../../../lib/money";
 import LoadOriginMap from "../../loads/LoadOriginMap";
 function formatLoadDate(value: string): string {
     if (!value) return "";
@@ -271,7 +272,7 @@ export default function MarketplacePage() {
             price:
                 load.price === null
                     ? "Razılaşma ilə"
-                    : `${Number(load.price).toLocaleString("az-AZ")} USD`.trim(),
+                    : formatUsdPrice(load.price, load.currency),
             application: (() => {
                 const application = String(load.applications ?? "").toLowerCase();
 
@@ -312,7 +313,7 @@ export default function MarketplacePage() {
         cargo: offer.load_vehicle_type_name ?? "Yük yeri növü göstərilməyib",
         weight: `${(Number(offer.capacity_kg) / 1000).toLocaleString("az-AZ", { maximumFractionDigits: 2 })} ton`,
         vehicle: offer.load_vehicle_type_name ?? "Nəqliyyat vasitəsi",
-        price: offer.price_negotiable || offer.price == null ? "Razılaşma ilə" : `${Number(offer.price).toLocaleString("az-AZ")} USD`.trim(),
+        price: offer.price_negotiable || offer.price == null ? "Razılaşma ilə" : formatUsdPrice(offer.price, offer.currency),
         application: offer.driver_name ?? "Daşıyıcı",
         date: formatLoadDate(offer.available_from),
         isReadyForLoading: Boolean(offer.is_ready_for_loading),
@@ -331,7 +332,7 @@ export default function MarketplacePage() {
         cargo: route.load_vehicle_type_name ?? "Yük yeri növü göstərilməyib",
         weight: `${Number(route.weight_tons).toLocaleString("az-AZ", { maximumFractionDigits: 2 })} ton`,
         vehicle: route.load_vehicle_type_name ?? "Yük yeri növü",
-        price: route.price_negotiable || route.price == null ? "Razılaşma ilə" : `${Number(route.price).toLocaleString("az-AZ")} USD`.trim(),
+        price: route.price_negotiable || route.price == null ? "Razılaşma ilə" : formatUsdPrice(route.price, route.currency),
         application: route.carrier_name ?? "Daşıyıcı",
         date: formatLoadDateTime(route.created_at),
         isReadyForLoading: Boolean(route.is_ready_for_loading),
