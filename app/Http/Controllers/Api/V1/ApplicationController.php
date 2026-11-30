@@ -45,6 +45,7 @@ class ApplicationController extends Controller
             $exists = DB::table('applications')->where(['load_id' => $load->id, 'carrier_id' => $user->id])
                 ->whereIn('status', ['pending', 'accepted'])->lockForUpdate()->exists();
             if ($exists) return $this->err('duplicate', 'Bu elana artıq müraciət etmisiniz', 409);
+            $data['currency'] = array_key_exists('price', $data) && $data['price'] !== null ? 'USD' : null;
             $id = DB::table('applications')->insertGetId($data + [
                 'load_id' => $load->id, 'carrier_id' => $user->id, 'status' => 'pending', 'created_at' => now(), 'updated_at' => now(),
             ]);

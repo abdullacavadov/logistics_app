@@ -1,8 +1,10 @@
 import { useMemo } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { MyWorkspaceSidebar } from '../marketplace/components/MyWorkspaceSidebar'
-import { Link, useSearchParams } from 'react-router-dom'
+import { UnifiedTopbar } from '../marketplace/components/UnifiedTopbar'
+import { useSearchParams } from 'react-router-dom'
 import { api } from '../../lib/api'
+import { formatUsdPrice } from '../../lib/money'
 import type { Load } from '../loads/types'
 
 type DriverOffer = {
@@ -47,11 +49,11 @@ export default function DriverOffersPage() {
     && (!load.data?.load_vehicle_type_id || Number(offer.load_vehicle_type_id) === Number(load.data.load_vehicle_type_id))
   ), [offers.data, load.data])
 
-  if (!Number.isInteger(loadId) || loadId < 1) return <div className="app-shell"><div className="workspace"><main className="content-area"><div className="my-loads-state">Yük ID-si göstərilməyib.</div></main></div></div>
+  if (!Number.isInteger(loadId) || loadId < 1) return <div className="app-shell" data-theme="light"><MyWorkspaceSidebar /><div className="workspace"><UnifiedTopbar page="Sürücü seçimi" /><main className="content-area"><div className="my-loads-state">Yük ID-si göstərilməyib.</div></main></div></div>
 
   return (
     <div className="app-shell" data-theme="light"><MyWorkspaceSidebar /><div className="workspace">
-      <header className="topbar"><div className="page-title"><h1>Sürücü seçimi</h1></div><Link className="outline-action" to={`/loads/${loadId}`}>Elana qayıt</Link></header>
+      <UnifiedTopbar page="Sürücü seçimi" />
       <main className="content-area"><section className="form-page">
         <div className="form-page-heading"><div><span className="overline">DRIVER MARKETPLACE</span><h2>{load.data?.title ?? 'Yük üzrə sürücülər'}</h2><p>Yükün marşrutu və yükləmə tarixinə uyğun aktiv sürücü təklifləri.</p></div></div>
         {load.isLoading ? <div className="my-loads-state">Yük məlumatları yüklənir…</div> : load.isError || !load.data ? <div className="my-loads-state">Yük tapılmadı və ya bu elana giriş yoxdur.</div> : offers.isLoading ? <div className="my-loads-state">Sürücü təklifləri yüklənir…</div> : offers.isError ? <div className="my-loads-state">Sürücü təkliflərini əldə etmək mümkün olmadı.</div> : !candidates.length ? <div className="my-loads-state">Bu yükün tarix və tutum tələblərinə uyğun aktiv sürücü təklifi tapılmadı.</div> : <div className="my-loads-list">
@@ -59,7 +61,7 @@ export default function DriverOffersPage() {
             <div className="my-load-card-top"><span className="my-load-id">OFR-{offer.id}</span><span className="my-load-status status-published">Aktiv</span></div>
             <h4>{offer.driver_name}</h4><div className="my-load-route"><strong>{offer.vehicle_name}</strong></div>
             <div className="my-load-meta"><span>{offer.available_from} – {offer.available_to}</span><span>{(Number(offer.capacity_kg) / 1000).toLocaleString('az-AZ')} ton</span><span>{offer.capacity_m3 ? `${offer.capacity_m3} m³` : 'Həcm göstərilməyib'}</span><span>{offer.is_refrigerated ? 'Soyuduculu' : 'Soyuducusuz'}</span><span>{offer.quantity ?? 1} nəqliyyat vasitəsi</span><span>{offer.load_vehicle_type_name ?? 'Yük yeri növü göstərilməyib'}</span></div>
-            <div className="my-load-meta"><strong>{offer.price_negotiable || offer.price == null ? 'Qiymət razılaşma ilə' : `${Number(offer.price).toLocaleString('az-AZ')} ${offer.currency ?? ''}`}</strong></div>
+            <div className="my-load-meta"><strong>{offer.price_negotiable || offer.price == null ? 'Qiymət razılaşma ilə' : formatUsdPrice(offer.price, offer.currency)}</strong></div>
           </div><div className="my-load-actions"><button className="primary-button" disabled={send.isPending} onClick={() => send.mutate(offer.id)}>Sifariş göndər</button></div></article>)}
         </div>}
         {send.isError && <p className="auth-error" role="alert">Sifarişi göndərmək mümkün olmadı. Yükün statusunu və sürücünün mövcudluğunu yoxlayın.</p>}

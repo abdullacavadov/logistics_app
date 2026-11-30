@@ -18,6 +18,7 @@ import {
 } from "./hooks/useLoads";
 import type { Load, LoadStatus } from "./types";
 import type { Listing } from "../marketplace/types";
+import { formatUsdPrice } from "../../lib/money";
 import { ListingCard } from "../marketplace/components/ListingCard";
 import { MarketplaceSidebar } from "../marketplace/components/MarketplaceSidebar";
 import { MarketplaceTopbar } from "../marketplace/components/MarketplaceTopbar";
@@ -84,7 +85,7 @@ function toListing(load: Load): Listing {
         vehicle: load.load_vehicle_type_name ?? "Nəqliyyat növü göstərilməyib",
         price: load.price === null
             ? "Razılaşma ilə"
-            : `${Number(load.price).toLocaleString("az-AZ")} ${load.currency ?? ""}`.trim(),
+            : formatUsdPrice(load.price, load.currency),
         application: application === "whatsapp"
             ? "WhatsApp-dan"
             : application === "telegram"
@@ -111,7 +112,7 @@ export default function MyLoadsPage() {
     const cancel = useCancelLoad();
     const archive = useArchiveLoad();
     const [theme, setTheme] = useState<"light" | "dark">("light");
-    const [country, setCountry] = useState("AZ Azərbaycan");
+    const [country, setCountry] = useState("AZ Azərbaycanca");
     const [showNotices, setShowNotices] = useState(false);
     const [showMobileMenu, setShowMobileMenu] = useState(false);
     const rows = loads.data?.data ?? [];

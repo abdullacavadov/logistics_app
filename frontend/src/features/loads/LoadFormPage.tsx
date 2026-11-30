@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { ArrowLeft, Search, X, MapPin } from "lucide-react";
+import { Search, X, MapPin } from "lucide-react";
 import {
     catalogApi,
     getCatalogLocale,
@@ -14,7 +14,8 @@ import "./load-body-picker.css";
 import { loadsApi } from "./api/loadsApi";
 import { useLoad, myLoadsQueryKey, loadsQueryKey } from "./hooks/useLoads";
 import type { CreateLoadPayload } from "./types";
-import logoLight from "../../assets/img/logo-light.png";
+import { MyWorkspaceSidebar } from "../marketplace/components/MyWorkspaceSidebar";
+import { UnifiedTopbar } from "../marketplace/components/UnifiedTopbar";
 import LocationMapPicker from "./LocationMapPicker";
 
 type Target = "from" | "to";
@@ -62,7 +63,6 @@ type State = {
     is_hazardous: boolean;
     price_mode: "negotiable" | "fixed";
     price: string;
-    currency: string;
 };
 const today = () => {
     const d = new Date();
@@ -156,7 +156,6 @@ const initial: State = {
     is_hazardous: false,
     price_mode: "negotiable",
     price: "",
-    currency: "USD",
 };
 
 export default function LoadFormPage() {
@@ -317,7 +316,6 @@ export default function LoadFormPage() {
             is_hazardous: Boolean(l.is_hazardous),
             price_mode: l.price_negotiable ? "negotiable" : "fixed",
             price: String(l.price ?? ""),
-            currency: l.currency ?? "USD",
         });
     }, [loadQuery.data]);
     const mutation = useMutation({
@@ -445,7 +443,7 @@ export default function LoadFormPage() {
                     : null,
             currency:
                 form.price_mode === "fixed" && form.price
-                    ? form.currency
+                    ? "USD"
                     : null,
             price_negotiable: form.price_mode === "negotiable",
             publish: true,
@@ -474,24 +472,9 @@ export default function LoadFormPage() {
         (mutation.isError ? "Elanı göndərmək mümkün olmadı." : "");
     return (
         <div className="app-shell" data-theme="light">
-            <aside className="sidebar form-sidebar">
-                <Link to="/" className="brand-lockup">
-                    <img className="brand-logo" src={logoLight} alt="Yoldaş" />
-                </Link>
-                <nav className="sidebar-scroll">
-                    <Link className="side-link" to="/my/loads">
-                        <ArrowLeft size={18} /> Mənim elanlarım
-                    </Link>
-                </nav>
-            </aside>
+            <MyWorkspaceSidebar />
             <div className="workspace">
-                <header className="topbar">
-                    <div className="page-title">
-                        <h1>
-                            {editing ? "Elanı redaktə et" : "Yeni yük elanı"}
-                        </h1>
-                    </div>
-                </header>
+                <UnifiedTopbar page={editing ? "Elanı redaktə et" : "Yeni yük elanı"} />
                 <main className="content-area">
                     <section className="form-page">
                         <div className="form-page-heading">
@@ -848,7 +831,7 @@ export default function LoadFormPage() {
                                     {form.price_mode === "fixed" && (
                                         <div className="data-form-grid">
                                             <label className="data-field">
-                                                <span>Qiymət *</span>
+                                                <span>Qiymət (USD) *</span>
                                                 <input
                                                     required
                                                     type="number"
@@ -864,11 +847,6 @@ export default function LoadFormPage() {
                                                 />
                                             </label>
                                             <label className="data-field">
-                                                <span>Valyuta</span>
-                                                <input
-                                                    disabled
-                                                    value={form.currency}
-                                                />
                                             </label>
                                         </div>
                                     )}

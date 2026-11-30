@@ -58,7 +58,7 @@ class SubscriptionController extends Controller
             'kind' => 'required|in:carrier,business_place',
             'country_id' => 'required|integer|exists:countries,id',
             'price' => 'required|numeric|min:0|max:999999999',
-            'currency' => 'required|string|size:3',
+            'currency' => 'sometimes|nullable|string|size:3',
             'duration_months' => 'nullable|integer|min:1|max:12',
         ]);
 
@@ -80,7 +80,7 @@ class SubscriptionController extends Controller
                 'kind' => $data['kind'],
                 'country_id' => $data['country_id'],
                 'price' => $data['price'],
-                'currency' => strtoupper($data['currency']),
+                'currency' => 'USD',
                 'duration_months' => $data['duration_months'] ?? 1,
                 'is_active' => 1,
                 'effective_from' => now(),
@@ -97,7 +97,7 @@ class SubscriptionController extends Controller
                     'kind' => $data['kind'],
                     'country_id' => $data['country_id'],
                     'price' => $data['price'],
-                    'currency' => strtoupper($data['currency']),
+                    'currency' => 'USD',
                     'duration_months' => $data['duration_months'] ?? 1,
                 ], JSON_UNESCAPED_UNICODE),
                 'ip' => $request->ip(),

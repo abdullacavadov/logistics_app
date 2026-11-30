@@ -36,7 +36,6 @@ class LoadController extends Controller
             'to_location_id' => 'nullable|integer|exists:locations,id',
             'cargo_type_id' => 'nullable|integer|exists:cargo_types,id',
             'load_vehicle_type_id' => 'nullable|integer|exists:load_vehicle_types,id',
-            'currency' => 'required_with:min_price,max_price|nullable|string|size:3',
             'applications' => 'nullable|in:web,whatsapp,telegram',
             'status' => 'nullable|in:published,has_applications',
             'date_from' => 'nullable|date',
@@ -111,7 +110,7 @@ class LoadController extends Controller
 
         foreach (([
             'from_country_id', 'from_location_id', 'to_country_id',
-            'to_location_id', 'cargo_type_id', 'load_vehicle_type_id', 'currency',
+            'to_location_id', 'cargo_type_id', 'load_vehicle_type_id',
             'applications', 'status',
         ]) as $field) {
             if ($r->filled($field)) $q->where("l.$field", $r->input($field));
@@ -138,6 +137,7 @@ class LoadController extends Controller
                 return response()->json(['message' => 'Xəritə məntəqəsi yanlışdır'], 422);
             }
         }
+        if ($r->filled('min_price') || $r->filled('max_price')) $q->where('l.currency', 'USD');
         if ($r->filled('min_price')) $q->where('l.price', '>=', $r->min_price);
         if ($r->filled('max_price')) $q->where('l.price', '<=', $r->max_price);
 
@@ -439,6 +439,7 @@ class LoadController extends Controller
         $d['status'] = 'pending_moderation';
         // Website-created ads default to the website channel; integrations may provide another supported source.
         $d['applications'] = $d['applications'] ?? 'web';
+        $d['currency'] = array_key_exists('price', $d) && $d['price'] !== null ? 'USD' : null;
         $id = DB::table('loads')->insertGetId($d + ['user_id' => $r->user()->id, 'created_at' => now(), 'updated_at' => now()]);
         $this->audit($r, 'load.create', $id, null, $d);
         return response()->json(['data' => DB::table('loads')->find($id)], 201);
@@ -470,6 +471,8 @@ class LoadController extends Controller
         if (in_array($load->status, ['has_applications', 'agreed']) && $changedCritical) {
             return $this->err('critical_locked', 'Müraciət daxil olduqdan sonra marşrut, tarix və yük parametrləri dəyişdirilə bilməz', 409);
         }
+        $effectivePrice = array_key_exists('price', $d) ? $d['price'] : $load->price;
+        $d['currency'] = $effectivePrice !== null ? 'USD' : null;
         DB::table('loads')->where('id', $id)->update($d + ['updated_at' => now()]);
         $this->audit($r, 'load.update', $id, (array) $load, $d);
         if (in_array($load->status, self::PUBLIC_STATUSES, true)) $this->matcher->forLoad($id);
@@ -654,7 +657,7 @@ class LoadController extends Controller
             'load_vehicle_type_id' => $s . 'required|exists:load_vehicle_types,id',
             'is_hazardous' => 'boolean',
             'price' => 'nullable|numeric|min:0',
-            'currency' => 'required_with:price|nullable|string|size:3',
+            'currency' => 'nullable|string|size:3',
             'price_negotiable' => 'boolean',
             'applications' => 'sometimes|required|in:web,whatsapp,telegram',
         ];

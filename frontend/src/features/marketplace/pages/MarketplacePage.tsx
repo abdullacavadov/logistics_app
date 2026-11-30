@@ -31,6 +31,7 @@ import { MarketplaceTopbar } from "../components/MarketplaceTopbar";
 import { MarketplaceMobileNav } from "../components/MarketplaceMobileNav";
 import { useLoads } from "../../loads/hooks/useLoads";
 import { useAuth, useLogout } from "../../auth/hooks/useAuth";
+import { formatUsdPrice } from "../../../lib/money";
 import LoadOriginMap from "../../loads/LoadOriginMap";
 function formatLoadDate(value: string): string {
     if (!value) return "";
@@ -88,11 +89,10 @@ export default function MarketplacePage() {
     const [dateTo, setDateTo] = useState("");
     const [minPrice, setMinPrice] = useState("");
     const [maxPrice, setMaxPrice] = useState("");
-    const [currency, setCurrency] = useState("");
     const [pageNumber, setPageNumber] = useState(1);
     const [sort, setSort] = useState("Əvvəlcə yenilər");
 
-    type CatalogOption = { id: number; name: string; iso2?: string; default_currency?: string; image_path?: string | null };
+    type CatalogOption = { id: number; name: string; iso2?: string; image_path?: string | null };
     const countriesQuery = useQuery({
         queryKey: ["catalog", "countries"],
         queryFn: async () => (await api.get<{ data: CatalogOption[] }>("/catalog/countries")).data.data,
@@ -174,12 +174,6 @@ export default function MarketplacePage() {
         { value: "published", label: "Dərc edilib", leading: <BadgeCheck size={16} /> },
         { value: "has_applications", label: "Müraciətlər var", leading: <MessageCircle size={16} /> },
     ];
-    const currencyOptions: DropdownOption[] = [
-        { value: "", label: "Bütün valyutalar", leading: <span className="dropdown-currency-symbol">¤</span> },
-        ...[...new Set((countriesQuery.data ?? []).map((item) => item.default_currency).filter((value): value is string => Boolean(value)))].sort().map((value) => ({
-            value, label: value, leading: <span className="dropdown-currency-symbol">{value.slice(0, 1)}</span>,
-        })),
-    ];
     const sortOptions: DropdownOption[] = [
         { value: "Əvvəlcə yenilər", label: "Əvvəlcə yenilər", leading: <span className="dropdown-sort-mark">↓</span> },
         { value: "Əvvəlcə köhnələr", label: "Əvvəlcə köhnələr", leading: <span className="dropdown-sort-mark">↑</span> },
@@ -211,12 +205,11 @@ export default function MarketplacePage() {
         date_to: dateTo || undefined,
         min_price: minPrice ? Number(minPrice) : undefined,
         max_price: maxPrice ? Number(maxPrice) : undefined,
-        currency: currency || undefined,
         sort: sort === "Əvvəlcə köhnələr" ? "oldest" as const : "newest" as const,
     };
     const loadsQuery = useLoads(loadFilters);
     const vehicleOffersQuery = useQuery({
-        queryKey: ["marketplace-vehicle-offers", query, fromCountry, fromCity, toCountry, toCity, vehicleType, minWeight, maxWeight, minVolume, maxVolume, dateFrom, minPrice, maxPrice, currency, pageNumber],
+        queryKey: ["marketplace-vehicle-offers", query, fromCountry, fromCity, toCountry, toCity, vehicleType, minWeight, maxWeight, minVolume, maxVolume, dateFrom, minPrice, maxPrice, pageNumber],
         queryFn: async () => {
             // Laravel paginator for /offers returns pagination fields at the top level,
             // unlike /loads which already exposes them inside a meta object.
@@ -233,7 +226,6 @@ export default function MarketplacePage() {
                 min_weight: minWeight || undefined, max_weight: maxWeight || undefined,
                 min_volume: minVolume || undefined, max_volume: maxVolume || undefined,
                 date: dateFrom || undefined, min_price: minPrice || undefined, max_price: maxPrice || undefined,
-                currency: currency || undefined,
             } });
             return {
                 data: response.data.data,
@@ -248,7 +240,7 @@ export default function MarketplacePage() {
         staleTime: 20_000,
     });
     const carrierRoutesQuery = useQuery({
-        queryKey: ["marketplace-carrier-routes", query, fromCountry, fromCity, toCountry, toCity, vehicleType, minWeight, maxWeight, dateFrom, minPrice, maxPrice, currency, pageNumber, sort],
+        queryKey: ["marketplace-carrier-routes", query, fromCountry, fromCity, toCountry, toCity, vehicleType, minWeight, maxWeight, dateFrom, minPrice, maxPrice, pageNumber, sort],
         queryFn: async () => {
             const response = await api.get<{ data: { data: any[]; total: number; current_page: number; last_page: number } }>("/routes", { params: {
                 per_page: 12, page: pageNumber, search: query || undefined,
@@ -257,7 +249,7 @@ export default function MarketplacePage() {
                 load_vehicle_type_id: vehicleType || undefined,
                 min_weight: minWeight || undefined, max_weight: maxWeight || undefined,
                 date_from: dateFrom || undefined, min_price: minPrice || undefined, max_price: maxPrice || undefined,
-                currency: currency || undefined, sort: sort === "Əvvəlcə köhnələr" ? "oldest" : "newest",
+                sort: sort === "Əvvəlcə köhnələr" ? "oldest" : "newest",
             } });
             return { data: response.data.data.data, meta: { total: response.data.data.total, current_page: response.data.data.current_page, last_page: response.data.data.last_page } };
         },
@@ -280,7 +272,7 @@ export default function MarketplacePage() {
             price:
                 load.price === null
                     ? "Razılaşma ilə"
-                    : `${Number(load.price).toLocaleString("az-AZ")} ${load.currency ?? ""}`.trim(),
+                    : formatUsdPrice(load.price, load.currency),
             application: (() => {
                 const application = String(load.applications ?? "").toLowerCase();
 
@@ -308,7 +300,7 @@ export default function MarketplacePage() {
         )?.[0] ?? "Bütün elanlar";
     const [theme, setTheme] = useState<"light" | "dark">("light");
     const [filterOpen, setFilterOpen] = useState(false);
-    const [country, setCountry] = useState("AZ Azərbaycan");
+    const [country, setCountry] = useState("AZ Azərbaycanca");
     const [saved, setSaved] = useState<string[]>([]);
     const [showNotices, setShowNotices] = useState(false);
     const [showMobileMenu, setShowMobileMenu] = useState(false);
@@ -321,7 +313,7 @@ export default function MarketplacePage() {
         cargo: offer.load_vehicle_type_name ?? "Yük yeri növü göstərilməyib",
         weight: `${(Number(offer.capacity_kg) / 1000).toLocaleString("az-AZ", { maximumFractionDigits: 2 })} ton`,
         vehicle: offer.load_vehicle_type_name ?? "Nəqliyyat vasitəsi",
-        price: offer.price_negotiable || offer.price == null ? "Razılaşma ilə" : `${Number(offer.price).toLocaleString("az-AZ")} ${offer.currency ?? ""}`.trim(),
+        price: offer.price_negotiable || offer.price == null ? "Razılaşma ilə" : formatUsdPrice(offer.price, offer.currency),
         application: offer.driver_name ?? "Daşıyıcı",
         date: formatLoadDate(offer.available_from),
         isReadyForLoading: Boolean(offer.is_ready_for_loading),
@@ -340,7 +332,7 @@ export default function MarketplacePage() {
         cargo: route.load_vehicle_type_name ?? "Yük yeri növü göstərilməyib",
         weight: `${Number(route.weight_tons).toLocaleString("az-AZ", { maximumFractionDigits: 2 })} ton`,
         vehicle: route.load_vehicle_type_name ?? "Yük yeri növü",
-        price: route.price_negotiable || route.price == null ? "Razılaşma ilə" : `${Number(route.price).toLocaleString("az-AZ")} ${route.currency ?? ""}`.trim(),
+        price: route.price_negotiable || route.price == null ? "Razılaşma ilə" : formatUsdPrice(route.price, route.currency),
         application: route.carrier_name ?? "Daşıyıcı",
         date: formatLoadDateTime(route.created_at),
         isReadyForLoading: Boolean(route.is_ready_for_loading),
@@ -488,7 +480,7 @@ export default function MarketplacePage() {
                                     <div>
                                         <strong>Ətraflı filtrlər</strong>
                                         <small>{kind === "load" ? "Yüklər üçün parametrlər" : "Marşrut təklifləri üçün tutum, tarix, yük yeri növü və qiymət filtrləri"}</small>
-                                        <small>Qiymət aralığı tətbiq etmək üçün valyuta seçin.</small>
+                                        <small>Qiymət filtrləri USD üçündür.</small>
                                     </div>
                                     <label>
                                         <span>Yükləmə şəhəri</span>
@@ -524,16 +516,12 @@ export default function MarketplacePage() {
                                         <input type="date" value={dateTo} min={dateFrom || undefined} onChange={(e) => { setDateTo(e.target.value); setPageNumber(1); }} />
                                     </label>}
                                     <label>
-                                        <span>Minimum qiymət</span>
+                                        <span>Minimum qiymət (USD)</span>
                                         <input type="number" min="0" value={minPrice} onChange={(e) => { setMinPrice(e.target.value); setPageNumber(1); }} placeholder="0" />
                                     </label>
                                     <label>
-                                        <span>Maksimum qiymət</span>
+                                        <span>Maksimum qiymət (USD)</span>
                                         <input type="number" min="0" value={maxPrice} onChange={(e) => { setMaxPrice(e.target.value); setPageNumber(1); }} placeholder="—" />
-                                    </label>
-                                    <label>
-                                        <span>Valyuta</span>
-                                        <Dropdown value={currency} options={currencyOptions} onChange={(value) => { setCurrency(value); setPageNumber(1); }} ariaLabel="Valyuta" searchable />
                                     </label>
                                     {kind === "load" && <label>
                                         <span>Elan statusu</span>
@@ -542,7 +530,7 @@ export default function MarketplacePage() {
                                     <button className="text-action" onClick={() => {
                                         setQuery(""); setFromCountry(""); setFromCity(""); setToCountry(""); setToCity("");
                                         setSource(""); setStatus(""); setMinWeight(""); setMaxWeight(""); setMinVolume(""); setMaxVolume(""); setCargoType(""); setVehicleType("");
-                                        setDateFrom(""); setDateTo(""); setMinPrice(""); setMaxPrice(""); setCurrency("");
+                                        setDateFrom(""); setDateTo(""); setMinPrice(""); setMaxPrice("");
                                         setSort("Əvvəlcə yenilər"); setPageNumber(1);
                                     }}>
                                         Filtrləri sıfırla

@@ -28,9 +28,9 @@ class VehicleOfferController extends Controller
         if ($r->filled('max_weight')) $q->where('o.capacity_kg', '<=', (float) $r->max_weight * 1000);
         if ($r->filled('min_volume')) $q->where('o.capacity_m3', '>=', $r->min_volume);
         if ($r->filled('max_volume')) $q->where('o.capacity_m3', '<=', $r->max_volume);
+        if ($r->filled('min_price') || $r->filled('max_price')) $q->where('o.currency', 'USD');
         if ($r->filled('min_price')) $q->where('o.price', '>=', $r->min_price);
         if ($r->filled('max_price')) $q->where('o.price', '<=', $r->max_price);
-        if ($r->filled('currency')) $q->where('o.currency', $r->currency);
         if ($r->filled('search')) $q->where(function ($s) use ($r) { $s->where('v.name', 'like', '%' . $r->search . '%')->orWhere('fl.name', 'like', '%' . $r->search . '%')->orWhere('fc.name', 'like', '%' . $r->search . '%')->orWhere('tl.name', 'like', '%' . $r->search . '%')->orWhere('tc.name', 'like', '%' . $r->search . '%'); });
         return response()->json($q->orderByDesc('o.id')->join('users as u', 'u.id', '=', 'o.user_id')
             ->select('o.id', 'o.user_id', 'u.name as driver_name', 'v.name as vehicle_name', 'o.vehicle_id', 'o.from_country_id', 'o.from_location_id', 'o.to_country_id', 'o.to_location_id',
@@ -68,6 +68,7 @@ class VehicleOfferController extends Controller
         if ($status === 'active' && $this->vehicleHasActiveAssignment((int) $d['vehicle_id'])) return $this->err('vehicle_in_assignment', 'Aktiv sifarişdə olan nəqliyyat vasitəsi üçün yeni təklif aktivləşdirilə bilməz', 409);
         if ($status === 'active' && $this->conflicts($d['vehicle_id'], $d['available_from'], $d['available_to'], null))
             return $this->err('vehicle_conflict', 'Bu nəqliyyat vasitəsi həmin tarixlərdə başqa təklifə ayrılıb', 409);
+        $d['currency'] = array_key_exists('price', $d) && $d['price'] !== null ? 'USD' : null;
         $id = DB::table('vehicle_offers')->insertGetId($d + ['user_id' => $r->user()->id, 'status' => $status, 'created_at' => now(), 'updated_at' => now()]);
         if ($status === 'active') $this->matcher->forOffer($id);
         return response()->json(['data' => DB::table('vehicle_offers')->find($id)], 201);
@@ -119,6 +120,8 @@ class VehicleOfferController extends Controller
             return $this->err('vehicle_conflict', 'Bu nəqliyyat vasitəsi həmin tarixlərdə başqa təklifə ayrılıb', 409);
         }
 
+        $effectivePrice = array_key_exists('price', $data) ? $data['price'] : $o->price;
+        $data['currency'] = $effectivePrice !== null && $effectivePrice !== '' ? 'USD' : null;
         DB::table('vehicle_offers')->where('id', $id)->update($data + [
             'vehicle_id' => $vehicleId,
             'updated_at' => now(),
