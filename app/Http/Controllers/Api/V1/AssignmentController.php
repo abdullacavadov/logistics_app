@@ -87,7 +87,7 @@ class AssignmentController extends Controller
                 'load_id' => $loadId, 'driver_user_id' => $offer->user_id, 'vehicle_id' => $offer->vehicle_id,
                 'vehicle_offer_id' => $offer->id, 'initiated_by' => 'shipper', 'status' => 'pending',
                 'proposed_price' => $data['agreed_price'] ?? $offer->price,
-                'proposed_currency' => $data['currency'] ?? $offer->currency, 'created_at' => now(), 'updated_at' => now(),
+                'proposed_currency' => !empty($data['price']) ? 'USD' : null, 'created_at' => now(), 'updated_at' => now(),
             ]);
             DB::table('assignment_status_history')->insert(['assignment_id' => $id, 'actor_id' => $request->user()->id, 'from_status' => null, 'to_status' => 'pending', 'created_at' => now()]);
             DB::table('vehicle_offers')->where('id', $offer->id)->update(['status' => 'applied', 'updated_at' => now()]);
@@ -162,7 +162,7 @@ class AssignmentController extends Controller
                 'load_id' => $load->id, 'driver_user_id' => $application->carrier_id, 'vehicle_id' => $vehicleId,
                 'vehicle_offer_id' => $application->vehicle_offer_id, 'application_id' => $applicationId,
                 'initiated_by' => 'driver', 'status' => 'accepted', 'agreed_price' => $application->price,
-                'currency' => $application->currency, 'created_at' => now(), 'updated_at' => now(),
+                'currency' => !empty($application->price) ? 'USD' : null, 'created_at' => now(), 'updated_at' => now(),
             ]);
             DB::table('assignment_status_history')->insert(['assignment_id' => $id, 'actor_id' => $request->user()->id, 'from_status' => null, 'to_status' => 'accepted', 'created_at' => now()]);
             if ($application->vehicle_offer_id) DB::table('vehicle_offers')->where('id', $application->vehicle_offer_id)->update(['status' => 'agreed', 'updated_at' => now()]);
