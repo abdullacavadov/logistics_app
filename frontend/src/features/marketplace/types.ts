@@ -19,5 +19,5 @@ export type Listing = {
     quantity?: number | null;
     source: string;
     urgent?: boolean;
-    kind: "load" | "vehicle";
+    kind: "load" | "vehicle" | "route";
 };
