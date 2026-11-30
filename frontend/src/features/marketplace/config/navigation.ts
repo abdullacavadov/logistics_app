@@ -23,7 +23,7 @@ export const pagePaths: Record<string, string> = {
     "Bütün elanlar": "/",
     "Mənim elanlarım": "/my/loads",
     "Yük xəritəsi": "/loads/map",
-    "Marşrutlarım": "/my/offers",
+    "Marşrutlarım": "/my/routes",
     "Nəqliyyat vasitələrim": "/my/vehicles",
     "Sifarişlərim": "/my/assignments",
     "Xidmətlərimiz": "/services",

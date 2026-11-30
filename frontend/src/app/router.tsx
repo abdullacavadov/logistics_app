@@ -28,13 +28,14 @@ export function AppRouter() {
       <Route path="/loads/:id" element={<LoadDetailsPage />} />
       <Route path="/loads/:id/edit" element={<RequireAuth><LoadFormPage /></RequireAuth>} />
       <Route path="/my/vehicles" element={<RequireAuth><VehiclesPage /></RequireAuth>} />
-      <Route path="/my/offers" element={<RequireAuth><OffersPage /></RequireAuth>} />
+      <Route path="/my/routes" element={<RequireAuth><OffersPage /></RequireAuth>} />
+      <Route path="/my/offers" element={<Navigate to="/my/routes" replace />} />
       <Route path="/my/routes/new" element={<RequireAuth><RouteFormPage /></RequireAuth>} />
       <Route path="/my/assignments" element={<RequireAuth><AssignmentsPage /></RequireAuth>} />
       <Route path="/drivers/offers" element={<RequireAuth><DriverOffersPage /></RequireAuth>} />
       <Route path="/pricing-analytics" element={<SubscriptionPage />} />
       <Route path="/admin/subscription-plans" element={<RequireAuth><AdminSubscriptionPlansPage /></RequireAuth>} />
-      {Object.values(pagePaths).filter((path) => path !== '/loads/map' && path !== '/my/loads' && path !== '/my/offers' && path !== '/my/vehicles' && path !== '/my/assignments' && path !== '/pricing-analytics').map((path) => (
+      {Object.values(pagePaths).filter((path) => path !== '/loads/map' && path !== '/my/loads' && path !== '/my/offers' && path !== '/my/routes' && path !== '/my/vehicles' && path !== '/my/assignments' && path !== '/pricing-analytics').map((path) => (
         <Route key={path} path={path} element={<MarketplacePage />} />
       ))}
       <Route path="*" element={<Navigate to="/" replace />} />
