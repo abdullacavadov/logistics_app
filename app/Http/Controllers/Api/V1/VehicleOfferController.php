@@ -67,7 +67,7 @@ class VehicleOfferController extends Controller
         if ($status === 'active' && $this->vehicleHasActiveAssignment((int) $d['vehicle_id'])) return $this->err('vehicle_in_assignment', 'Aktiv sifarişdə olan nəqliyyat vasitəsi üçün yeni təklif aktivləşdirilə bilməz', 409);
         if ($status === 'active' && $this->conflicts($d['vehicle_id'], $d['available_from'], $d['available_to'], null))
             return $this->err('vehicle_conflict', 'Bu nəqliyyat vasitəsi həmin tarixlərdə başqa təklifə ayrılıb', 409);
-        $d['currency'] = !empty($d['price']) ? 'USD' : null;
+        $d['currency'] = array_key_exists('price', $d) && $d['price'] !== null ? 'USD' : null;
         $id = DB::table('vehicle_offers')->insertGetId($d + ['user_id' => $r->user()->id, 'status' => $status, 'created_at' => now(), 'updated_at' => now()]);
         if ($status === 'active') $this->matcher->forOffer($id);
         return response()->json(['data' => DB::table('vehicle_offers')->find($id)], 201);
