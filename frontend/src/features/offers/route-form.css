@@ -1,0 +1,28 @@
+.route-form-shell .workspace { min-width: 0; }
+.route-form-shell .content-area { padding-bottom: 48px; }
+.route-ad-form { max-width: 1080px; }
+.route-ad-form .data-form-section { padding: 24px; }
+.route-ad-form .data-form-section + .data-form-section { border-top: 1px solid var(--border, #e5e7eb); }
+.route-ad-form .data-form-section h3 { margin: 0 0 18px; font-size: 16px; font-weight: 700; }
+.route-place-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 18px; }
+.route-place-grid > .data-field { min-width: 0; }
+.route-place-grid > .data-field > span { display:flex; align-items:center; gap:7px; margin-bottom:8px; }
+.route-country-trigger,.route-body-trigger { width:100%; min-height:52px; display:flex; align-items:center; gap:12px; padding:10px 13px; border:1px solid var(--border,#dfe3e8); border-radius:12px; background:var(--surface,#fff); color:var(--text,#172033); text-align:left; cursor:pointer; }
+.route-country-trigger img { width:26px; height:19px; object-fit:cover; border-radius:3px; box-shadow:0 0 0 1px #00000012; }
+.route-country-trigger span,.route-body-trigger > span:nth-child(2) { flex:1; }
+.route-city-field { margin-top:14px; }
+.route-city-field > span { display:block; margin-bottom:7px; font-size:13px; color:var(--muted,#64748b); }
+.route-body-trigger img { width:76px; height:48px; object-fit:contain; }
+.route-body-placeholder { width:76px; height:48px; display:grid; place-items:center; border-radius:8px; background:var(--surface-muted,#f5f7fa); font-size:25px; color:var(--muted,#64748b); }
+.route-capacity-grid { margin-top:18px; }
+.route-ready-choice { display:flex; align-items:center; gap:12px; width:fit-content; padding:13px 16px; border:1px solid var(--border,#e5e7eb); border-radius:12px; cursor:pointer; }
+.route-ready-choice input { width:18px; height:18px; accent-color:var(--brand-orange,#f97316); }
+.route-ready-choice span { display:grid; gap:3px; }
+.route-ready-choice small { color:var(--muted,#64748b); font-size:12px; }
+.route-date-field { margin-top:16px; max-width:340px; }
+.route-country-list { display:grid; gap:3px; max-height:min(55vh,500px); overflow:auto; padding:8px 14px 14px; }
+.route-country-list button { display:flex; align-items:center; gap:12px; min-height:46px; padding:8px 10px; border:0; border-radius:9px; background:transparent; color:var(--text,#172033); text-align:left; cursor:pointer; }
+.route-country-list button:hover { background:var(--surface-muted,#f4f6f8); }
+.route-country-list button img { width:25px; height:18px; object-fit:cover; border-radius:3px; }
+.route-country-list button span { flex:1; }
+@media(max-width:700px) { .route-place-grid { grid-template-columns:1fr; } .route-ad-form .data-form-section { padding:18px 14px; } }
