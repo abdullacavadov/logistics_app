@@ -79,9 +79,10 @@ export default function RouteFormPage() {
 
   const save = useMutation({
     mutationFn: (payload: CarrierRoutePayload) => routesApi.create(payload),
-    onSuccess: async () => {
+    onSuccess: async (createdRoute) => {
+      client.setQueryData<import('./routesApi').CarrierRoute[]>(['my-routes'], current => [createdRoute, ...(current ?? []).filter(route => route.id !== createdRoute.id)])
       await client.invalidateQueries({ queryKey: ['my-routes'] })
-      navigate('/my/offers')
+      navigate('/my/routes')
     },
   })
 
@@ -129,7 +130,7 @@ export default function RouteFormPage() {
       <aside className="sidebar form-sidebar">
         <Link to="/" className="brand-lockup"><img className="brand-logo" src={logoLight} alt="Yoldaş" /></Link>
         <nav className="sidebar-scroll">
-          <Link className="side-link" to="/my/offers"><ArrowLeft size={18} /> Marşrutlarım</Link>
+          <Link className="side-link" to="/my/routes"><ArrowLeft size={18} /> Marşrutlarım</Link>
         </nav>
       </aside>
       <div className="workspace">
@@ -199,7 +200,7 @@ export default function RouteFormPage() {
                   <label className="data-field data-field-wide"><textarea rows={3} maxLength={3000} value={form.additional_info} onChange={e => set('additional_info', e.target.value)} placeholder="Marşrut və daşınma ilə bağlı əlavə məlumat..." /></label>
                 </section>
                 {errorText && <p className="auth-error" role="alert">{errorText}</p>}
-                <div className="data-form-actions"><button type="button" className="outline-action" onClick={() => navigate('/my/offers')}>Ləğv et</button><button type="submit" className="primary-button" disabled={save.isPending || !form.from_country_id || !form.to_country_id || !form.load_vehicle_type_id}>{save.isPending ? 'Saxlanılır…' : <><Plus size={16} /> Marşrutu əlavə et</>}</button></div>
+                <div className="data-form-actions"><button type="button" className="outline-action" onClick={() => navigate('/my/routes')}>Ləğv et</button><button type="submit" className="primary-button" disabled={save.isPending || !form.from_country_id || !form.to_country_id || !form.load_vehicle_type_id}>{save.isPending ? 'Saxlanılır…' : <><Plus size={16} /> Marşrutu əlavə et</>}</button></div>
               </form>
             )}
           </section>
