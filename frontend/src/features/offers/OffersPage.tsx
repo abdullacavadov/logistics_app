@@ -9,7 +9,7 @@ import { primaryNav, secondaryNav, pagePaths } from '../marketplace/config/navig
 import { useAuth, useLogout } from '../auth/hooks/useAuth'
 import { routesApi, type CarrierRoute } from './routesApi'
 
-const statusLabel: Record<CarrierRoute['status'], string> = { active: 'Aktiv', cancelled: 'Ləğv edilib' }
+const statusLabel: Record<CarrierRoute['status'], string> = { pending_moderation: 'Moderasiya gözləyir', active: 'Aktiv', rejected: 'Rədd edilib', cancelled: 'Ləğv edilib' }
 
 export default function OffersPage() {
   const navigate = useNavigate()
