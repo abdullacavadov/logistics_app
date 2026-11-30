@@ -1,10 +1,11 @@
 import { useMemo, useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Check, ChevronDown, MapPin, Plus, Search, X, ArrowLeft } from 'lucide-react'
+import { Check, ChevronDown, MapPin, Plus, Search, X } from 'lucide-react'
 import { catalogApi, type Country, type LoadVehicleType } from '../catalog/catalogApi'
 import { routesApi, type CarrierRoutePayload } from './routesApi'
-import logoLight from '../../assets/img/logo-light.png'
+import { MyWorkspaceSidebar } from '../marketplace/components/MyWorkspaceSidebar'
+import { UnifiedTopbar } from '../marketplace/components/UnifiedTopbar'
 import '../loads/load-body-picker.css'
 import './route-form.css'
 
@@ -127,14 +128,9 @@ export default function RouteFormPage() {
 
   return (
     <div className="app-shell route-form-shell" data-theme="light">
-      <aside className="sidebar form-sidebar">
-        <Link to="/" className="brand-lockup"><img className="brand-logo" src={logoLight} alt="Yoldaş" /></Link>
-        <nav className="sidebar-scroll">
-          <Link className="side-link" to="/my/routes"><ArrowLeft size={18} /> Marşrutlarım</Link>
-        </nav>
-      </aside>
+      <MyWorkspaceSidebar />
       <div className="workspace">
-        <header className="topbar"><div className="page-title"><h1>Yeni marşrut</h1></div></header>
+        <UnifiedTopbar page="Yeni marşrut" />
         <main className="content-area">
           <section className="form-page">
             <div className="form-page-heading">
