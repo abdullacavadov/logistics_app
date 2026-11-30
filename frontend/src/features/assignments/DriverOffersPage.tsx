@@ -48,7 +48,7 @@ export default function DriverOffersPage() {
     && (!load.data?.load_vehicle_type_id || Number(offer.load_vehicle_type_id) === Number(load.data.load_vehicle_type_id))
   ), [offers.data, load.data])
 
-  if (!Number.isInteger(loadId) || loadId < 1) return <div className="app-shell"><div className="workspace"><main className="content-area"><div className="my-loads-state">Yük ID-si göstərilməyib.</div></main></div></div>
+  if (!Number.isInteger(loadId) || loadId < 1) return <div className="app-shell" data-theme="light"><MyWorkspaceSidebar /><div className="workspace"><UnifiedTopbar page="Sürücü seçimi" /><main className="content-area"><div className="my-loads-state">Yük ID-si göstərilməyib.</div></main></div></div>
 
   return (
     <div className="app-shell" data-theme="light"><MyWorkspaceSidebar /><div className="workspace">
