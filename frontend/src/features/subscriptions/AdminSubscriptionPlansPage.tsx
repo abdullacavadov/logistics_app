@@ -14,7 +14,7 @@ export default function AdminSubscriptionPlansPage() {
   const isAdmin = auth.data?.data.roles.includes('admin') ?? false
   const countries = useQuery({ queryKey: ['catalog', 'countries'], queryFn: catalogApi.countries })
   const plans = useQuery({ queryKey: ['admin', 'subscription-plans'], queryFn: subscriptionsApi.adminList, enabled: isAdmin })
-  const [form, setForm] = useState({ kind: 'carrier' as 'carrier' | 'business_place', country_id: '', price: '', currency: 'USD', duration_months: '1' })
+  const [form, setForm] = useState({ kind: 'carrier' as 'carrier' | 'business_place', country_id: '', price: '', duration_months: '1' })
   const save = useMutation({
     mutationFn: subscriptionsApi.createPlan,
     onSuccess: async () => {
@@ -50,7 +50,7 @@ export default function AdminSubscriptionPlansPage() {
         <div className="form-page-heading"><div><span className="overline">ADMINISTRATION</span><h2>Ölkə üzrə tarif idarəetməsi</h2><p>Tarif bir nəqliyyat vasitəsi üçün aylıq qiymətdir. Yeni qiymət əvvəlki planı deaktiv edir, tarixçə saxlanılır.</p></div></div>
         <form className="data-form" onSubmit={submit}><section className="data-form-section"><div className="data-form-grid">
           <label className="data-field"><span>Tarif növü *</span><select value={form.kind} onChange={e => setForm(s => ({ ...s, kind: e.target.value as 'carrier' | 'business_place' }))}><option value="carrier">Daşıyıcı</option><option value="business_place">Biznes məkanı</option></select></label>
-          <label className="data-field"><span>Ölkə *</span><select required value={form.country_id} onChange={e => { const selected = countries.data?.find(x => x.id === Number(e.target.value)); setForm(s => ({ ...s, country_id: e.target.value, currency: 'USD' })) }}><option value="">Ölkə seçin</option>{(countries.data ?? []).map(x => <option key={x.id} value={x.id}>{x.name}</option>)}</select></label>
+          <label className="data-field"><span>Ölkə *</span><select required value={form.country_id} onChange={e => { setForm(s => ({ ...s, country_id: e.target.value })) }}><option value="">Ölkə seçin</option>{(countries.data ?? []).map(x => <option key={x.id} value={x.id}>{x.name}</option>)}</select></label>
           <label className="data-field"><span>Bir vasitə üçün qiymət *</span><input required type="number" min="0" max="999999999" step="0.01" value={form.price} onChange={e => setForm(s => ({ ...s, price: e.target.value }))} /></label>
           
           <label className="data-field"><span>Müddət (ay) *</span><input required type="number" min="1" max="12" value={form.duration_months} onChange={e => setForm(s => ({ ...s, duration_months: e.target.value }))} /></label>
