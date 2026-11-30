@@ -133,7 +133,7 @@ function LoadContent({ load, onOpenMap }: { load: Load; onOpenMap: () => void })
   const to = [load.to_location_name, load.to_country_name].filter(Boolean).join(', ')
   const price = load.price == null
     ? (load.price_negotiable ? 'Razılaşma ilə' : '')
-    : `${Number(load.price).toLocaleString('az-AZ')} ${load.currency ?? ''}`.trim()
+    : `${Number(load.price).toLocaleString('az-AZ')} USD`
   const ready = enabled(load.is_ready_for_loading)
 
   return (
