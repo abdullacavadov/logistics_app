@@ -111,7 +111,7 @@ export default function MyLoadsPage() {
     const cancel = useCancelLoad();
     const archive = useArchiveLoad();
     const [theme, setTheme] = useState<"light" | "dark">("light");
-    const [country, setCountry] = useState("AZ Azərbaycan");
+    const [country, setCountry] = useState("AZ Azərbaycanca");
     const [showNotices, setShowNotices] = useState(false);
     const [showMobileMenu, setShowMobileMenu] = useState(false);
     const rows = loads.data?.data ?? [];
