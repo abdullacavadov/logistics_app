@@ -84,7 +84,7 @@ function toListing(load: Load): Listing {
         vehicle: load.load_vehicle_type_name ?? "Nəqliyyat növü göstərilməyib",
         price: load.price === null
             ? "Razılaşma ilə"
-            : `${Number(load.price).toLocaleString("az-AZ")} ${load.currency ?? ""}`.trim(),
+            : `${Number(load.price).toLocaleString("az-AZ")} USD`,
         application: application === "whatsapp"
             ? "WhatsApp-dan"
             : application === "telegram"
