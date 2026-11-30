@@ -17,7 +17,7 @@ const initial = {
   from_country_id: '', from_location_id: '', to_country_id: '', to_location_id: '',
   load_vehicle_type_id: '', weight_tons: '', quantity: '1',
   loading_date: today(), is_ready_for_loading: false,
-  additional_info: '', price: '', currency: 'USD', price_negotiable: true,
+  additional_info: '', price: '', price_negotiable: true,
 }
 
 const categoryLabels: Record<string, string> = {
@@ -92,7 +92,7 @@ export default function RouteFormPage() {
 
   function chooseCountry(country: Country) {
     if (countryTarget === 'from') {
-      setForm(current => ({ ...current, from_country_id: String(country.id), from_location_id: '', currency: country.default_currency ?? current.currency }))
+      setForm(current => ({ ...current, from_country_id: String(country.id), from_location_id: '' }))
     } else if (countryTarget === 'to') {
       setForm(current => ({ ...current, to_country_id: String(country.id), to_location_id: '' }))
     }
@@ -114,7 +114,7 @@ export default function RouteFormPage() {
       is_ready_for_loading: form.is_ready_for_loading,
       additional_info: form.additional_info.trim() || null,
       price: form.price_negotiable || !form.price ? null : Number(form.price),
-      currency: form.price_negotiable || !form.price ? null : form.currency,
+      currency: form.price_negotiable || !form.price ? null : 'USD',
       price_negotiable: form.price_negotiable,
     }
     save.mutate(payload)
@@ -192,7 +192,7 @@ export default function RouteFormPage() {
                     <label className={form.price_negotiable ? 'load-choice is-selected' : 'load-choice'}><input type="radio" checked={form.price_negotiable} onChange={() => setForm(s => ({ ...s, price_negotiable: true, price: '' }))} /> Razılaşma ilə</label>
                     <label className={!form.price_negotiable ? 'load-choice is-selected' : 'load-choice'}><input type="radio" checked={!form.price_negotiable} onChange={() => set('price_negotiable', false)} /> Sabit qiymət</label>
                   </div>
-                  {!form.price_negotiable && <div className="data-form-grid"><label className="data-field"><span>Qiymət *</span><input required type="number" min="0.01" step="0.01" value={form.price} onChange={e => set('price', e.target.value)} /></label><label className="data-field"><span>Valyuta</span><select value={form.currency} onChange={e => set('currency', e.target.value)}>{Array.from(new Set([form.currency, ...countryList.flatMap(c => c.default_currency ? [c.default_currency] : [])])).map(c => <option key={c} value={c}>{c}</option>)}</select></label></div>}
+                  {!form.price_negotiable && <div className="data-form-grid"><label className="data-field"><span>Qiymət *</span><input required type="number" min="0.01" step="0.01" value={form.price} onChange={e => set('price', e.target.value)} /></label></div>}
                 </section>
 
                 <section className="data-form-section">
