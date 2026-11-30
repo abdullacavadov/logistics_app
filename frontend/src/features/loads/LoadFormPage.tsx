@@ -63,7 +63,6 @@ type State = {
     is_hazardous: boolean;
     price_mode: "negotiable" | "fixed";
     price: string;
-    currency: string;
 };
 const today = () => {
     const d = new Date();
@@ -157,7 +156,6 @@ const initial: State = {
     is_hazardous: false,
     price_mode: "negotiable",
     price: "",
-    currency: "USD",
 };
 
 export default function LoadFormPage() {
@@ -318,7 +316,6 @@ export default function LoadFormPage() {
             is_hazardous: Boolean(l.is_hazardous),
             price_mode: l.price_negotiable ? "negotiable" : "fixed",
             price: String(l.price ?? ""),
-            currency: "USD",
         });
     }, [loadQuery.data]);
     const mutation = useMutation({
