@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { usePersistentTheme } from "../marketplace/hooks/usePersistentTheme";
 import { useLocation, useNavigate } from "react-router-dom";
 import {
     Archive,
@@ -111,7 +112,7 @@ export default function MyLoadsPage() {
     const loads = useMyLoads({ per_page: 50 });
     const cancel = useCancelLoad();
     const archive = useArchiveLoad();
-    const [theme, setTheme] = useState<"light" | "dark">("light");
+    const [theme, setTheme] = usePersistentTheme();
     const [country, setCountry] = useState("AZ Azərbaycanca");
     const [showNotices, setShowNotices] = useState(false);
     const [showMobileMenu, setShowMobileMenu] = useState(false);
