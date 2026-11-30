@@ -211,7 +211,7 @@ export default function LoadDetailsPage() {
   const logout = useLogout()
   const apply = useMutation({ mutationFn: () => api.post(`/loads/${loadId}/applications`, {}) })
   const [theme, setTheme] = useState<'light' | 'dark'>('light')
-  const [country, setCountry] = useState('AZ Azərbaycan')
+  const [country, setCountry] = useState('AZ Azərbaycanca')
   const [showNotices, setShowNotices] = useState(false)
   const [mapOpen, setMapOpen] = useState(false)
   const [showMobileMenu, setShowMobileMenu] = useState(false)
