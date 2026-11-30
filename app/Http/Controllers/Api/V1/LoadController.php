@@ -332,6 +332,13 @@ class LoadController extends Controller
             ->where('status', 'active')
             ->where('available_to', '>=', now()->toDateString());
 
+        // Public carrier routes are also transport capacity and must be included
+        // in the marketplace vehicle totals after moderator approval.
+        $activeCarrierRoutes = DB::table('carrier_routes')
+            ->where('status', 'active')
+            ->where(fn ($query) => $query->whereNull('loading_date')
+                ->orWhere('loading_date', '>=', now()->toDateString()));
+
         return response()->json([
             'loads' => [
                 'active' => (clone $activeLoads)->count(),
@@ -340,10 +347,14 @@ class LoadController extends Controller
                     ->count(),
             ],
             'vehicles' => [
-                'active' => (clone $activeOffers)->sum('quantity'),
+                'active' => (clone $activeOffers)->sum('quantity')
+                    + (clone $activeCarrierRoutes)->sum('quantity'),
                 'last_hour' => (clone $activeOffers)
                     ->where('created_at', '>=', now()->subHour())
-                    ->sum('quantity'),
+                    ->sum('quantity')
+                    + (clone $activeCarrierRoutes)
+                        ->where('created_at', '>=', now()->subHour())
+                        ->sum('quantity'),
             ],
         ]);
     }
