@@ -24,6 +24,11 @@ export default function SubscriptionPage() {
     enabled: isCarrier,
   })
   const payments = useQuery({
+    queryKey: ['subscription-payments'],
+    queryFn: subscriptionsApi.payments,
+    enabled: isCarrier,
+  })
+  const payments = useQuery({
     queryKey: ['my-subscription-payments'],
     queryFn: subscriptionsApi.payments,
     enabled: isCarrier,
@@ -140,6 +145,44 @@ export default function SubscriptionPage() {
               })}</div>}
           </section>
         </>}
+
+        {isCarrier && <section className="my-loads-section">
+          <div className="my-loads-section-heading">
+            <div><h3>Ödəniş tarixçəsi</h3><p>Son 30 ödəniş cəhdi və onların USD məbləğləri.</p></div>
+            <button className="my-loads-refresh" onClick={() => payments.refetch()} disabled={payments.isFetching}>Yenilə</button>
+          </div>
+          {payments.isLoading ? <div className="my-loads-state">Ödəniş tarixçəsi yüklənir…</div>
+            : payments.isError ? <div className="my-loads-state">Ödəniş tarixçəsini əldə etmək mümkün olmadı.</div>
+            : !payments.data?.length ? <div className="my-loads-state">Hələ ödəniş qeydi yoxdur.</div>
+            : <div className="my-loads-list">{payments.data.map(payment => {
+              const statusLabels: Record<string, string> = {
+                initiated: 'Başladılıb',
+                processing: 'Yoxlanılır',
+                success: 'Uğurlu',
+                failed: 'Uğursuz',
+                cancelled: 'Ləğv edilib',
+                refunded: 'Geri qaytarılıb',
+              }
+              return <article className="my-load-card" key={payment.id}>
+                <div className="my-load-card-main">
+                  <div className="my-load-card-top">
+                    <span className="my-load-id">PAY-{payment.id}</span>
+                    <span className={payment.status === 'success' ? 'my-load-status status-published' : 'my-load-status'}>{statusLabels[payment.status] ?? payment.status}</span>
+                  </div>
+                  <h4>{formatUsdPrice(payment.amount, 'USD')}</h4>
+                  <div className="my-load-meta">
+                    <span>{new Date(payment.created_at).toLocaleString('az-AZ')}</span>
+                    {payment.country_name && <span>{payment.country_name}</span>}
+                    {payment.country_multiplier != null && <span>Əmsal ×{Number(payment.country_multiplier).toFixed(4)}</span>}
+                    {payment.base_amount_usd != null && <span>Baza {formatUsdPrice(payment.base_amount_usd, 'USD')}</span>}
+                    {payment.provider_status && <span>Bank: {payment.provider_status}</span>}
+                    {payment.attempt_number > 1 && <span>Cəhd №{payment.attempt_number}</span>}
+                  </div>
+                  {payment.failure_reason && <p className="auth-error">{payment.failure_reason}</p>}
+                </div>
+              </article>
+            })}</div>}
+        </section>}
       </section></main>
     </div></div>
   )
