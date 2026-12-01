@@ -24,8 +24,9 @@ class ChargeDueSubscriptions extends Command
         DB::table('subscriptions')
             ->where('kind', 'carrier')
             ->where('status', 'grace')
-            ->whereNotNull('retry_until')
-            ->where('retry_until', '<=', now())
+            ->where(function ($query) {
+                $query->whereNull('retry_until')->orWhere('retry_until', '<=', now());
+            })
             ->update([
                 'status' => 'payment_failed',
                 'auto_renew' => false,
