@@ -63,6 +63,39 @@ export const subscriptionsApi = {
     return data.data
   },
 
+  async payments(): Promise<Array<{
+    id: number
+    amount: number | string
+    currency: 'USD'
+    status: string
+    base_amount_usd: number | string | null
+    country_multiplier: number | string | null
+    country_name: string | null
+    country_iso2: string | null
+    attempt_number: number
+    provider_status: string | null
+    failure_reason: string | null
+    created_at: string
+    paid_at: string | null
+  }>> {
+    const { data } = await api.get<{ data: Array<{
+      id: number
+      amount: number | string
+      currency: 'USD'
+      status: string
+      base_amount_usd: number | string | null
+      country_multiplier: number | string | null
+      country_name: string | null
+      country_iso2: string | null
+      attempt_number: number
+      provider_status: string | null
+      failure_reason: string | null
+      created_at: string
+      paid_at: string | null
+    }> }>('/subscription/payments')
+    return data.data
+  },
+
   async cancel(): Promise<{ cancelled: boolean; ends_at: string | null; message: string }> {
     const { data } = await api.post<{ data: { cancelled: boolean; ends_at: string | null; message: string } }>('/subscription/cancel')
     return data.data
