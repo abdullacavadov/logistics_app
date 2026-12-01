@@ -102,8 +102,9 @@ export default function AdminSubscriptionPlansPage() {
 
   const baseError = saveBase.error as { response?: { data?: { message?: string; error?: { message?: string } } } } | null
   const multiplierError = saveMultiplier.error as { response?: { data?: { message?: string; error?: { message?: string } } } } | null
-  const errorText = baseError?.response?.data?.error?.message
-    ?? baseError?.response?.data?.message
+  const baseErrorText = Object.keys(baseFieldErrors).length > 0 ? undefined
+    : baseError?.response?.data?.error?.message ?? baseError?.response?.data?.message
+  const errorText = baseErrorText
     ?? multiplierError?.response?.data?.error?.message
     ?? multiplierError?.response?.data?.message
 
@@ -115,7 +116,7 @@ export default function AdminSubscriptionPlansPage() {
 
         <section className="my-loads-section">
           <div className="my-loads-section-heading"><div><h3>Vahid aylıq baza qiyməti</h3><p>Bütün ölkələr üçün ortaq məbləğ; hesablamada ölkə əmsalı vurulur.</p></div></div>
-          <form className="data-form" onSubmit={submitBase}>
+          <form ref={baseFormRef} noValidate className="data-form" onSubmit={submitBasePrice}>
             <div className="data-form-grid">
               <label className="data-field"><span>Aylıq baza qiyməti (USD) *</span><input data-validation-field="monthly_base_price_usd" required type="number" min="0.01" max="999999999" step="0.01" value={basePrice} onChange={event => { setBaseClientError(''); saveBase.reset(); setBasePrice(event.target.value) }} />
                 {baseFieldErrors.monthly_base_price_usd && <small className="auth-error" role="alert">{baseFieldErrors.monthly_base_price_usd}</small>}</label>
