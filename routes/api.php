@@ -8,6 +8,7 @@ use App\Http\Controllers\Api\V1\LoadController;
 use App\Http\Controllers\Api\V1\SubscriptionController;
 use App\Http\Controllers\Api\V1\VehicleController;
 use App\Http\Controllers\Api\V1\VehicleOfferController;
+use App\Http\Middleware\EnsurePhoneIsVerified;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->group(function () {
@@ -29,7 +30,7 @@ Route::prefix('v1')->group(function () {
     Route::get('routes', [CarrierRouteController::class, 'index'])->middleware('throttle:60,1');
     Route::get('subscription-plans', [SubscriptionController::class, 'plans'])->middleware('throttle:60,1');
 
-    Route::middleware(['auth:sanctum', 'throttle:60,1'])->group(function () {
+    Route::middleware(['auth:sanctum', EnsurePhoneIsVerified::class, 'throttle:60,1'])->group(function () {
         Route::get('auth/me', [AuthController::class, 'me']);
         Route::post('auth/logout', [AuthController::class, 'logout']);
         Route::get('my/loads', [LoadController::class, 'mine']);
