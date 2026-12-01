@@ -21,9 +21,9 @@ class PostaGuverciniSmsService
             throw new RuntimeException('Posta Güvercini SMS configuration is incomplete.');
         }
 
-        $message = str_replace('{code}', $code, (string) config(
+        if (!str_starts_with($baseUrl, 'https://')) {\n            throw new RuntimeException('Posta Güvercini SMS API must use HTTPS.');\n        }\n\n        $message = str_replace('{code}', $code, (string) config(
             'services.posta_guvercini.otp_template',
-            'LogisticsApp təsdiq kodu: {code}. Kod 5 dəqiqə ərzində etibarlıdır.'
+            'LogisticsApp tesdiq kodu: {code}. Kod 5 deqiqe erzinde etibarlidir.'
         ));
 
         $options = [
