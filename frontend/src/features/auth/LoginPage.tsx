@@ -48,7 +48,7 @@ export default function LoginPage() {
     } catch (caught) {
       const responseData = (caught as AxiosError<ApiError & { data?: { verification_id?: string; phone_masked?: string } }>).response?.data
       if (responseData?.error?.code === 'phone_not_verified' && responseData.data?.verification_id) {
-        navigate('/verify-phone', {
+        navigate('/verify-phone?verification_id=' + encodeURIComponent(responseData.data.verification_id), {
           replace: true,
           state: {
             verificationId: responseData.data.verification_id,
