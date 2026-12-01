@@ -25,7 +25,7 @@ export function extractFieldErrors(error: unknown): FieldErrors {
  * Custom select/button controls can participate with data-validation-field.
  */
 export function focusFirstInvalidField(
-  form: HTMLFormElement | null,
+  form: HTMLElement | null,
   errors: FieldErrors,
 ): void {
   if (!form) return
