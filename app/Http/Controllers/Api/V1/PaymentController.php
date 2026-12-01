@@ -56,9 +56,15 @@ class PaymentController extends Controller
             }
 
             $pendingPayment = DB::table('payments')
-                ->where('user_id', $user->id)
-                ->whereIn('status', ['initiated', 'processing'])
-                ->orderByDesc('id')
+                ->where('payments.user_id', $user->id)
+                ->whereIn('payments.status', ['initiated', 'processing'])
+                ->whereExists(function ($query) {
+                    $query->select(DB::raw(1))
+                        ->from('subscriptions as pending_subscriptions')
+                        ->whereColumn('pending_subscriptions.id', 'payments.subscription_id')
+                        ->where('pending_subscriptions.kind', 'carrier');
+                })
+                ->orderByDesc('payments.id')
                 ->lockForUpdate()
                 ->first();
 
