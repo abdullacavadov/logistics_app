@@ -1,0 +1,154 @@
+<?php
+
+namespace App\\Services;
+
+use App\\Models\\User;
+use Illuminate\\Support\\Facades\\DB;
+use Illuminate\\Support\\Facades\\Hash;
+use Illuminate\\Support\\Str;
+use RuntimeException;
+
+class PhoneVerificationService
+{
+    public function __construct(private PostaGuverciniSmsService $sms) {}
+
+    public function issue(User $user): array
+    {
+        $code = (string) random_int(100000, 999999);
+        $verificationId = (string) Str::uuid();
+        $now = now();
+
+        DB::transaction(function () use ($user, $code, $verificationId, $now) {
+            DB::table('phone_verification_challenges')
+                ->where('user_id', $user->id)
+                ->whereNull('consumed_at')
+                ->update(['consumed_at' => $now, 'updated_at' => $now]);
+
+            DB::table('phone_verification_challenges')->insert([
+                'verification_id' => $verificationId,
+                'user_id' => $user->id,
+                'code_hash' => Hash::make($code),
+                'attempts' => 0,
+                'send_count' => 1,
+                'last_sent_at' => $now,
+                'expires_at' => $now->copy()->addMinutes(5),
+                'created_at' => $now,
+                'updated_at' => $now,
+            ]);
+        });
+
+        $providerMessageId = null;
+        $sent = false;
+        try {
+            $providerMessageId = $this->sms->sendOtp((string) $user->phone, $code);
+            $sent = true;
+        } catch (\\Throwable $exception) {
+            // Never log the OTP, phone number, or provider credentials.
+            report(new RuntimeException('OTP SMS delivery failed.'));
+        }
+
+        if ($sent) {
+            DB::table('phone_verification_challenges')
+                ->where('verification_id', $verificationId)
+                ->update(['provider_message_id' => $providerMessageId, 'updated_at' => now()]);
+        }
+
+        return [
+            'verification_id' => $verificationId,
+            'phone_masked' => $this->maskPhone((string) $user->phone),
+            'expires_at' => $now->copy()->addMinutes(5)->toISOString(),
+            'sms_sent' => $sent,
+        ];
+    }
+
+    public function resend(string $verificationId): array
+    {
+        $code = (string) random_int(100000, 999999);
+        $challenge = DB::transaction(function () use ($verificationId, $code) {
+            $challenge = DB::table('phone_verification_challenges')
+                ->where('verification_id', $verificationId)
+                ->lockForUpdate()
+                ->first();
+
+            if (!$challenge || $challenge->consumed_at || now()->greaterThan($challenge->expires_at)) {
+                throw new RuntimeException('verification_unavailable');
+            }
+            if ($challenge->send_count >= 5) {
+                throw new RuntimeException('send_limit_reached');
+            }
+            if (now()->diffInSeconds($challenge->last_sent_at) < 60) {
+                throw new RuntimeException('resend_too_soon');
+            }
+
+            DB::table('phone_verification_challenges')->where('id', $challenge->id)->update([
+                'code_hash' => Hash::make($code),
+                'attempts' => 0,
+                'send_count' => $challenge->send_count + 1,
+                'provider_message_id' => null,
+                'last_sent_at' => now(),
+                'expires_at' => now()->addMinutes(5),
+                'updated_at' => now(),
+            ]);
+
+            return $challenge;
+        });
+
+        $user = User::findOrFail($challenge->user_id);
+        $sent = false;
+        try {
+            $providerMessageId = $this->sms->sendOtp((string) $user->phone, $code);
+            $sent = true;
+            DB::table('phone_verification_challenges')
+                ->where('id', $challenge->id)
+                ->update(['provider_message_id' => $providerMessageId, 'updated_at' => now()]);
+        } catch (\\Throwable $exception) {
+            report(new RuntimeException('OTP SMS resend failed.'));
+        }
+
+        return [
+            'verification_id' => $verificationId,
+            'phone_masked' => $this->maskPhone((string) $user->phone),
+            'expires_at' => now()->addMinutes(5)->toISOString(),
+            'sms_sent' => $sent,
+        ];
+    }
+
+    public function verify(string $verificationId, string $code): User
+    {
+        return DB::transaction(function () use ($verificationId, $code) {
+            $challenge = DB::table('phone_verification_challenges')
+                ->where('verification_id', $verificationId)
+                ->lockForUpdate()
+                ->first();
+
+            if (!$challenge || $challenge->consumed_at || now()->greaterThan($challenge->expires_at)) {
+                throw new RuntimeException('verification_unavailable');
+            }
+            if ($challenge->attempts >= 5) {
+                throw new RuntimeException('attempt_limit_reached');
+            }
+
+            if (!Hash::check($code, $challenge->code_hash)) {
+                DB::table('phone_verification_challenges')->where('id', $challenge->id)->increment('attempts');
+                throw new RuntimeException('invalid_code');
+            }
+
+            DB::table('phone_verification_challenges')->where('id', $challenge->id)->update([
+                'consumed_at' => now(),
+                'updated_at' => now(),
+            ]);
+
+            $user = User::lockForUpdate()->findOrFail($challenge->user_id);
+            $user->forceFill(['phone_verified_at' => now()])->save();
+
+            return $user;
+        });
+    }
+
+    private function maskPhone(string $phone): string
+    {
+        $digits = preg_replace('/\\D+/', '', $phone);
+        if (strlen($digits) <= 4) return '••••';
+        return '+' . substr($digits, 0, 3) . str_repeat('•', max(3, strlen($digits) - 5)) . substr($digits, -2);
+    }
+}
