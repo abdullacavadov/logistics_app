@@ -190,7 +190,7 @@ class ChargeDueSubscriptions extends Command
 
             DB::table('payment_events')->insertOrIgnore([
                 'payment_id' => $paymentId,
-                'event_key' => 'kapital-order-' . $order['id'] . '-recurring-check',
+                'event_key' => 'kapital-order-' . $order['id'] . '-recurring-check-' . $status,
                 'payload' => json_encode(['status' => $status], JSON_UNESCAPED_UNICODE),
                 'signature_valid' => null,
                 'received_at' => now(),
@@ -261,7 +261,7 @@ class ChargeDueSubscriptions extends Command
 
             DB::table('payment_events')->insertOrIgnore([
                 'payment_id' => $payment->id,
-                'event_key' => 'kapital-order-' . $payment->provider_order_id . '-recurring-status',
+                'event_key' => 'kapital-order-' . $payment->provider_order_id . '-recurring-status-' . $status,
                 'payload' => json_encode([
                     'status' => $status,
                     'prevStatus' => $details['prevStatus'] ?? null,
