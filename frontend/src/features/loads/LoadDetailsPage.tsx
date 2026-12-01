@@ -258,15 +258,8 @@ export default function LoadDetailsPage() {
   const loadId = id && /^\d+$/.test(id) ? Number(id) : null
   const query = useLoad(loadId)
   const auth = useAuth()
-  const logout = useLogout()
   const apply = useMutation({ mutationFn: () => api.post(`/loads/${loadId}/applications`, {}) })
-  const [theme, setTheme] = useState<'light' | 'dark'>('light')
-  const [country, setCountry] = useState('AZ Azərbaycanca')
-  const [showNotices, setShowNotices] = useState(false)
   const [mapOpen, setMapOpen] = useState(false)
-  const [showMobileMenu, setShowMobileMenu] = useState(false)
-  const page = 'Yük detalları'
-  const changePage = (label: string) => { navigate(pagePaths[label] ?? '/'); setShowMobileMenu(false) }
 
   return (
     <div className="app-shell load-details-shell" data-theme="light">
