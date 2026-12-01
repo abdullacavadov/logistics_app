@@ -4,6 +4,7 @@ namespace App\Console\Commands;
 
 use App\Services\KapitalBankService;
 use App\Services\SubscriptionService;
+use Carbon\Carbon;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
@@ -181,7 +182,7 @@ class ChargeDueSubscriptions extends Command
         if (!$fresh) return;
 
         $attempts = ((int) $fresh->failed_payment_attempts) + 1;
-        $retryUntil = $fresh->retry_until ? now()->parse($fresh->retry_until) : now()->addDays(5);
+        $retryUntil = $fresh->retry_until ? Carbon::parse($fresh->retry_until) : now()->addDays(5);
         $shouldRetry = $attempts < 5 && now()->lt($retryUntil);
 
         DB::table('subscriptions')->where('id', $fresh->id)->update([
