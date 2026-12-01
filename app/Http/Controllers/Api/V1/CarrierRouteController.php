@@ -100,7 +100,7 @@ class CarrierRouteController extends Controller
 
     public function store(Request $request)
     {
-        $this->ensureCarrier($request);
+        $this->ensureCarrier($request, true);
         $data = $request->validate($this->rules());
         $this->validateLocations($data);
         $this->enforceQuantityLimit($request, (int) $data['quantity']);
@@ -201,10 +201,19 @@ class CarrierRouteController extends Controller
         }
     }
 
-    private function ensureCarrier(Request $request): void
+    private function ensureCarrier(Request $request, bool $requireActiveSubscription = false): void
     {
         if (!DB::table('user_roles')->where(['user_id' => $request->user()->id, 'role' => 'carrier'])->exists()) {
             abort(response()->json(['error' => ['code' => 'not_carrier', 'message' => 'Daşıyıcı hüququ lazımdır']], 403));
+        }
+
+        if ($requireActiveSubscription && !app(SubscriptionService::class)->hasActiveCarrierSubscription($request->user()->id)) {
+            abort(response()->json([
+                'error' => [
+                    'code' => 'subscription_required',
+                    'message' => 'Marşrut yaratmaq üçün aktiv daşıyıcı abunəliyi tələb olunur.',
+                ],
+            ], 402));
         }
     }
 
