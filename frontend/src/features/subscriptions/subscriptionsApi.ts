@@ -69,7 +69,7 @@ export const subscriptionsApi = {
   },
 
   async adminSettings(): Promise<AdminSubscriptionSettings> {
-    const { data } = await api.get<{ data: AdminSubscriptionSettings }>('/admin/subscription-plans')
+    const { data } = await api.get<{ data: AdminSubscriptionSettings }>('/admin/subscription-settings')
     return data.data
   },
 
