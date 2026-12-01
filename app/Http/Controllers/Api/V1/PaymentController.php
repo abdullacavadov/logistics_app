@@ -73,6 +73,7 @@ class PaymentController extends Controller
                     'existing_payment_id' => $pendingPayment->id,
                     'existing_checkout_url' => $pendingPayment->checkout_url,
                     'existing_amount' => $pendingPayment->amount,
+                    'existing_payment_status' => $pendingPayment->provider_status,
                 ];
             }
 
@@ -164,8 +165,19 @@ class PaymentController extends Controller
                 ]]);
             }
 
+            $needsReconciliation = in_array(
+                $checkoutContext['existing_payment_status'] ?? null,
+                ['PartiallyPaid', 'AmountOrCurrencyMismatch', 'CreationUnverified'],
+                true
+            );
+
             return response()->json([
-                'error' => ['code' => 'payment_pending', 'message' => 'Ödəniş sorğusu artıq yaradılır. Bir qədər sonra yenidən yoxlayın.'],
+                'error' => [
+                    'code' => $needsReconciliation ? 'payment_reconciliation_required' : 'payment_pending',
+                    'message' => $needsReconciliation
+                        ? 'Bank ödənişində uyğunsuzluq var və manual yoxlama tələb olunur. Dəstək xidməti ilə əlaqə saxlayın.'
+                        : 'Ödəniş sorğusu artıq yaradılır. Bir qədər sonra yenidən yoxlayın.',
+                ],
             ], 409);
         }
 
