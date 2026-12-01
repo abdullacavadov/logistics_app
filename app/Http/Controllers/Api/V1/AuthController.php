@@ -1,14 +1,14 @@
 <?php
 
-namespace App\\Http\\Controllers\\Api\\V1;
+namespace App\Http\Controllers\Api\V1;
 
-use App\\Http\\Controllers\\Controller;
-use App\\Models\\User;
-use App\\Services\\PhoneVerificationService;
-use Illuminate\\Http\\Request;
-use Illuminate\\Support\\Facades\\Auth;
-use Illuminate\\Support\\Facades\\DB;
-use Illuminate\\Support\\Facades\\Hash;
+use App\Http\Controllers\Controller;
+use App\Models\User;
+use App\Services\PhoneVerificationService;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use RuntimeException;
 
 class AuthController extends Controller
@@ -17,7 +17,7 @@ class AuthController extends Controller
     {
         $data = $request->validate([
             'name' => 'required|string|max:150',
-            'phone' => ['required', 'string', 'regex:/^\\+[1-9][0-9]{7,14}$/', 'unique:users,phone'],
+            'phone' => ['required', 'string', 'regex:/^\+[1-9][0-9]{7,14}$/', 'unique:users,phone'],
             'email' => 'nullable|email|max:190|unique:users,email',
             'password' => 'required|string|min:8|confirmed',
             'country_id' => 'required|integer|exists:countries,id',
@@ -68,7 +68,7 @@ class AuthController extends Controller
         $field = filter_var($data['login'], FILTER_VALIDATE_EMAIL) ? 'email' : 'phone';
         $loginValue = $field === 'email'
             ? strtolower(trim($data['login']))
-            : '+' . preg_replace('/\\D+/', '', $data['login']);
+            : '+' . preg_replace('/\D+/', '', $data['login']);
 
         $user = User::where($field, $loginValue)->first();
 
