@@ -115,22 +115,24 @@ class PhoneVerificationService
 
     public function verify(string $verificationId, string $code): User
     {
-        return DB::transaction(function () use ($verificationId, $code) {
+        $result = DB::transaction(function () use ($verificationId, $code) {
             $challenge = DB::table('phone_verification_challenges')
                 ->where('verification_id', $verificationId)
                 ->lockForUpdate()
                 ->first();
 
             if (!$challenge || $challenge->consumed_at || now()->greaterThan($challenge->expires_at)) {
-                throw new RuntimeException('verification_unavailable');
+                return ['error' => 'verification_unavailable'];
             }
             if ($challenge->attempts >= 5) {
-                throw new RuntimeException('attempt_limit_reached');
+                return ['error' => 'attempt_limit_reached'];
             }
 
             if (!Hash::check($code, $challenge->code_hash)) {
-                DB::table('phone_verification_challenges')->where('id', $challenge->id)->increment('attempts');
-                throw new RuntimeException('invalid_code');
+                DB::table('phone_verification_challenges')
+                    ->where('id', $challenge->id)
+                    ->increment('attempts');
+                return ['error' => 'invalid_code'];
             }
 
             DB::table('phone_verification_challenges')->where('id', $challenge->id)->update([
@@ -141,8 +143,14 @@ class PhoneVerificationService
             $user = User::lockForUpdate()->findOrFail($challenge->user_id);
             $user->forceFill(['phone_verified_at' => now()])->save();
 
-            return $user;
+            return ['user' => $user];
         });
+
+        if (isset($result['error'])) {
+            throw new RuntimeException($result['error']);
+        }
+
+        return $result['user'];
     }
 
     private function maskPhone(string $phone): string
