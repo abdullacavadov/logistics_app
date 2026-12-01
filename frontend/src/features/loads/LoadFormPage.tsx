@@ -358,6 +358,7 @@ export default function LoadFormPage() {
     }
     function pickCity(city: Location | null) {
         if (!target || !country) return;
+        mutation.reset();
         setMapSyncHint((h) => ({ ...h, [target]: "" }));
         setForm((v) =>
             target === "from"
@@ -719,6 +720,7 @@ export default function LoadFormPage() {
                                                         )
                                                     }
                                                 />
+                                                {fieldErrors.volume_m3 && <small className="auth-error" role="alert">{fieldErrors.volume_m3}</small>}
                                             </label>
                                             <label className="data-field">
                                                 <span>Say *</span>
@@ -735,6 +737,7 @@ export default function LoadFormPage() {
                                                         )
                                                     }
                                                 />
+                                                {fieldErrors.quantity && <small className="auth-error" role="alert">{fieldErrors.quantity}</small>}
                                             </label>
                                         </div>
                                 </section>
@@ -912,6 +915,7 @@ export default function LoadFormPage() {
                                                         )
                                                     }
                                                 />
+                                                {fieldErrors.price && <small className="auth-error" role="alert">{fieldErrors.price}</small>}
                                             </label>
                                             <label className="data-field">
                                             </label>
