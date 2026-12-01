@@ -82,7 +82,7 @@ function ContactPanel({ load }: { load: Load }) {
   const isWebsite = load.applications === 'web'
   const isCarrier = auth.data?.data.roles.includes('carrier') ?? false
   const whatsappUrl = phone && load.applications === 'whatsapp'
-    ? \`https://wa.me/\${phone.replace(/\D/g, '')}\`
+    ? `https://wa.me/${phone.replace(/\D/g, '')}`
     : null
 
   function handleUnavailable() {
@@ -94,7 +94,7 @@ function ContactPanel({ load }: { load: Load }) {
       <h2>Kontakt</h2>
       <div className="load-contact-person">
         <strong>{load.contact_name || load.shipper_name || '••••••'}</strong>
-        <span className={\`load-source-pill source-\${load.applications}\`}>
+        <span className={`load-source-pill source-${load.applications}`}>
           {load.applications === 'whatsapp' && <FontAwesomeIcon icon={faWhatsapp} />}
           {load.applications === 'telegram' && <FontAwesomeIcon icon={faTelegram} />}
           {sourceLabel(load)}
@@ -103,7 +103,7 @@ function ContactPanel({ load }: { load: Load }) {
 
       {isWebsite ? (
         canAccess ? (
-          <a className="load-contact-action is-primary" href={\`/messages?load_id=\${load.id}\`}>
+          <a className="load-contact-action is-primary" href={`/messages?load_id=${load.id}`}>
             <MessageSquare size={19} /> Söhbətdə yaz
           </a>
         ) : (
@@ -115,7 +115,7 @@ function ContactPanel({ load }: { load: Load }) {
         <>
           <div className="load-contact-phone-row">
             {phone ? (
-              <a className="load-contact-phone" href={\`tel:\${phone}\`}><Phone size={17} /> {phone}</a>
+              <a className="load-contact-phone" href={`tel:${phone}`}><Phone size={17} /> {phone}</a>
             ) : (
               <button type="button" className="load-contact-phone load-contact-locked" onClick={handleUnavailable}>
                 <Phone size={17} /> {maskedPhone}
