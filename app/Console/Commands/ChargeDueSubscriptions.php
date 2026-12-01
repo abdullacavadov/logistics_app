@@ -198,7 +198,8 @@ class ChargeDueSubscriptions extends Command
                 return;
             }
 
-            if (in_array($status, ['Cancelled', 'Rejected', 'Refused', 'Expired', 'Declined', 'Errors', 'Voided', 'Refunded', 'PartiallyPaid'], true)) {
+            if (in_array($status, ['Cancelled', 'Rejected', 'Refused', 'Expired', 'Declined', 'Errors', 'Voided', 'Refunded', 'PartiallyPaid'], true)
+                || ($status === 'Closed' && ($details['prevStatus'] ?? null) !== 'FullyPaid')) {
                 $this->recordFailure($subscription, $paymentId, 'Kapital Bank order status: ' . $status);
                 return;
             }
@@ -255,7 +256,8 @@ class ChargeDueSubscriptions extends Command
                 return;
             }
 
-            if (in_array($status, ['Cancelled', 'Rejected', 'Refused', 'Expired', 'Declined', 'Errors', 'Voided', 'Refunded', 'PartiallyPaid'], true)) {
+            if (in_array($status, ['Cancelled', 'Rejected', 'Refused', 'Expired', 'Declined', 'Errors', 'Voided', 'Refunded', 'PartiallyPaid'], true)
+                || ($status === 'Closed' && ($details['prevStatus'] ?? null) !== 'FullyPaid')) {
                 $this->recordFailure($subscription, (int) $payment->id, 'Kapital Bank order status: ' . $status);
                 return;
             }
