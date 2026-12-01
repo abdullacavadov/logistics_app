@@ -33,7 +33,7 @@ export default function LoginPage() {
     const localErrors: Record<string, string> = {}
     if (!login.trim()) localErrors.login = loginMode === 'phone' ? 'Telefon nömrəsi daxil edin.' : 'E-poçt ünvanını daxil edin.'
     else if (loginMode === 'phone' && !normalizedLogin) localErrors.login = 'Düzgün telefon nömrəsi daxil edin.'
-    else if (loginMode === 'email' && !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(login.trim())) localErrors.login = 'E-poçt ünvanını düzgün daxil edin.'
+    else if (loginMode === 'email' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(login.trim())) localErrors.login = 'E-poçt ünvanını düzgün daxil edin.'
     if (!password) localErrors.password = 'Şifrəni daxil edin.'
     if (Object.keys(localErrors).length > 0) {
       setClientErrors(localErrors)
