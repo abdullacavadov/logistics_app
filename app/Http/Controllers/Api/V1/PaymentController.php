@@ -47,9 +47,42 @@ class PaymentController extends Controller
         }
 
         $amount = round($basePrice * $multiplier, 2);
-        $paymentId = null;
 
-        DB::transaction(function () use ($user, $country, $basePrice, $multiplier, $amount, &$paymentId) {
+        $checkoutContext = DB::transaction(function () use ($user, $country, $basePrice, $multiplier, $amount) {
+            DB::table('users')->where('id', $user->id)->lockForUpdate()->first();
+
+            $active = DB::table('subscriptions')
+                ->where('user_id', $user->id)
+                ->where('kind', 'carrier')
+                ->whereIn('status', ['active', 'grace', 'cancelled'])
+                ->where('ends_at', '>=', now())
+                ->exists();
+
+            if ($active) {
+                return ['error' => 'subscription_active'];
+            }
+
+            $pending = DB::table('subscriptions')
+                ->where('user_id', $user->id)
+                ->where('kind', 'carrier')
+                ->where('status', 'payment_pending')
+                ->orderByDesc('id')
+                ->lockForUpdate()
+                ->first();
+
+            if ($pending) {
+                $pendingPayment = DB::table('payments')
+                    ->where('subscription_id', $pending->id)
+                    ->orderByDesc('id')
+                    ->first();
+
+                return [
+                    'existing_payment_id' => $pendingPayment->id ?? null,
+                    'existing_checkout_url' => $pendingPayment->checkout_url ?? null,
+                    'existing_amount' => $pendingPayment->amount ?? null,
+                ];
+            }
+
             $subscriptionId = DB::table('subscriptions')->insertGetId([
                 'user_id' => $user->id,
                 'kind' => 'carrier',
@@ -82,7 +115,33 @@ class PaymentController extends Controller
                 'created_at' => now(),
                 'updated_at' => now(),
             ]);
+
+            return ['payment_id' => $paymentId];
         });
+
+        if (($checkoutContext['error'] ?? null) === 'subscription_active') {
+            return response()->json([
+                'error' => ['code' => 'subscription_active', 'message' => 'Aktiv abunəliyiniz var.'],
+            ], 409);
+        }
+
+        if (isset($checkoutContext['existing_payment_id'])) {
+            if (!empty($checkoutContext['existing_checkout_url'])) {
+                return response()->json(['data' => [
+                    'payment_id' => $checkoutContext['existing_payment_id'],
+                    'checkout_url' => $checkoutContext['existing_checkout_url'],
+                    'amount' => (float) $checkoutContext['existing_amount'],
+                    'currency' => 'USD',
+                    'country_multiplier' => $multiplier,
+                ]]);
+            }
+
+            return response()->json([
+                'error' => ['code' => 'payment_pending', 'message' => 'Ödəniş sorğusu artıq yaradılır. Bir qədər sonra yenidən yoxlayın.'],
+            ], 409);
+        }
+
+        $paymentId = (int) $checkoutContext['payment_id'];
 
         try {
             $order = $bank->createOrder([
@@ -106,6 +165,7 @@ class PaymentController extends Controller
                 'provider_order_id' => (string) $order['id'],
                 'provider_order_password_encrypted' => Crypt::encryptString((string) $order['password']),
                 'provider_status' => $order['status'] ?? 'Preparing',
+                'checkout_url' => $order['hppUrl'],
                 'status' => 'processing',
                 'updated_at' => now(),
             ]);
