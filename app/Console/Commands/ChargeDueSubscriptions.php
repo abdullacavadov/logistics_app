@@ -19,6 +19,21 @@ class ChargeDueSubscriptions extends Command
 
     public function handle(KapitalBankService $bank, SubscriptionService $subscriptions): int
     {
+        // Grace access is time-bounded even when an ambiguous/partial payment
+        // has been paused for manual reconciliation and has no next poll time.
+        DB::table('subscriptions')
+            ->where('kind', 'carrier')
+            ->where('status', 'grace')
+            ->whereNotNull('retry_until')
+            ->where('retry_until', '<=', now())
+            ->update([
+                'status' => 'payment_failed',
+                'auto_renew' => false,
+                'next_payment_at' => null,
+                'last_payment_status' => 'failed',
+                'updated_at' => now(),
+            ]);
+
         $ids = DB::table('subscriptions')
             ->where('kind', 'carrier')
             ->where('auto_renew', true)
