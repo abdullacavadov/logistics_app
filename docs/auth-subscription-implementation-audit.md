@@ -106,11 +106,13 @@ After review:
 
 ## Remaining work / verification
 
-- Run the PHP unit suite and frontend typecheck/build in the project's normal development environment; this branch has not been merged or deployed.
+- An authenticated payment-status refresh endpoint re-queries Kapital Bank order details; the subscription page exposes this action for pending payments.
+- Run the PHP unit/feature suite and frontend typecheck/build in the project's normal development environment; this branch has not been merged or deployed.
 - Test PG365 delivery with the real merchant API host, keys, and approved sender.
 - Test Kapital Bank HPP card capture, stored-token response, recurring transaction, status polling, declines, refunds, and USD acceptance in the bank's sandbox.
 - Audit any future messaging/contact endpoints before enabling them; the current API repository has no separate live-chat send endpoint to protect.
 - Add an admin reconciliation workflow for unresolved partial/mismatched payments; these intentionally block another checkout until reviewed.
 - A shared field-validation/focus helper is now applied to all six form pages found in the repository audit: registration, login, load create/edit, carrier route creation, vehicle create/edit, and admin subscription pricing. Country multiplier actions also show inline errors and focus the affected input.
-- Run frontend typecheck/build and interactive regression checks for all six form pages; verify API field-name mappings against live 422 responses.
-- Confirm the existing production database has the same baseline tables/columns as the checked-in SQL snapshot before applying migrations.
+- Run interactive regression checks for all six form pages; verify API field-name mappings against live 422 responses.
+- Add an admin reconciliation workflow for unresolved partial/mismatched payments; these intentionally block another checkout until reviewed.
+- Confirm the actual local/production database baseline matches existing tables/columns before applying additive migrations. The checked-in reference SQL is not proof of the live database schema.
