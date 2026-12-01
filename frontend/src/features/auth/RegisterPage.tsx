@@ -86,11 +86,11 @@ export default function RegisterPage() {
       focusFirstInvalidField(formRef.current, fieldErrors)
     }
   }, [registerMutation.isError, fieldErrors])
-  const errorMessage = error?.response?.data?.error?.message
-    ?? error?.response?.data?.message
-    ?? (registerMutation.isError && Object.keys(fieldErrors).length === 0
-      ? 'Qeydiyyat zamanı xəta baş verdi. Məlumatları yoxlayın.'
-      : '')
+  const errorMessage = Object.keys(fieldErrors).length > 0 ? '' : (
+    error?.response?.data?.error?.message
+      ?? error?.response?.data?.message
+      ?? (registerMutation.isError ? 'Qeydiyyat zamanı xəta baş verdi. Məlumatları yoxlayın.' : '')
+  )
 
   return (
     <main className="auth-page auth-page-register" data-theme="light">
