@@ -54,6 +54,7 @@ export default function RouteFormPage() {
   const types = useQuery({ queryKey: ['catalog', 'load-vehicle-types'], queryFn: catalogApi.loadVehicleTypes })
   const [form, setForm] = useState(initial)
   const formRef = useRef<HTMLFormElement>(null)
+  const [clientErrors, setClientErrors] = useState<Record<string, string>>({})
   const [countryTarget, setCountryTarget] = useState<'from' | 'to' | null>(null)
   const [countryStep, setCountryStep] = useState<'country' | 'city'>('country')
   const [selectedCountry, setSelectedCountry] = useState<Country | null>(null)
@@ -97,6 +98,8 @@ export default function RouteFormPage() {
   })
 
   function set<K extends keyof typeof initial>(key: K, value: (typeof initial)[K]) {
+    save.reset()
+    setClientErrors({})
     setForm(current => ({ ...current, [key]: value }))
   }
 
@@ -115,6 +118,8 @@ export default function RouteFormPage() {
 
   function pickCity(city: { id: number; name: string } | null) {
     if (!countryTarget || !selectedCountry) return
+    save.reset()
+    setClientErrors({})
     if (countryTarget === 'from') {
       setForm(current => ({ ...current, from_country_id: String(selectedCountry.id), from_location_id: city ? String(city.id) : '', from_location_name: city?.name ?? '' }))
     } else {
@@ -127,6 +132,33 @@ export default function RouteFormPage() {
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+
+    const errors: Record<string, string> = {}
+    if (!form.from_country_id) errors.from_country_id = 'Yükləmə ölkəsini seçin.'
+    if (!form.to_country_id) errors.to_country_id = 'Çatdırılma ölkəsini seçin.'
+    if (!form.load_vehicle_type_id) errors.load_vehicle_type_id = 'Yük yeri növünü seçin.'
+    const weight = Number(form.weight_tons)
+    if (!form.weight_tons || !Number.isFinite(weight) || weight <= 0 || weight > 100000) {
+      errors.weight_tons = 'Çəkini düzgün daxil edin.'
+    }
+    const quantity = Number(form.quantity)
+    if (!form.quantity || !Number.isInteger(quantity) || quantity < 1 || quantity > 1000) {
+      errors.quantity = 'Maşın sayı 1–1000 aralığında tam ədəd olmalıdır.'
+    }
+    if (!form.is_ready_for_loading && (!form.loading_date || form.loading_date < today())) {
+      errors.loading_date = 'Yükləmə tarixini seçin.'
+    }
+    const price = Number(form.price)
+    if (!form.price_negotiable && (!form.price || !Number.isFinite(price) || price <= 0)) {
+      errors.price = 'Qiyməti düzgün daxil edin.'
+    }
+    if (Object.keys(errors).length > 0) {
+      setClientErrors(errors)
+      focusFirstInvalidField(formRef.current, errors)
+      return
+    }
+    setClientErrors({})
+
     const payload: CarrierRoutePayload = {
       from_country_id: Number(form.from_country_id),
       from_location_id: form.from_location_id ? Number(form.from_location_id) : null,
@@ -145,7 +177,10 @@ export default function RouteFormPage() {
     save.mutate(payload)
   }
 
-  const fieldErrors = useMemo(() => extractFieldErrors(save.error), [save.error])
+  const fieldErrors = useMemo(
+    () => ({ ...extractFieldErrors(save.error), ...clientErrors }),
+    [save.error, clientErrors],
+  )
   useEffect(() => {
     if (save.isError && Object.keys(fieldErrors).length > 0) {
       focusFirstInvalidField(formRef.current, fieldErrors)
@@ -181,7 +216,7 @@ export default function RouteFormPage() {
               <Link to="/my/offers" className="outline-action">Geri qayıt</Link>
             </div>
             {countries.isLoading || types.isLoading ? <div className="my-loads-state">Məlumatlar yüklənir…</div> : (
-              <form ref={formRef} className="data-form load-ad-form route-ad-form" onSubmit={submit}>
+              <form ref={formRef} noValidate className="data-form load-ad-form route-ad-form" onSubmit={submit}>
                 <section className="data-form-section">
                   <h3>Marşrut məlumatları</h3>
                   <div className="route-place-grid">
