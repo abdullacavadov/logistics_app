@@ -439,10 +439,10 @@ export default function LoadFormPage() {
         if (!form.from_country_id) localErrors.from_country_id = "Yükləmə ölkəsini seçin.";
         if (!form.to_country_id) localErrors.to_country_id = "Çatdırılma ölkəsini seçin.";
         if (!form.load_vehicle_type_id) localErrors.load_vehicle_type_id = "Yük yeri növünü seçin.";
-        if (!form.weight_ton || Number(form.weight_ton) <= 0) localErrors.weight_kg = "Çəkini düzgün daxil edin.";
-        if (!form.count || Number(form.count) < 1) localErrors.quantity = "Say ən azı 1 olmalıdır.";
+        if (!form.weight_ton || !Number.isFinite(Number(form.weight_ton)) || Number(form.weight_ton) <= 0) localErrors.weight_kg = "Çəkini düzgün daxil edin.";
+        if (!form.count || !Number.isInteger(Number(form.count)) || Number(form.count) < 1) localErrors.quantity = "Say ən azı 1 olmalıdır.";
         if (form.date_mode === "choose" && !form.pickup_from) localErrors.pickup_from = "Yükləmə tarixini seçin.";
-        if (form.price_mode === "fixed" && (!form.price || Number(form.price) <= 0)) localErrors.price = "Qiyməti düzgün daxil edin.";
+        if (form.price_mode === "fixed" && (!form.price || !Number.isFinite(Number(form.price)) || Number(form.price) <= 0)) localErrors.price = "Qiyməti düzgün daxil edin.";
         if (Object.keys(localErrors).length) {
             setClientErrors(localErrors);
             focusFirstInvalidField(formRef.current, localErrors);
@@ -578,6 +578,7 @@ export default function LoadFormPage() {
                             <form
                                 ref={formRef}
                                 className="data-form load-ad-form"
+                                noValidate
                                 onSubmit={submit}
                             >
                                 <section className="data-form-section">
