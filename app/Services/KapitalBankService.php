@@ -41,7 +41,7 @@ class KapitalBankService
         $response = $this->request()->post($this->baseUrl() . '/order', ['order' => $order]);
         $payload = $response->json();
 
-        if (!$response->successful() || !is_array($payload) || empty($payload['order']['id'])) {
+        if (!$response->successful() || !is_array($payload) || empty($payload['order']['id']) || empty($payload['order']['password'])) {
             throw new RuntimeException('Kapital Bank could not create the payment order.');
         }
 
