@@ -58,9 +58,24 @@ return new class extends Migration {
         );
 
         if ($planId && strtoupper($planId->IS_NULLABLE) !== 'YES') {
+            $hadPlanForeignKey = $this->hasForeignKey('subscriptions', 'plan_id');
+
+            if ($hadPlanForeignKey) {
+                Schema::table('subscriptions', function (Blueprint $table) {
+                    $table->dropForeign(['plan_id']);
+                });
+            }
+
             Schema::table('subscriptions', function (Blueprint $table) {
                 $table->unsignedBigInteger('plan_id')->nullable()->change();
             });
+
+            if ($hadPlanForeignKey) {
+                Schema::table('subscriptions', function (Blueprint $table) {
+                    $table->foreign('plan_id', 'subscriptions_plan_id_foreign')
+                        ->references('id')->on('subscription_plans');
+                });
+            }
         }
 
         Schema::table('subscriptions', function (Blueprint $table) {
