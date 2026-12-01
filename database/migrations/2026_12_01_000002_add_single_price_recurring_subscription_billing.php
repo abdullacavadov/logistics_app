@@ -58,6 +58,7 @@ return new class extends Migration {
 
         Schema::table('payments', function (Blueprint $table) {
             $table->string('provider_order_id', 64)->nullable()->unique();
+            $table->text('checkout_url')->nullable();
             $table->text('provider_order_password_encrypted')->nullable();
             $table->decimal('base_amount_usd', 12, 2)->nullable();
             $table->decimal('country_multiplier', 8, 4)->nullable();
@@ -80,6 +81,7 @@ return new class extends Migration {
             $table->dropUnique(['provider_order_id']);
             $table->dropColumn([
                 'provider_order_id',
+                'checkout_url',
                 'provider_order_password_encrypted',
                 'base_amount_usd',
                 'country_multiplier',
