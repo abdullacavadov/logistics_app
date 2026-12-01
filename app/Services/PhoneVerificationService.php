@@ -1,11 +1,11 @@
 <?php
 
-namespace App\\Services;
+namespace App\Services;
 
-use App\\Models\\User;
-use Illuminate\\Support\\Facades\\DB;
-use Illuminate\\Support\\Facades\\Hash;
-use Illuminate\\Support\\Str;
+use App\Models\User;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 use RuntimeException;
 
 class PhoneVerificationService
@@ -42,7 +42,7 @@ class PhoneVerificationService
         try {
             $providerMessageId = $this->sms->sendOtp((string) $user->phone, $code);
             $sent = true;
-        } catch (\\Throwable $exception) {
+        } catch (\Throwable $exception) {
             // Never log the OTP, phone number, or provider credentials.
             report(new RuntimeException('OTP SMS delivery failed.'));
         }
@@ -101,7 +101,7 @@ class PhoneVerificationService
             DB::table('phone_verification_challenges')
                 ->where('id', $challenge->id)
                 ->update(['provider_message_id' => $providerMessageId, 'updated_at' => now()]);
-        } catch (\\Throwable $exception) {
+        } catch (\Throwable $exception) {
             report(new RuntimeException('OTP SMS resend failed.'));
         }
 
@@ -155,7 +155,7 @@ class PhoneVerificationService
 
     private function maskPhone(string $phone): string
     {
-        $digits = preg_replace('/\\D+/', '', $phone);
+        $digits = preg_replace('/\D+/', '', $phone);
         if (strlen($digits) <= 4) return '••••';
         return '+' . substr($digits, 0, 3) . str_repeat('•', max(3, strlen($digits) - 5)) . substr($digits, -2);
     }
