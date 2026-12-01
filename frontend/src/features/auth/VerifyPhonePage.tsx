@@ -41,7 +41,7 @@ export default function VerifyPhonePage() {
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (!/^\\d{6}$/.test(code)) {
+    if (!/^\d{6}$/.test(code)) {
       setClientError('6 rəqəmli təsdiq kodunu daxil edin.')
       focusFirstInvalidField(formRef.current, { code: '6 rəqəmli təsdiq kodunu daxil edin.' })
       return
