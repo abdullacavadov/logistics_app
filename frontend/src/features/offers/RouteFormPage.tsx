@@ -187,21 +187,21 @@ export default function RouteFormPage() {
                   <div className="route-place-grid">
                     <div className="data-field">
                       <span><MapPin size={15} /> Haradan — ölkə *</span>
-                      <button type="button" data-validation-field="from_country_id" className="load-place-trigger route-country-trigger" onClick={() => openPlace('from')}>
+                      <button type="button" data-validation-fields="from_country_id from_location_id" className="load-place-trigger route-country-trigger" onClick={() => openPlace('from')}>
                         <MapPin size={17} />
                         {selectedFromCountry?.iso2 && <img src={`https://flagcdn.com/w40/${selectedFromCountry.iso2.toLowerCase()}.png`} alt="" style={{ width: 24, height: 16, objectFit: 'cover', borderRadius: 2, flexShrink: 0 }} />}
                         <span>{selectedFromCountry?.name ?? 'Ölkə seçin'}{form.from_location_name ? `, ${form.from_location_name}` : ''}</span><Search size={16} />
                       </button>
-                      {fieldErrors.from_country_id && <small className="auth-error" role="alert">{fieldErrors.from_country_id}</small>}
+                      {(fieldErrors.from_country_id || fieldErrors.from_location_id) && <small className="auth-error" role="alert">{fieldErrors.from_country_id || fieldErrors.from_location_id}</small>}
                     </div>
                     <div className="data-field">
                       <span><MapPin size={15} /> Haraya — ölkə *</span>
-                      <button type="button" data-validation-field="to_country_id" className="load-place-trigger route-country-trigger" onClick={() => openPlace('to')}>
+                      <button type="button" data-validation-fields="to_country_id to_location_id" className="load-place-trigger route-country-trigger" onClick={() => openPlace('to')}>
                         <MapPin size={17} />
                         {selectedToCountry?.iso2 && <img src={`https://flagcdn.com/w40/${selectedToCountry.iso2.toLowerCase()}.png`} alt="" style={{ width: 24, height: 16, objectFit: 'cover', borderRadius: 2, flexShrink: 0 }} />}
                         <span>{selectedToCountry?.name ?? 'Ölkə seçin'}{form.to_location_name ? `, ${form.to_location_name}` : ''}</span><Search size={16} />
                       </button>
-                      {fieldErrors.to_country_id && <small className="auth-error" role="alert">{fieldErrors.to_country_id}</small>}
+                      {(fieldErrors.to_country_id || fieldErrors.to_location_id) && <small className="auth-error" role="alert">{fieldErrors.to_country_id || fieldErrors.to_location_id}</small>}
                     </div>
                   </div>
                 </section>
