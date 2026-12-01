@@ -1,0 +1,242 @@
+<?php
+
+namespace App\Http\Controllers\Api\V1;
+
+use App\Http\Controllers\Controller;
+use App\Services\KapitalBankService;
+use App\Services\SubscriptionService;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Crypt;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use RuntimeException;
+
+class PaymentController extends Controller
+{
+    public function checkout(Request $request, KapitalBankService $bank)
+    {
+        $user = $request->user();
+        if (!DB::table('user_roles')->where(['user_id' => $user->id, 'role' => 'carrier'])->exists()) {
+            return response()->json([
+                'error' => ['code' => 'not_carrier', 'message' => 'Daşıyıcı hüququ lazımdır.'],
+            ], 403);
+        }
+
+        $active = app(SubscriptionService::class)->hasActiveCarrierSubscription($user->id);
+        if ($active) {
+            return response()->json([
+                'error' => ['code' => 'subscription_active', 'message' => 'Aktiv abunəliyiniz var.'],
+            ], 409);
+        }
+
+        if (!$user->country_id) {
+            return response()->json([
+                'error' => ['code' => 'country_required', 'message' => 'Profilinizdə qeydiyyat ölkəsi seçilməyib.'],
+            ], 422);
+        }
+
+        $country = DB::table('countries')->where('id', $user->country_id)->where('is_active', 1)->first();
+        $settings = DB::table('subscription_settings')->where('id', 1)->first();
+        $basePrice = (float) ($settings->monthly_base_price_usd ?? 0);
+        $multiplier = (float) ($country->subscription_multiplier ?? 0);
+
+        if (!$country || $basePrice <= 0 || $multiplier <= 0) {
+            return response()->json([
+                'error' => ['code' => 'price_not_configured', 'message' => 'Abunəlik qiyməti hesablanmayıb.'],
+            ], 503);
+        }
+
+        $amount = round($basePrice * $multiplier, 2);
+        $paymentId = null;
+
+        DB::transaction(function () use ($user, $country, $basePrice, $multiplier, $amount, &$paymentId) {
+            $subscriptionId = DB::table('subscriptions')->insertGetId([
+                'user_id' => $user->id,
+                'kind' => 'carrier',
+                'country_id' => $country->id,
+                'plan_id' => null,
+                'status' => 'payment_pending',
+                'auto_renew' => false,
+                'base_monthly_price_usd' => $basePrice,
+                'country_multiplier' => $multiplier,
+                'monthly_price_usd' => $amount,
+                'failed_payment_attempts' => 0,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+
+            $paymentId = DB::table('payments')->insertGetId([
+                'subscription_id' => $subscriptionId,
+                'user_id' => $user->id,
+                'order_id' => (string) Str::uuid(),
+                'amount' => $amount,
+                'currency' => 'USD',
+                'status' => 'initiated',
+                'period_applied' => false,
+                'base_amount_usd' => $basePrice,
+                'country_multiplier' => $multiplier,
+                'country_id' => $country->id,
+                'country_iso2' => $country->iso2,
+                'country_name' => $country->name,
+                'attempt_number' => 1,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+        });
+
+        try {
+            $order = $bank->createOrder([
+                'typeRid' => 'Order_SMS',
+                'amount' => number_format($amount, 2, '.', ''),
+                'currency' => 'USD',
+                'language' => 'az',
+                'title' => 'LogisticsApp',
+                'description' => 'Carrier monthly subscription',
+                'hppRedirectUrl' => route('kapital.payment.return', ['payment' => $paymentId]),
+                'hppCofCapturePurposes' => ['UnspecifiedMit', 'Cit', 'Recurring'],
+                'aut' => ['purpose' => 'AddCard'],
+            ]);
+
+            DB::table('payments')->where('id', $paymentId)->update([
+                'provider_order_id' => (string) $order['id'],
+                'provider_order_password_encrypted' => Crypt::encryptString((string) $order['password']),
+                'provider_status' => $order['status'] ?? 'Preparing',
+                'status' => 'processing',
+                'updated_at' => now(),
+            ]);
+
+            return response()->json([
+                'data' => [
+                    'payment_id' => $paymentId,
+                    'checkout_url' => $order['hppUrl'],
+                    'amount' => $amount,
+                    'currency' => 'USD',
+                    'country_multiplier' => $multiplier,
+                ],
+            ]);
+        } catch (\Throwable $exception) {
+            DB::table('payments')->where('id', $paymentId)->update([
+                'status' => 'failed',
+                'failure_reason' => 'Kapital Bank order creation failed',
+                'updated_at' => now(),
+            ]);
+            DB::table('subscriptions')->where('user_id', $user->id)
+                ->where('status', 'payment_pending')
+                ->update(['status' => 'payment_failed', 'updated_at' => now()]);
+
+            report(new RuntimeException('Kapital Bank checkout order creation failed.'));
+
+            return response()->json([
+                'error' => ['code' => 'payment_provider_unavailable', 'message' => 'Bank ödəniş səhifəsini yaratmaq mümkün olmadı.'],
+            ], 502);
+        }
+    }
+
+    public function return(Request $request, KapitalBankService $bank, SubscriptionService $subscriptions)
+    {
+        $paymentId = $request->query('payment');
+        $payment = is_numeric($paymentId)
+            ? DB::table('payments')->where('id', (int) $paymentId)->first()
+            : null;
+
+        if (!$payment || !$payment->provider_order_id) {
+            return $this->redirectToFrontend('failed');
+        }
+
+        try {
+            // Ignore redirect query status; verify the order directly with Kapital Bank.
+            $order = $bank->getOrderDetails($payment->provider_order_id);
+        } catch (\Throwable $exception) {
+            report(new RuntimeException('Kapital Bank payment status verification failed.'));
+            return $this->redirectToFrontend('verification_pending');
+        }
+
+        $status = (string) ($order['status'] ?? 'Unknown');
+        DB::table('payments')->where('id', $payment->id)->update([
+            'provider_status' => $status,
+            'provider_txn_id' => data_get($order, 'trans.0.actionId')
+                ?? data_get($order, 'trans.0.ridByPmo'),
+            'updated_at' => now(),
+        ]);
+
+        DB::table('payment_events')->insertOrIgnore([
+            'payment_id' => $payment->id,
+            'event_key' => 'kapital-order-' . $payment->provider_order_id . '-return-check',
+            'payload' => json_encode(['status' => $status], JSON_UNESCAPED_UNICODE),
+            'signature_valid' => null,
+            'received_at' => now(),
+        ]);
+
+        if ($status === 'FullyPaid') {
+            $storedTokenId = data_get($order, 'storedTokens.0.id');
+
+            if ($storedTokenId !== null && $storedTokenId !== '') {
+                $srcToken = data_get($order, 'srcToken', []);
+                $tokenHash = hash('sha256', (string) $storedTokenId);
+
+                DB::transaction(function () use ($payment, $storedTokenId, $srcToken, $tokenHash) {
+                    DB::table('payment_methods')->where('user_id', $payment->user_id)
+                        ->update(['is_default' => false, 'updated_at' => now()]);
+
+                    DB::table('payment_methods')->updateOrInsert(
+                        [
+                            'user_id' => $payment->user_id,
+                            'provider' => 'kapital_bank',
+                            'provider_token_hash' => $tokenHash,
+                        ],
+                        [
+                            'provider_token_encrypted' => Crypt::encryptString((string) $storedTokenId),
+                            'display_name' => data_get($srcToken, 'displayName'),
+                            'brand' => data_get($srcToken, 'card.brand'),
+                            'expiration' => data_get($srcToken, 'card.expiration'),
+                            'is_default' => true,
+                            'status' => 'active',
+                            'updated_at' => now(),
+                            'created_at' => now(),
+                        ]
+                    );
+
+                    $methodId = DB::table('payment_methods')
+                        ->where('user_id', $payment->user_id)
+                        ->where('provider', 'kapital_bank')
+                        ->where('provider_token_hash', $tokenHash)
+                        ->value('id');
+
+                    DB::table('subscriptions')->where('id', $payment->subscription_id)->update([
+                        'payment_method_id' => $methodId,
+                        'auto_renew' => true,
+                        'updated_at' => now(),
+                    ]);
+                });
+            }
+
+            $subscriptions->applySuccessfulPayment((int) $payment->id);
+
+            return $this->redirectToFrontend($storedTokenId ? 'success' : 'success_card_not_saved');
+        }
+
+        $finalFailureStatuses = ['Cancelled', 'Rejected', 'Refused', 'Expired', 'Declined', 'Errors', 'Voided'];
+        if (in_array($status, $finalFailureStatuses, true)) {
+            DB::table('payments')->where('id', $payment->id)->update([
+                'status' => 'failed',
+                'failure_reason' => 'Kapital Bank order status: ' . $status,
+                'updated_at' => now(),
+            ]);
+            DB::table('subscriptions')->where('id', $payment->subscription_id)->update([
+                'status' => 'payment_failed',
+                'updated_at' => now(),
+            ]);
+
+            return $this->redirectToFrontend('failed');
+        }
+
+        return $this->redirectToFrontend('processing');
+    }
+
+    private function redirectToFrontend(string $status)
+    {
+        $base = rtrim((string) config('services.frontend_url', config('app.url')), '/');
+
+        return redirect()->away($base . '/pricing-analytics?payment=' . urlencode($status));
+    }
+}
