@@ -170,21 +170,27 @@ return new class extends Migration {
 
     private function hasIndex(string $table, string $index): bool
     {
-        return (int) DB::selectOne(
+        $result = DB::selectOne(
             'SELECT COUNT(*) AS aggregate FROM information_schema.STATISTICS
              WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND INDEX_NAME = ?',
             [$table, $index]
-        )->aggregate > 0;
+        );
+
+        // Laravel's migrate --pretend returns no rows for SELECT statements.
+        return $result !== null && (int) $result->aggregate > 0;
     }
 
     private function hasForeignKey(string $table, string $column): bool
     {
-        return (int) DB::selectOne(
+        $result = DB::selectOne(
             'SELECT COUNT(*) AS aggregate FROM information_schema.KEY_COLUMN_USAGE
              WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ?
                AND COLUMN_NAME = ? AND REFERENCED_TABLE_NAME IS NOT NULL',
             [$table, $column]
-        )->aggregate > 0;
+        );
+
+        // Treat an empty pretend-mode result as absent; real migrations return the count.
+        return $result !== null && (int) $result->aggregate > 0;
     }
 
     public function down(): void
