@@ -58,11 +58,11 @@ export default function LoginPage() {
       focusFirstInvalidField(formRef.current, fieldErrors)
     }
   }, [loginMutation.isError, fieldErrors])
-  const errorMessage = errorData?.error?.message
-    ?? error?.response?.data?.message
-    ?? (loginMutation.isError && Object.keys(fieldErrors).length === 0
-      ? 'Giriş zamanı xəta baş verdi. Məlumatları yoxlayın.'
-      : '')
+  const errorMessage = Object.keys(fieldErrors).length > 0 ? '' : (
+    errorData?.error?.message
+      ?? error?.response?.data?.message
+      ?? (loginMutation.isError ? 'Giriş zamanı xəta baş verdi. Məlumatları yoxlayın.' : '')
+  )
 
   return (
     <main className="auth-page" data-theme="light">
