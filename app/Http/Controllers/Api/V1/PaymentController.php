@@ -274,7 +274,7 @@ class PaymentController extends Controller
 
         DB::table('payment_events')->insertOrIgnore([
             'payment_id' => $payment->id,
-            'event_key' => 'kapital-order-' . $payment->provider_order_id . '-return-check',
+            'event_key' => 'kapital-order-' . $payment->provider_order_id . '-return-' . $status,
             'payload' => json_encode(['status' => $status], JSON_UNESCAPED_UNICODE),
             'signature_valid' => null,
             'received_at' => now(),
