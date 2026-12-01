@@ -128,10 +128,10 @@ export default function SubscriptionPage() {
                 return <article className="my-load-card" key={payment.id}>
                   <div className="my-load-card-main">
                     <div className="my-load-card-top"><span className="my-load-id">PAY-{payment.id}</span><span className="my-load-status">{statusLabel[payment.status] ?? payment.status}</span></div>
-                    <h4>{payment.country_name ?? 'Ölkə qeydi yoxdur'}{payment.country_iso2 ? \` · \${payment.country_iso2}\` : ''}</h4>
+                    <h4>{payment.country_name ?? 'Ölkə qeydi yoxdur'}{payment.country_iso2 ? ` · ${payment.country_iso2}` : ''}</h4>
                     <div className="my-load-meta">
                       <span>{new Date(payment.created_at).toLocaleString('az-AZ')}</span>
-                      <span>Baza: {payment.base_amount_usd === null ? '—' : formatUsdPrice(payment.base_amount_usd, 'USD')} · Əmsal: {payment.country_multiplier === null ? '—' : \`×\${Number(payment.country_multiplier).toFixed(4)}\`}</span>
+                      <span>Baza: {payment.base_amount_usd === null ? '—' : formatUsdPrice(payment.base_amount_usd, 'USD')} · Əmsal: {payment.country_multiplier === null ? '—' : `×${Number(payment.country_multiplier).toFixed(4)}`}</span>
                       {payment.failure_reason && <span>{payment.failure_reason}</span>}
                     </div>
                   </div>
