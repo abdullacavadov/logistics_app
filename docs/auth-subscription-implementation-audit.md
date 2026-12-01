@@ -112,6 +112,6 @@ After review:
 - Test Kapital Bank HPP card capture, stored-token response, recurring transaction, status polling, declines, refunds, and USD acceptance in the bank's sandbox.
 - Audit any future messaging/contact endpoints before enabling them; the current API repository has no separate live-chat send endpoint to protect.
 - Add an admin reconciliation workflow for unresolved partial/mismatched payments; these intentionally block another checkout until reviewed.
-- A shared field-validation/focus helper is now applied to all six form pages found in the repository audit: registration, login, load create/edit, carrier route creation, vehicle create/edit, and admin subscription pricing. Country multiplier actions also show inline errors and focus the affected input.
-- Run interactive regression checks for all six form pages; verify API field-name mappings against live 422 responses.
+- A shared field-validation/focus helper is now applied to all seven form pages: registration, login, phone verification, load create/edit, carrier route creation, vehicle create/edit, and admin subscription pricing. Country multiplier actions also show inline errors and focus the affected input.
+- Run interactive regression checks for all seven form pages; verify API field-name mappings against live 422 responses.
 - Confirm the actual local/production database baseline matches existing tables/columns before applying additive migrations. The checked-in reference SQL is not proof of the live database schema.
