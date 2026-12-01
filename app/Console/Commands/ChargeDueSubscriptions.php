@@ -277,6 +277,12 @@ class ChargeDueSubscriptions extends Command
                 'updated_at' => now(),
             ]);
         } catch (\Throwable $exception) {
+            $freshSubscription = DB::table('subscriptions')->where('id', $subscription->id)->first();
+            if ($freshSubscription?->retry_until && strtotime($freshSubscription->retry_until) <= now()->timestamp) {
+                $this->recordFailure($subscription, (int) $payment->id, 'Kapital Bank payment status could not be verified before retry window expired.');
+                return;
+            }
+
             DB::table('payments')->where('id', $payment->id)->update([
                 'next_retry_at' => now()->addHour(),
                 'updated_at' => now(),
