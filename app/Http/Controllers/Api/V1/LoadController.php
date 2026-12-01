@@ -373,7 +373,7 @@ class LoadController extends Controller
         $canAccessContact = false;
         if ($viewer) {
             $isOwner = (int) $viewer->id === (int) $load->user_id;
-            $isAdmin = DB::table('user_roles')->where([
+            $isAdmin = (bool) $viewer->phone_verified_at && DB::table('user_roles')->where([
                 'user_id' => $viewer->id,
                 'role' => 'admin',
             ])->exists();
