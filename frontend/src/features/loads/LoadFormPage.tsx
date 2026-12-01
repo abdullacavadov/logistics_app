@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { Search, X, MapPin, ChevronDown } from "lucide-react";
@@ -12,11 +12,13 @@ import {
 } from "../catalog/catalogApi";
 import "./load-body-picker.css";
 import { loadsApi } from "./api/loadsApi";
+import { useAuth } from "../auth/hooks/useAuth";
 import { useLoad, myLoadsQueryKey, loadsQueryKey } from "./hooks/useLoads";
 import type { CreateLoadPayload } from "./types";
 import { MyWorkspaceSidebar } from "../marketplace/components/MyWorkspaceSidebar";
 import { UnifiedTopbar } from "../marketplace/components/UnifiedTopbar";
 import LocationMapPicker from "./LocationMapPicker";
+import { extractFieldErrors, focusFirstInvalidField } from "../../lib/formValidation";
 
 type Target = "from" | "to";
 
@@ -168,6 +170,8 @@ export default function LoadFormPage() {
         parsedLoadId > 0;
     const loadId = validLoadId ? parsedLoadId : null;
     const navigate = useNavigate();
+    const auth = useAuth();
+    const isShipper = auth.data?.data.roles.includes('shipper') ?? false;
     const qc = useQueryClient();
     const catalogLocale = getCatalogLocale();
     const loadQuery = useLoad(editing && validLoadId ? loadId : null);
@@ -187,6 +191,8 @@ export default function LoadFormPage() {
         queryFn: catalogApi.loadVehicleTypes,
     });
     const [form, setForm] = useState<State>(initial);
+    const formRef = useRef<HTMLFormElement>(null);
+    const [clientErrors, setClientErrors] = useState<Record<string, string>>({});
     const [mapSyncHint, setMapSyncHint] = useState<{ from: string; to: string }>({ from: "", to: "" });
     const [target, setTarget] = useState<Target | null>(null);
     const [step, setStep] = useState<"country" | "city">("country");
@@ -337,6 +343,8 @@ export default function LoadFormPage() {
         },
     });
     function set<K extends keyof State>(key: K, value: State[K]) {
+        mutation.reset();
+        setClientErrors({});
         setForm((v) => ({ ...v, [key]: value }));
     }
     function openPlace(t: Target) {
@@ -352,6 +360,8 @@ export default function LoadFormPage() {
     }
     function pickCity(city: Location | null) {
         if (!target || !country) return;
+        mutation.reset();
+        setClientErrors({});
         setMapSyncHint((h) => ({ ...h, [target]: "" }));
         setForm((v) =>
             target === "from"
@@ -412,7 +422,34 @@ export default function LoadFormPage() {
         countries.find((x) => String(x.id) === id)?.name ?? "Ölkə seçin";
     function submit(e: FormEvent) {
         e.preventDefault();
-        if (vehicleValidationError) return;
+        if (vehicleValidationError) {
+            const field = /həcm|tutumu/i.test(vehicleValidationError)
+                ? "volume_m3"
+                : /çəki|maksimum yük/i.test(vehicleValidationError)
+                  ? "weight_kg"
+                  : "load_vehicle_type_id";
+            const errors = { [field]: vehicleValidationError };
+            setClientErrors(errors);
+            focusFirstInvalidField(formRef.current, errors);
+            return;
+        }
+
+        const localErrors: Record<string, string> = {};
+        if (!form.cargo_type_id) localErrors.cargo_type_id = "Yük növünü seçin.";
+        if (!form.from_country_id) localErrors.from_country_id = "Yükləmə ölkəsini seçin.";
+        if (!form.to_country_id) localErrors.to_country_id = "Çatdırılma ölkəsini seçin.";
+        if (!form.load_vehicle_type_id) localErrors.load_vehicle_type_id = "Yük yeri növünü seçin.";
+        if (!form.weight_ton || !Number.isFinite(Number(form.weight_ton)) || Number(form.weight_ton) <= 0) localErrors.weight_kg = "Çəkini düzgün daxil edin.";
+        if (!form.count || !Number.isInteger(Number(form.count)) || Number(form.count) < 1) localErrors.quantity = "Say ən azı 1 olmalıdır.";
+        if (form.date_mode === "choose" && !form.pickup_from) localErrors.pickup_from = "Yükləmə tarixini seçin.";
+        if (form.price_mode === "fixed" && (!form.price || !Number.isFinite(Number(form.price)) || Number(form.price) <= 0)) localErrors.price = "Qiyməti düzgün daxil edin.";
+        if (Object.keys(localErrors).length) {
+            setClientErrors(localErrors);
+            focusFirstInvalidField(formRef.current, localErrors);
+            return;
+        }
+        setClientErrors({});
+
         const p: CreateLoadPayload = {
             title: cargo?.name ?? "Yük",
             cargo_type_id: Number(form.cargo_type_id),
@@ -455,21 +492,42 @@ export default function LoadFormPage() {
         cargoQ.isLoading ||
         bodiesQ.isLoading ||
         (editing && loadQuery.isLoading);
+    const fieldErrors = useMemo(
+        () => ({ ...extractFieldErrors(mutation.error), ...clientErrors }),
+        [mutation.error, clientErrors],
+    );
+    useEffect(() => {
+        if (mutation.isError && Object.keys(fieldErrors).length > 0) {
+            focusFirstInvalidField(formRef.current, fieldErrors);
+        }
+    }, [mutation.isError, fieldErrors]);
+
     const err = mutation.error as {
-        response?: {
-            data?: {
-                error?: { message?: string };
-                errors?: Record<string, string[]>;
-                message?: string;
-            };
-        };
+        response?: { data?: { error?: { message?: string }; message?: string } };
     } | null;
-    const error =
-        err?.response?.data?.error?.message ??
-        (err?.response?.data?.errors
-            ? Object.values(err.response.data.errors).flat().join(" ")
-            : err?.response?.data?.message) ??
-        (mutation.isError ? "Elanı göndərmək mümkün olmadı." : "");
+    const error = err?.response?.data?.error?.message
+        ?? (Object.keys(fieldErrors).length === 0 ? err?.response?.data?.message : undefined)
+        ?? (mutation.isError && Object.keys(fieldErrors).length === 0
+            ? "Elanı göndərmək mümkün olmadı."
+            : "");
+    if (!auth.isLoading && !isShipper) {
+        return (
+            <div className="app-shell" data-theme="light">
+                <MyWorkspaceSidebar />
+                <div className="workspace">
+                    <UnifiedTopbar page={editing ? "Elanı redaktə et" : "Yeni elan"} />
+                    <main className="content-area">
+                        <section className="form-page">
+                            <h2>Yük sahibi hesabı tələb olunur</h2>
+                            <p>Yük elanı yaratmaq və redaktə etmək yalnız yük sahibi hesabları üçün mümkündür.</p>
+                            <Link to="/my/loads" className="outline-action">Elanlarıma qayıt</Link>
+                        </section>
+                    </main>
+                </div>
+            </div>
+        );
+    }
+
     return (
         <div className="app-shell" data-theme="light">
             <MyWorkspaceSidebar />
@@ -518,7 +576,9 @@ export default function LoadFormPage() {
                             </div>
                         ) : (
                             <form
+                                ref={formRef}
                                 className="data-form load-ad-form"
+                                noValidate
                                 onSubmit={submit}
                             >
                                 <section className="data-form-section">
@@ -526,6 +586,7 @@ export default function LoadFormPage() {
                                     <label className="data-field data-field-wide">
                                         <span>Yük növü *</span>
                                         <select
+                                            data-validation-field="cargo_type_id"
                                             required
                                             value={form.cargo_type_id}
                                             onChange={(e) =>
@@ -544,6 +605,7 @@ export default function LoadFormPage() {
                                                 </option>
                                             ))}
                                         </select>
+                                        {fieldErrors.cargo_type_id && <small className="auth-error" role="alert">{fieldErrors.cargo_type_id}</small>}
                                     </label>
 
                                     <label
@@ -571,6 +633,7 @@ export default function LoadFormPage() {
                                             <span>Haradan *</span>
                                             <button
                                                 type="button"
+                                                data-validation-fields="from_country_id from_location_id"
                                                 className="load-place-trigger"
                                                 onClick={() =>
                                                     openPlace("from")
@@ -586,6 +649,7 @@ export default function LoadFormPage() {
                                                     : ""}
                                                 <Search size={16} />
                                             </button>
+                                            {(fieldErrors.from_country_id || fieldErrors.from_location_id) && <small className="auth-error" role="alert">{fieldErrors.from_country_id || fieldErrors.from_location_id}</small>}
                                             <LocationMapPicker
                                                 label="Yükləmə nöqtəsini xəritədə seçin"
                                                 focus={cityCoordinates(fromMapCityQ.data, form.from_location_name)}
@@ -599,6 +663,7 @@ export default function LoadFormPage() {
                                             <span>Haraya *</span>
                                             <button
                                                 type="button"
+                                                data-validation-fields="to_country_id to_location_id"
                                                 className="load-place-trigger"
                                                 onClick={() => openPlace("to")}
                                             >
@@ -612,6 +677,7 @@ export default function LoadFormPage() {
                                                     : ""}
                                                 <Search size={16} />
                                             </button>
+                                            {(fieldErrors.to_country_id || fieldErrors.to_location_id) && <small className="auth-error" role="alert">{fieldErrors.to_country_id || fieldErrors.to_location_id}</small>}
                                             <LocationMapPicker
                                                 label="Çatdırılma nöqtəsini xəritədə seçin"
                                                 focus={cityCoordinates(toMapCityQ.data, form.to_location_name)}
@@ -634,6 +700,7 @@ export default function LoadFormPage() {
                                             <label className="data-field">
                                                 <span>Çəki (ton) *</span>
                                                 <input
+                                                    data-validation-fields="weight_kg weight_ton"
                                                     required
                                                     type="number"
                                                     min="0.01"
@@ -647,10 +714,12 @@ export default function LoadFormPage() {
                                                     }
                                                     placeholder="Məs. 20"
                                                 />
+                                                {fieldErrors.weight_kg && <small className="auth-error" role="alert">{fieldErrors.weight_kg}</small>}
                                             </label>
                                             <label className="data-field">
                                                 <span>Həcm (m³)</span>
                                                 <input
+                                                    data-validation-field="volume_m3"
                                                     type="number"
                                                     min="0.01"
                                                     step="0.01"
@@ -662,6 +731,7 @@ export default function LoadFormPage() {
                                                         )
                                                     }
                                                 />
+                                                {fieldErrors.volume_m3 && <small className="auth-error" role="alert">{fieldErrors.volume_m3}</small>}
                                             </label>
                                             <label className="data-field">
                                                 <span>Say *</span>
@@ -678,6 +748,7 @@ export default function LoadFormPage() {
                                                         )
                                                     }
                                                 />
+                                                {fieldErrors.quantity && <small className="auth-error" role="alert">{fieldErrors.quantity}</small>}
                                             </label>
                                         </div>
                                 </section>
@@ -685,6 +756,7 @@ export default function LoadFormPage() {
                                     <h3>Yük yeri növü *</h3>
                                     <button
                                         type="button"
+                                        data-validation-field="load_vehicle_type_id"
                                         className="load-place-trigger load-body-type-trigger"
                                         aria-haspopup="dialog"
                                         aria-expanded={bodyModalOpen}
@@ -708,6 +780,7 @@ export default function LoadFormPage() {
                                         </span>
                                         <ChevronDown size={18} />
                                     </button>
+                                    {fieldErrors.load_vehicle_type_id && <small className="auth-error" role="alert">{fieldErrors.load_vehicle_type_id}</small>}
                                     {vehicleValidationError && <p className="load-vehicle-validation" role="alert">{vehicleValidationError}</p>}
                                 </section>
                                 <section className="data-form-section">
@@ -769,6 +842,7 @@ export default function LoadFormPage() {
                                                     )
                                                 }
                                             />
+                                            {fieldErrors.pickup_from && <small className="auth-error" role="alert">{fieldErrors.pickup_from}</small>}
                                         </label>
                                     )}
                                 </section>
@@ -839,6 +913,7 @@ export default function LoadFormPage() {
                                             <label className="data-field">
                                                 <span>Qiymət (USD) *</span>
                                                 <input
+                                                    data-validation-field="price"
                                                     required
                                                     type="number"
                                                     min="0"
@@ -851,6 +926,7 @@ export default function LoadFormPage() {
                                                         )
                                                     }
                                                 />
+                                                {fieldErrors.price && <small className="auth-error" role="alert">{fieldErrors.price}</small>}
                                             </label>
                                             <label className="data-field">
                                             </label>
@@ -867,12 +943,7 @@ export default function LoadFormPage() {
                                         type="submit"
                                         className="primary-button"
                                         disabled={
-                                            mutation.isPending ||
-                                            !form.cargo_type_id ||
-                                            !form.from_country_id ||
-                                            !form.to_country_id ||
-                                            !form.load_vehicle_type_id ||
-                                            Boolean(vehicleValidationError)
+                                            mutation.isPending
                                         }
                                     >
                                         {mutation.isPending

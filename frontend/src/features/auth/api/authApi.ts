@@ -14,6 +14,16 @@ export interface AuthResponse {
   }
 }
 
+export interface PhoneVerificationPendingResponse {
+  data: {
+    requires_phone_verification?: boolean
+    verification_id: string
+    phone_masked: string
+    expires_at: string
+  }
+  message: string
+}
+
 export interface RegisterPayload {
   name: string
   phone: string
@@ -26,7 +36,6 @@ export interface RegisterPayload {
 }
 
 export const authApi = {
-
   async me(): Promise<AuthResponse> {
     const { data } = await api.get<AuthResponse>('/auth/me')
     return data
@@ -38,13 +47,23 @@ export const authApi = {
     return data
   },
 
-  async register(payload: RegisterPayload): Promise<AuthResponse> {
+  async register(payload: RegisterPayload): Promise<PhoneVerificationPendingResponse> {
     await initializeCsrf()
-    const { data } = await api.post<AuthResponse>('/auth/register', payload)
+    const { data } = await api.post<PhoneVerificationPendingResponse>('/auth/register', payload)
     return data
   },
 
+  async verifyPhone(payload: { verification_id: string; code: string }): Promise<AuthResponse> {
+    await initializeCsrf()
+    const { data } = await api.post<AuthResponse>('/auth/verify-phone', payload)
+    return data
+  },
 
+  async resendPhoneCode(payload: { verification_id: string }): Promise<PhoneVerificationPendingResponse> {
+    await initializeCsrf()
+    const { data } = await api.post<PhoneVerificationPendingResponse>('/auth/resend-phone-code', payload)
+    return data
+  },
 
   async logout(): Promise<void> {
     await initializeCsrf()

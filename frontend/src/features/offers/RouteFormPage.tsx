@@ -1,13 +1,16 @@
-import { useMemo, useState, type FormEvent } from 'react'
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ChevronDown, MapPin, Plus, Search, X } from 'lucide-react'
 import { catalogApi, type Country, type LoadVehicleType } from '../catalog/catalogApi'
 import { routesApi, type CarrierRoutePayload } from './routesApi'
+import { useAuth } from '../auth/hooks/useAuth'
+import { subscriptionsApi } from '../subscriptions/subscriptionsApi'
 import { MyWorkspaceSidebar } from '../marketplace/components/MyWorkspaceSidebar'
 import { UnifiedTopbar } from '../marketplace/components/UnifiedTopbar'
 import '../loads/load-body-picker.css'
 import './route-form.css'
+import { extractFieldErrors, focusFirstInvalidField } from '../../lib/formValidation'
 
 const today = () => {
   const d = new Date()
@@ -40,9 +43,18 @@ function getTypeImage(path?: string | null) {
 export default function RouteFormPage() {
   const navigate = useNavigate()
   const client = useQueryClient()
+  const auth = useAuth()
+  const isCarrier = auth.data?.data.roles.includes('carrier') ?? false
+  const subscription = useQuery({
+    queryKey: ['my-subscription'],
+    queryFn: subscriptionsApi.mine,
+    enabled: isCarrier,
+  })
   const countries = useQuery({ queryKey: ['catalog', 'countries'], queryFn: catalogApi.countries })
   const types = useQuery({ queryKey: ['catalog', 'load-vehicle-types'], queryFn: catalogApi.loadVehicleTypes })
   const [form, setForm] = useState(initial)
+  const formRef = useRef<HTMLFormElement>(null)
+  const [clientErrors, setClientErrors] = useState<Record<string, string>>({})
   const [countryTarget, setCountryTarget] = useState<'from' | 'to' | null>(null)
   const [countryStep, setCountryStep] = useState<'country' | 'city'>('country')
   const [selectedCountry, setSelectedCountry] = useState<Country | null>(null)
@@ -86,6 +98,8 @@ export default function RouteFormPage() {
   })
 
   function set<K extends keyof typeof initial>(key: K, value: (typeof initial)[K]) {
+    save.reset()
+    setClientErrors({})
     setForm(current => ({ ...current, [key]: value }))
   }
 
@@ -104,6 +118,8 @@ export default function RouteFormPage() {
 
   function pickCity(city: { id: number; name: string } | null) {
     if (!countryTarget || !selectedCountry) return
+    save.reset()
+    setClientErrors({})
     if (countryTarget === 'from') {
       setForm(current => ({ ...current, from_country_id: String(selectedCountry.id), from_location_id: city ? String(city.id) : '', from_location_name: city?.name ?? '' }))
     } else {
@@ -116,6 +132,33 @@ export default function RouteFormPage() {
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+
+    const errors: Record<string, string> = {}
+    if (!form.from_country_id) errors.from_country_id = 'Yükləmə ölkəsini seçin.'
+    if (!form.to_country_id) errors.to_country_id = 'Çatdırılma ölkəsini seçin.'
+    if (!form.load_vehicle_type_id) errors.load_vehicle_type_id = 'Yük yeri növünü seçin.'
+    const weight = Number(form.weight_tons)
+    if (!form.weight_tons || !Number.isFinite(weight) || weight <= 0 || weight > 100000) {
+      errors.weight_tons = 'Çəkini düzgün daxil edin.'
+    }
+    const quantity = Number(form.quantity)
+    if (!form.quantity || !Number.isInteger(quantity) || quantity < 1 || quantity > 1000) {
+      errors.quantity = 'Maşın sayı 1–1000 aralığında tam ədəd olmalıdır.'
+    }
+    if (!form.is_ready_for_loading && (!form.loading_date || form.loading_date < today())) {
+      errors.loading_date = 'Yükləmə tarixini seçin.'
+    }
+    const price = Number(form.price)
+    if (!form.price_negotiable && (!form.price || !Number.isFinite(price) || price <= 0)) {
+      errors.price = 'Qiyməti düzgün daxil edin.'
+    }
+    if (Object.keys(errors).length > 0) {
+      setClientErrors(errors)
+      focusFirstInvalidField(formRef.current, errors)
+      return
+    }
+    setClientErrors({})
+
     const payload: CarrierRoutePayload = {
       from_country_id: Number(form.from_country_id),
       from_location_id: form.from_location_id ? Number(form.from_location_id) : null,
@@ -134,10 +177,34 @@ export default function RouteFormPage() {
     save.mutate(payload)
   }
 
-  const error = save.error as { response?: { data?: { message?: string; errors?: Record<string, string[]>; error?: { message?: string } } } } | null
-  const errorText = error?.response?.data?.errors
-    ? Object.values(error.response.data.errors).flat().join(' ')
-    : error?.response?.data?.error?.message ?? error?.response?.data?.message ?? (save.isError ? 'Marşrutu saxlamaq mümkün olmadı.' : '')
+  const fieldErrors = useMemo(
+    () => ({ ...extractFieldErrors(save.error), ...clientErrors }),
+    [save.error, clientErrors],
+  )
+  useEffect(() => {
+    if (save.isError && Object.keys(fieldErrors).length > 0) {
+      focusFirstInvalidField(formRef.current, fieldErrors)
+    }
+  }, [save.isError, fieldErrors])
+
+  const error = save.error as { response?: { data?: { message?: string; error?: { message?: string } } } } | null
+  const errorText = Object.keys(fieldErrors).length > 0 ? '' : (
+    error?.response?.data?.error?.message
+      ?? error?.response?.data?.message
+      ?? (save.isError ? 'Marşrutu saxlamaq mümkün olmadı.' : '')
+  )
+
+  if (auth.isLoading || (isCarrier && subscription.isLoading)) {
+    return <div className="app-shell" data-theme="light"><MyWorkspaceSidebar /><div className="workspace"><UnifiedTopbar page="Yeni marşrut" /><main className="content-area"><div className="my-loads-state">Hesab və abunəlik yoxlanılır…</div></main></div></div>
+  }
+
+  if (!isCarrier) {
+    return <div className="app-shell" data-theme="light"><MyWorkspaceSidebar /><div className="workspace"><UnifiedTopbar page="Yeni marşrut" /><main className="content-area"><section className="form-page"><h2>Daşıyıcı hesabı tələb olunur</h2><p>Marşrut yalnız daşıyıcı hesabı ilə yaradıla bilər.</p><Link to="/my/routes" className="outline-action">Marşrutlarıma qayıt</Link></section></main></div></div>
+  }
+
+  if (!subscription.data?.is_active) {
+    return <div className="app-shell" data-theme="light"><MyWorkspaceSidebar /><div className="workspace"><UnifiedTopbar page="Yeni marşrut" /><main className="content-area"><section className="form-page"><h2>Aktiv abunəlik tələb olunur</h2><p>Marşrut yaratmaq üçün əvvəlcə daşıyıcı abunəliyinizi aktivləşdirin.</p><button className="primary-button" onClick={() => navigate('/pricing-analytics')}>Abunəliyə keç</button></section></main></div></div>
+  }
 
   return (
     <div className="app-shell route-form-shell" data-theme="light">
@@ -151,25 +218,27 @@ export default function RouteFormPage() {
               <Link to="/my/offers" className="outline-action">Geri qayıt</Link>
             </div>
             {countries.isLoading || types.isLoading ? <div className="my-loads-state">Məlumatlar yüklənir…</div> : (
-              <form className="data-form load-ad-form route-ad-form" onSubmit={submit}>
+              <form ref={formRef} noValidate className="data-form load-ad-form route-ad-form" onSubmit={submit}>
                 <section className="data-form-section">
                   <h3>Marşrut məlumatları</h3>
                   <div className="route-place-grid">
                     <div className="data-field">
                       <span><MapPin size={15} /> Haradan — ölkə *</span>
-                      <button type="button" className="load-place-trigger route-country-trigger" onClick={() => openPlace('from')}>
+                      <button type="button" data-validation-fields="from_country_id from_location_id" className="load-place-trigger route-country-trigger" onClick={() => openPlace('from')}>
                         <MapPin size={17} />
                         {selectedFromCountry?.iso2 && <img src={`https://flagcdn.com/w40/${selectedFromCountry.iso2.toLowerCase()}.png`} alt="" style={{ width: 24, height: 16, objectFit: 'cover', borderRadius: 2, flexShrink: 0 }} />}
                         <span>{selectedFromCountry?.name ?? 'Ölkə seçin'}{form.from_location_name ? `, ${form.from_location_name}` : ''}</span><Search size={16} />
                       </button>
+                      {(fieldErrors.from_country_id || fieldErrors.from_location_id) && <small className="auth-error" role="alert">{fieldErrors.from_country_id || fieldErrors.from_location_id}</small>}
                     </div>
                     <div className="data-field">
                       <span><MapPin size={15} /> Haraya — ölkə *</span>
-                      <button type="button" className="load-place-trigger route-country-trigger" onClick={() => openPlace('to')}>
+                      <button type="button" data-validation-fields="to_country_id to_location_id" className="load-place-trigger route-country-trigger" onClick={() => openPlace('to')}>
                         <MapPin size={17} />
                         {selectedToCountry?.iso2 && <img src={`https://flagcdn.com/w40/${selectedToCountry.iso2.toLowerCase()}.png`} alt="" style={{ width: 24, height: 16, objectFit: 'cover', borderRadius: 2, flexShrink: 0 }} />}
                         <span>{selectedToCountry?.name ?? 'Ölkə seçin'}{form.to_location_name ? `, ${form.to_location_name}` : ''}</span><Search size={16} />
                       </button>
+                      {(fieldErrors.to_country_id || fieldErrors.to_location_id) && <small className="auth-error" role="alert">{fieldErrors.to_country_id || fieldErrors.to_location_id}</small>}
                     </div>
                   </div>
                 </section>
@@ -178,30 +247,35 @@ export default function RouteFormPage() {
                   <h3>Yük yeri və tutum</h3>
                   <div className="data-field route-body-field">
                     <span>Yük yeri növü *</span>
-                    <button type="button" className="route-body-trigger" onClick={() => { setBodyModalOpen(true); setBodySearch(''); setActiveCategory(null) }}>
+                    <button type="button" data-validation-field="load_vehicle_type_id" className="route-body-trigger" onClick={() => { setBodyModalOpen(true); setBodySearch(''); setActiveCategory(null) }}>
                       {selectedType && getTypeImage(selectedType.image_path) ? <img src={getTypeImage(selectedType.image_path)} alt="" style={{ width: 24, height: 16, objectFit: 'cover', borderRadius: 2, flexShrink: 0 }} /> : <span className="route-body-placeholder">＋</span>}
                       <span>{selectedType?.name ?? 'Yük yeri növünü seçin'}</span><ChevronDown size={18} />
                     </button>
+                    {fieldErrors.load_vehicle_type_id && <small className="auth-error" role="alert">{fieldErrors.load_vehicle_type_id}</small>}
                   </div>
                   <div className="data-form-grid route-capacity-grid">
-                    <label className="data-field"><span>Çəki (ton) *</span><input required type="number" min="0.01" max="100000" step="0.01" value={form.weight_tons} onChange={e => set('weight_tons', e.target.value)} placeholder="Məs: 20" /></label>
-                    <label className="data-field"><span>Maşın sayı *</span><input required type="number" min="1" max="1000" step="1" value={form.quantity} onChange={e => set('quantity', e.target.value)} /><small>Adi daşıyıcı üçün maksimum 1-dir.</small></label>
+                    <label className="data-field"><span>Çəki (ton) *</span><input data-validation-field="weight_tons" required type="number" min="0.01" max="100000" step="0.01" value={form.weight_tons} onChange={e => set('weight_tons', e.target.value)} placeholder="Məs: 20" />
+                      {fieldErrors.weight_tons && <small className="auth-error" role="alert">{fieldErrors.weight_tons}</small>}</label>
+                    <label className="data-field"><span>Maşın sayı *</span><input data-validation-field="quantity" required type="number" min="1" max="1000" step="1" value={form.quantity} onChange={e => set('quantity', e.target.value)} /><small>Adi daşıyıcı üçün maksimum 1-dir.</small>
+                      {fieldErrors.quantity && <small className="auth-error" role="alert">{fieldErrors.quantity}</small>}</label>
                   </div>
                 </section>
 
                 <section className="data-form-section">
                   <h3>Yükləmə vaxtı</h3>
                   <label className="route-ready-choice"><input type="checkbox" checked={form.is_ready_for_loading} onChange={e => set('is_ready_for_loading', e.target.checked)} /><span><strong>Yüklənməyə hazırdır</strong><small>Yük dərhal götürülə bilər</small></span></label>
-                  {!form.is_ready_for_loading && <label className="data-field route-date-field"><span>Yükləmə tarixi *</span><input required type="date" min={today()} value={form.loading_date} onChange={e => set('loading_date', e.target.value)} /></label>}
+                  {!form.is_ready_for_loading && <label className="data-field route-date-field"><span>Yükləmə tarixi *</span><input data-validation-field="loading_date" required type="date" min={today()} value={form.loading_date} onChange={e => set('loading_date', e.target.value)} />
+                    {fieldErrors.loading_date && <small className="auth-error" role="alert">{fieldErrors.loading_date}</small>}</label>}
                 </section>
 
                 <section className="data-form-section">
                   <h3>Qiymət</h3>
                   <div className="load-choice-row">
-                    <label className={form.price_negotiable ? 'load-choice is-selected' : 'load-choice'}><input type="radio" checked={form.price_negotiable} onChange={() => setForm(s => ({ ...s, price_negotiable: true, price: '' }))} /> Razılaşma ilə</label>
+                    <label className={form.price_negotiable ? 'load-choice is-selected' : 'load-choice'}><input type="radio" checked={form.price_negotiable} onChange={() => { save.reset(); setClientErrors({}); setForm(s => ({ ...s, price_negotiable: true, price: '' })) }} /> Razılaşma ilə</label>
                     <label className={!form.price_negotiable ? 'load-choice is-selected' : 'load-choice'}><input type="radio" checked={!form.price_negotiable} onChange={() => set('price_negotiable', false)} /> Sabit qiymət</label>
                   </div>
-                  {!form.price_negotiable && <div className="data-form-grid"><label className="data-field"><span>Qiymət (USD) *</span><input required type="number" min="0.01" step="0.01" value={form.price} onChange={e => set('price', e.target.value)} /></label></div>}
+                  {!form.price_negotiable && <div className="data-form-grid"><label className="data-field"><span>Qiymət (USD) *</span><input data-validation-field="price" required type="number" min="0.01" step="0.01" value={form.price} onChange={e => set('price', e.target.value)} />
+                    {fieldErrors.price && <small className="auth-error" role="alert">{fieldErrors.price}</small>}</label></div>}
                 </section>
 
                 <section className="data-form-section">
@@ -209,7 +283,7 @@ export default function RouteFormPage() {
                   <label className="data-field data-field-wide"><textarea rows={3} maxLength={3000} value={form.additional_info} onChange={e => set('additional_info', e.target.value)} placeholder="Marşrut və daşınma ilə bağlı əlavə məlumat..." /></label>
                 </section>
                 {errorText && <p className="auth-error" role="alert">{errorText}</p>}
-                <div className="data-form-actions"><button type="button" className="outline-action" onClick={() => navigate('/my/routes')}>Ləğv et</button><button type="submit" className="primary-button" disabled={save.isPending || !form.from_country_id || !form.to_country_id || !form.load_vehicle_type_id}>{save.isPending ? 'Saxlanılır…' : <><Plus size={16} /> Marşrutu əlavə et</>}</button></div>
+                <div className="data-form-actions"><button type="button" className="outline-action" onClick={() => navigate('/my/routes')}>Ləğv et</button><button type="submit" className="primary-button" disabled={save.isPending}>{save.isPending ? 'Saxlanılır…' : <><Plus size={16} /> Marşrutu əlavə et</>}</button></div>
               </form>
             )}
           </section>

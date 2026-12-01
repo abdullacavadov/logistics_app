@@ -21,10 +21,5 @@ class DatabaseSeeder extends Seeder
             DB::table('cargo_types')->insert([['name' => 'Ümumi yük'], ['name' => 'Ərzaq'], ['name' => 'Tikinti materialları'], ['name' => 'Avadanlıq'], ['name' => 'Konteyner']]);
         if (DB::table('business_categories')->doesntExist()) {} // biznes məkanları — Mərhələ 5
 
-        // YALNIZ TEST: qiymət biznes qərarıdır (docs/open_questions.md). Real tarif admin paneldən təyin olunacaq.
-        $az = DB::table('countries')->where('iso2', 'AZ')->value('id');
-        if (DB::table('subscription_plans')->doesntExist())
-            DB::table('subscription_plans')->insert(['kind' => 'carrier', 'country_id' => $az, 'price' => 10.00, 'currency' => 'AZN',
-                'duration_months' => 1, 'is_active' => 1, 'effective_from' => now(), 'created_at' => now(), 'updated_at' => now()]);
     }
 }

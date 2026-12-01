@@ -5,14 +5,18 @@ use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\CarrierRouteController;
 use App\Http\Controllers\Api\V1\CatalogController;
 use App\Http\Controllers\Api\V1\LoadController;
+use App\Http\Controllers\Api\V1\PaymentController;
 use App\Http\Controllers\Api\V1\SubscriptionController;
 use App\Http\Controllers\Api\V1\VehicleController;
 use App\Http\Controllers\Api\V1\VehicleOfferController;
+use App\Http\Middleware\EnsurePhoneIsVerified;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->group(function () {
-    Route::post('auth/register', [AuthController::class, 'register'])->middleware('throttle:10,1');
+    Route::post('auth/register', [AuthController::class, 'register'])->middleware('throttle:5,1');
     Route::post('auth/login', [AuthController::class, 'login'])->middleware('throttle:5,1');
+    Route::post('auth/verify-phone', [AuthController::class, 'verifyPhone'])->middleware('throttle:10,1');
+    Route::post('auth/resend-phone-code', [AuthController::class, 'resendPhoneCode'])->middleware('throttle:3,1');
     Route::get('catalog/countries', [CatalogController::class, 'countries'])->middleware('throttle:60,1');
     Route::get('catalog/locations', [CatalogController::class, 'locations'])->middleware('throttle:60,1');
     Route::get('catalog/nearest-location', [CatalogController::class, 'nearestLocation'])->middleware('throttle:60,1');
@@ -26,15 +30,21 @@ Route::prefix('v1')->group(function () {
     Route::get('offers', [VehicleOfferController::class, 'index'])->middleware('throttle:60,1');
     Route::get('routes', [CarrierRouteController::class, 'index'])->middleware('throttle:60,1');
     Route::get('subscription-plans', [SubscriptionController::class, 'plans'])->middleware('throttle:60,1');
+    Route::get('payments/kapital/return', [PaymentController::class, 'return'])->name('kapital.payment.return')->middleware('throttle:30,1');
 
-    Route::middleware(['auth:sanctum', 'throttle:60,1'])->group(function () {
+    Route::middleware(['auth:sanctum', EnsurePhoneIsVerified::class, 'throttle:60,1'])->group(function () {
         Route::get('auth/me', [AuthController::class, 'me']);
         Route::post('auth/logout', [AuthController::class, 'logout']);
         Route::get('my/loads', [LoadController::class, 'mine']);
         Route::get('my/subscription', [SubscriptionController::class, 'mine']);
         Route::get('subscription/quote', [SubscriptionController::class, 'quote']);
-        Route::get('admin/subscription-plans', [SubscriptionController::class, 'adminIndex']);
-        Route::post('admin/subscription-plans', [SubscriptionController::class, 'storePlan']);
+        Route::get('subscription/payments', [SubscriptionController::class, 'paymentHistory']);
+        Route::get('subscription/payments/{paymentId}/refresh', [PaymentController::class, 'refresh'])->whereNumber('paymentId');
+        Route::post('subscription/checkout', [PaymentController::class, 'checkout']);
+        Route::get('admin/subscription-settings', [SubscriptionController::class, 'adminIndex']);
+        Route::put('admin/subscription-settings', [SubscriptionController::class, 'updateSettings']);
+        Route::put('admin/countries/{countryId}/subscription-multiplier', [SubscriptionController::class, 'updateCountryMultiplier'])->whereNumber('countryId');
+        Route::post('subscription/cancel', [SubscriptionController::class, 'cancel']);
         Route::post('loads', [LoadController::class, 'store']);
         Route::get('admin/loads/pending', [LoadController::class, 'adminPending']);
         Route::get('admin/routes/pending', [CarrierRouteController::class, 'adminPending']);

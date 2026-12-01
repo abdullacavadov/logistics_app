@@ -3668,6 +3668,62 @@ select:focus-visible {
     font-size: 12px;
     text-align: center;
 }
+
+.load-contact-phone.load-contact-locked {
+    width: 100%;
+    border: 1px solid #ccebd9;
+    cursor: pointer;
+    font: inherit;
+}
+button.load-contact-action {
+    width: 100%;
+    padding: 0 14px;
+    background: transparent;
+    cursor: pointer;
+    font: inherit;
+}
+.load-contact-access-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 1200;
+    display: grid;
+    place-items: center;
+    padding: 20px;
+    background: rgba(12, 20, 35, .58);
+}
+.load-contact-access-modal {
+    position: relative;
+    width: min(100%, 440px);
+    padding: 28px;
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    background: var(--surface);
+    box-shadow: 0 24px 70px rgba(0, 0, 0, .24);
+}
+.load-contact-access-modal h3 {
+    margin: 0 32px 12px 0;
+    color: var(--text);
+    font-size: 19px;
+}
+.load-contact-access-modal p {
+    margin: 0 0 20px;
+    color: var(--text-soft);
+    font-size: 13px;
+    line-height: 1.65;
+}
+.load-contact-access-close {
+    position: absolute;
+    top: 12px;
+    right: 14px;
+    width: 34px;
+    height: 34px;
+    border: 0;
+    border-radius: 9px;
+    background: var(--surface-soft);
+    color: var(--text);
+    cursor: pointer;
+    font-size: 24px;
+}
 .load-source-link {
     display: flex;
     align-items: center;

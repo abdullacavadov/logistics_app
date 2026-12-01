@@ -1,4 +1,5 @@
-import { useQuery } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useSearchParams } from 'react-router-dom'
 import { useAuth } from '../auth/hooks/useAuth'
 import { MyWorkspaceSidebar } from '../marketplace/components/MyWorkspaceSidebar'
 import { UnifiedTopbar } from '../marketplace/components/UnifiedTopbar'
@@ -7,33 +8,163 @@ import { formatUsdPrice } from '../../lib/money'
 
 export default function SubscriptionPage() {
   const auth = useAuth()
+  const queryClient = useQueryClient()
+  const [searchParams] = useSearchParams()
   const roles = auth.data?.data.roles ?? []
   const isCarrier = roles.includes('carrier')
-  const plans = useQuery({ queryKey: ['subscription-plans', 'carrier'], queryFn: () => subscriptionsApi.plans() })
-  const current = useQuery({ queryKey: ['my-subscription'], queryFn: subscriptionsApi.mine, enabled: isCarrier })
-  const quote = useQuery({ queryKey: ['subscription-quote'], queryFn: subscriptionsApi.quote, enabled: isCarrier })
+  const paymentResult = searchParams.get('payment')
+  const current = useQuery({
+    queryKey: ['my-subscription'],
+    queryFn: subscriptionsApi.mine,
+    enabled: isCarrier,
+  })
+  const quote = useQuery({
+    queryKey: ['subscription-quote'],
+    queryFn: subscriptionsApi.quote,
+    enabled: isCarrier,
+  })
+  const payments = useQuery({
+    queryKey: ['my-subscription-payments'],
+    queryFn: subscriptionsApi.payments,
+    enabled: isCarrier,
+  })
+
+  const checkout = useMutation({
+    mutationFn: subscriptionsApi.checkout,
+    onSuccess: (result) => {
+      window.location.assign(result.checkout_url)
+    },
+  })
+
+  const cancel = useMutation({
+    mutationFn: subscriptionsApi.cancel,
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ['my-subscription'] })
+    },
+  })
+
+  const refreshPayment = useMutation({
+    mutationFn: subscriptionsApi.refreshPayment,
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['my-subscription-payments'] }),
+        queryClient.invalidateQueries({ queryKey: ['my-subscription'] }),
+      ])
+    },
+  })
 
   const quoteError = quote.error as { response?: { data?: { error?: { message?: string }; message?: string } } } | null
   const quoteErrorText = quoteError?.response?.data?.error?.message ?? quoteError?.response?.data?.message
+  const checkoutError = checkout.error as { response?: { data?: { error?: { message?: string }; message?: string } } } | null
+  const checkoutErrorText = checkoutError?.response?.data?.error?.message ?? checkoutError?.response?.data?.message
+  const subscription = current.data?.subscription
+  const isActive = current.data?.is_active ?? false
+
+  const paymentMessages: Record<string, string> = {
+    success: 'Ödəniş təsdiqləndi və abunəliyiniz aktivləşdirildi. Kart avtomatik yenilənmə üçün yadda saxlanıldı.',
+    success_card_not_saved: 'Ödəniş təsdiqləndi. Lakin bank kart tokenini qaytarmadı; avtomatik yenilənmə aktiv deyil.',
+    failed: 'Ödəniş tamamlanmadı. Abunəliyi yenidən başlada bilərsiniz.',
+    processing: 'Bank ödənişi hələ emal edir. Bir qədər sonra statusu yeniləyin.',
+    verification_pending: 'Bank ödənişini təhlükəsiz təsdiqləmək mümkün olmadı. Təkrar ödəniş yaratmazdan əvvəl dəstək xidməti ilə əlaqə saxlayın.',
+  }
 
   return (
     <div className="app-shell" data-theme="light"><MyWorkspaceSidebar /><div className="workspace">
       <UnifiedTopbar page="Tariflər və abunəlik" />
       <main className="content-area"><section className="form-page">
-        <div className="form-page-heading"><div><span className="overline">SUBSCRIPTION</span><h2>Ölkəyə uyğun daşıyıcı tarifi</h2><p>Tarif administrator tərəfindən təyin edilir və bir nəqliyyat vasitəsi üçün aylıq hesablanır.</p></div></div>
-        {isCarrier && <section className="my-loads-stats">
-          <article><div><small>Abunəlik statusu</small><strong>{current.isLoading ? '—' : current.data?.is_active ? 'Aktiv' : 'Aktiv deyil'}</strong></div></article>
-          <article><div><small>Növbəti ödəniş tarixi</small><strong>{String(current.data?.subscription?.next_payment_at ?? '—')}</strong></div></article>
-          <article><div><small>Avtomatik yenilənmə</small><strong>{current.data?.subscription?.auto_renew ? 'Aktiv' : 'Deaktiv'}</strong></div></article>
-        </section>}
-        {isCarrier && <section className="my-loads-section">
-          <div className="my-loads-section-heading"><div><h3>Hesabınız üçün qiymət hesablaması</h3><p>Aktiv nəqliyyat vasitələrinin sayı və qeydiyyat ölkəsi üzrə hesablanır.</p></div><button className="my-loads-refresh" onClick={() => quote.refetch()} disabled={quote.isFetching}>Yenilə</button></div>
-          {quote.isLoading ? <div className="my-loads-state">Tarif hesablanır…</div> : quote.isError ? <div className="my-loads-state"><strong>Qiyməti hesablamaq mümkün olmadı</strong><p>{quoteErrorText ?? 'Əvvəlcə aktiv nəqliyyat vasitəsi əlavə edin və ölkəniz üçün tarifin təyin edildiyini yoxlayın.'}</p></div> : quote.data && <article className="my-load-card"><div className="my-load-card-main"><h4>{quote.data.vehicle_count} nəqliyyat vasitəsi · {quote.data.duration_months} ay</h4><div className="my-load-meta"><span>Bir vasitə: {formatUsdPrice(quote.data.unit_price, quote.data.currency)}</span><span>Endirim: {formatUsdPrice(quote.data.discount, quote.data.currency)}</span></div></div><div className="my-load-card-aside"><small>Yekun məbləğ</small><strong>{formatUsdPrice(quote.data.total, quote.data.currency)}</strong></div></article>}
-          <p className="auth-subtitle">Ödəniş provayderinin recurring/token inteqrasiyası təsdiqlənmədiyi üçün bu səhifə hazırda yalnız qiymət və status göstərir; ödəniş başlatmır.</p>
-        </section>}
-        <section className="my-loads-section"><div className="my-loads-section-heading"><div><h3>Aktiv ölkə tarifləri</h3><p>Qiymətlər admin panelindən idarə olunur.</p></div><button className="my-loads-refresh" onClick={() => plans.refetch()} disabled={plans.isFetching}>Yenilə</button></div>
-          {plans.isLoading ? <div className="my-loads-state">Tariflər yüklənir…</div> : plans.isError ? <div className="my-loads-state">Tarifləri əldə etmək mümkün olmadı.</div> : !plans.data?.length ? <div className="my-loads-state">Hələ aktiv daşıyıcı tarifi təyin edilməyib.</div> : <div className="my-loads-list">{plans.data.map(plan => <article className="my-load-card" key={plan.id}><div className="my-load-card-main"><h4>{plan.country_name} ({plan.iso2})</h4><div className="my-load-meta"><span>{formatUsdPrice(plan.unit_price, plan.currency)} / vasitə</span><span>{plan.duration_months} ay</span></div></div></article>)}</div>}
-        </section>
+        <div className="form-page-heading"><div><span className="overline">SUBSCRIPTION</span><h2>Aylıq daşıyıcı abunəliyi</h2><p>Qiymət vahid USD baza məbləğinin profil ölkənizin əmsalına vurulması ilə hesablanır. Nəqliyyat vasitələrinin sayı qiymətə təsir etmir.</p></div></div>
+
+        {paymentResult && paymentMessages[paymentResult] && (
+          <div className={paymentResult === 'success' ? 'my-loads-state' : 'my-loads-state'} role="status">
+            {paymentMessages[paymentResult]}
+          </div>
+        )}
+
+        {!isCarrier && !auth.isLoading && (
+          <section className="my-loads-section"><div className="my-loads-state">
+            Bu abunəlik yalnız daşıyıcı hesabları üçündür.
+          </div></section>
+        )}
+
+        {isCarrier && <>
+          <section className="my-loads-stats">
+            <article><div><small>Abunəlik statusu</small><strong>{current.isLoading ? '—' : subscription?.status === 'grace' ? 'Ödəniş üçün güzəşt müddəti' : isActive ? 'Aktiv' : subscription?.status === 'payment_failed' ? 'Ödəniş uğursuz' : 'Aktiv deyil'}</strong></div></article>
+            <article><div><small>Bitmə tarixi</small><strong>{subscription?.ends_at ? new Date(subscription.ends_at).toLocaleDateString('az-AZ') : '—'}</strong></div></article>
+            <article><div><small>Avtomatik yenilənmə</small><strong>{subscription?.auto_renew ? 'Aktiv' : 'Deaktiv'}</strong></div></article>
+          </section>
+
+          <section className="my-loads-section">
+            <div className="my-loads-section-heading"><div><h3>Profil ölkəniz üzrə aylıq qiymət</h3><p>Ölkə yalnız hesab profilinizdə seçilmiş ölkədən götürülür.</p></div><button className="my-loads-refresh" onClick={() => quote.refetch()} disabled={quote.isFetching}>Yenilə</button></div>
+            {quote.isLoading ? <div className="my-loads-state">Qiymət hesablanır…</div>
+              : quote.isError ? <div className="my-loads-state"><strong>Qiyməti hesablamaq mümkün olmadı</strong><p>{quoteErrorText ?? 'Administrator baza qiymətini və ölkə əmsalını təyin etməlidir.'}</p></div>
+              : quote.data && <article className="my-load-card"><div className="my-load-card-main">
+                  <h4>{quote.data.country_name} ({quote.data.country_iso2})</h4>
+                  <div className="my-load-meta"><span>Baza qiyməti: {formatUsdPrice(quote.data.base_monthly_price_usd, 'USD')}</span><span>Ölkə əmsalı: ×{Number(quote.data.country_multiplier).toFixed(4)}</span></div>
+                </div><div className="my-load-card-aside"><small>Aylıq yekun</small><strong>{formatUsdPrice(quote.data.total, 'USD')}</strong></div></article>}
+            {isActive && subscription && <div className="my-loads-state">
+              <p>Hazırkı kart: {subscription.payment_card_display_name ?? 'Məlumat yoxdur'} {subscription.payment_card_brand ? `· ${subscription.payment_card_brand}` : ''}</p>
+              {subscription.payment_card_expiration && <p>Bitmə tarixi: {subscription.payment_card_expiration}</p>}
+            </div>}
+            {checkoutErrorText && <p className="auth-error" role="alert">{checkoutErrorText}</p>}
+            {cancel.isError && <p className="auth-error" role="alert">Avtomatik yenilənməni dayandırmaq mümkün olmadı.</p>}
+            {refreshPayment.isError && <p className="auth-error" role="alert">Bank ödəniş statusunu yoxlamaq mümkün olmadı. Bir qədər sonra yenidən cəhd edin.</p>}
+            <div className="data-form-actions">
+              {!isActive && <button className="primary-button" onClick={() => checkout.mutate()} disabled={checkout.isPending || !quote.data?.payment_available}>
+                {checkout.isPending ? 'Bank səhifəsi hazırlanır…' : 'Abunəliyi al və kartı yadda saxla'}
+              </button>}
+              {isActive && subscription?.status === 'grace' && <button className="primary-button" onClick={() => checkout.mutate()} disabled={checkout.isPending || !quote.data?.payment_available}>
+                {checkout.isPending ? 'Bank səhifəsi hazırlanır…' : 'Kartı yenilə və ödənişi et'}
+              </button>}
+              {isActive && subscription?.auto_renew && <button className="outline-action" onClick={() => cancel.mutate()} disabled={cancel.isPending}>
+                {cancel.isPending ? 'Dayandırılır…' : 'Avtomatik yenilənməni dayandır'}
+              </button>}
+            </div>
+            {!quote.data?.payment_available && <p className="auth-subtitle">Kapital Bank merchant API məlumatları serverdə konfiqurasiya edilməyib. Ödəniş düyməsi konfiqurasiya tamamlanana qədər deaktivdir.</p>}
+            <p className="auth-subtitle">Kart məlumatları LogisticsApp serverində saxlanmır. Yalnız bankın verdiyi token və maskalanmış kart məlumatları saxlanılır.</p>
+          </section>
+          <section className="my-loads-section">
+            <div className="my-loads-section-heading"><div><h3>Ödəniş tarixçəsi</h3><p>Hər ödəniş üçün həmin anda tətbiq edilmiş USD baza qiyməti və ölkə əmsalı saxlanılır.</p></div><button className="my-loads-refresh" onClick={() => payments.refetch()} disabled={payments.isFetching}>Yenilə</button></div>
+            {payments.isLoading ? <div className="my-loads-state">Ödəniş tarixçəsi yüklənir…</div>
+              : payments.isError ? <div className="my-loads-state">Ödəniş tarixçəsini yükləmək mümkün olmadı.</div>
+              : !payments.data?.length ? <div className="my-loads-state">Hələ ödəniş tarixçəsi yoxdur.</div>
+              : <div className="my-loads-list">{payments.data.map(payment => {
+                const statusLabel: Record<string, string> = {
+                  success: 'Ödənilib',
+                  failed: 'Uğursuz',
+                  processing: 'Yoxlanılır',
+                  initiated: 'Başladılıb',
+                  cancelled: 'Ləğv edilib',
+                  refunded: 'Geri qaytarılıb',
+                }
+                return <article className="my-load-card" key={payment.id}>
+                  <div className="my-load-card-main">
+                    <div className="my-load-card-top"><span className="my-load-id">PAY-{payment.id}</span><span className="my-load-status">{statusLabel[payment.status] ?? payment.status}</span></div>
+                    <h4>{payment.country_name ?? 'Ölkə qeydi yoxdur'}{payment.country_iso2 ? ` · ${payment.country_iso2}` : ''}</h4>
+                    <div className="my-load-meta">
+                      <span>{new Date(payment.created_at).toLocaleString('az-AZ')}</span>
+                      <span>Baza: {payment.base_amount_usd === null ? '—' : formatUsdPrice(payment.base_amount_usd, 'USD')} · Əmsal: {payment.country_multiplier === null ? '—' : `×${Number(payment.country_multiplier).toFixed(4)}`}</span>
+                      {payment.failure_reason && <span>{payment.failure_reason}</span>}
+                      {payment.status === 'processing'
+                        && ['PartiallyPaid', 'AmountOrCurrencyMismatch', 'CreationUnverified'].includes(payment.provider_status ?? '')
+                        && <small className="auth-error">Əl ilə yoxlama tələb olunur. Təkrar ödəniş təhlükəsizlik səbəbi ilə bloklanıb.</small>}
+                      {payment.status === 'processing'
+                        && !['PartiallyPaid', 'AmountOrCurrencyMismatch', 'CreationUnverified'].includes(payment.provider_status ?? '')
+                        && <button
+                          type="button"
+                          className="outline-action"
+                          disabled={refreshPayment.isPending}
+                          onClick={() => refreshPayment.mutate(payment.id)}
+                        >
+                          {refreshPayment.isPending && refreshPayment.variables === payment.id ? 'Yoxlanılır…' : 'Bank statusunu yoxla'}
+                        </button>}
+                    </div>
+                  </div>
+                  <div className="my-load-card-aside"><small>{payment.paid_at ? 'Ödəniş tarixi' : 'Məbləğ'}</small><strong>{formatUsdPrice(payment.amount, 'USD')}</strong>{payment.paid_at && <small>{new Date(payment.paid_at).toLocaleDateString('az-AZ')}</small>}</div>
+                </article>
+              })}</div>}
+          </section>
+        </>}
+
       </section></main>
     </div></div>
   )

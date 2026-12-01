@@ -2,18 +2,6 @@
 
 return [
 
-    /*
-    |--------------------------------------------------------------------------
-    | Third Party Services
-    |--------------------------------------------------------------------------
-    |
-    | This file is for storing the credentials for third party services such
-    | as Mailgun, Postmark, AWS and more. This file provides the de facto
-    | location for this type of information, allowing packages to have
-    | a conventional file to locate the various service credentials.
-    |
-    */
-
     'postmark' => [
         'key' => env('POSTMARK_API_KEY'),
     ],
@@ -33,6 +21,23 @@ return [
             'bot_user_oauth_token' => env('SLACK_BOT_USER_OAUTH_TOKEN'),
             'channel' => env('SLACK_BOT_USER_DEFAULT_CHANNEL'),
         ],
+    ],
+
+    'posta_guvercini' => [
+        'base_url' => env('PG365_API_URL'),
+        'public_key' => env('PG365_PUBLIC_KEY'),
+        'private_key' => env('PG365_PRIVATE_KEY'),
+        'originator' => env('PG365_ORIGINATOR'),
+        'encoding' => env('PG365_ENCODING', 'LATIN'),
+        'otp_template' => env('PG365_OTP_TEMPLATE', 'LogisticsApp tesdiq kodu: {code}. Kod 5 deqiqe erzinde etibarlidir.'),
+    ],
+
+    'frontend_url' => env('FRONTEND_URL', env('APP_URL')),
+
+    'kapital_bank' => [
+        'base_url' => env('KAPITAL_BANK_API_URL'),
+        'username' => env('KAPITAL_BANK_USERNAME'),
+        'password' => env('KAPITAL_BANK_PASSWORD'),
     ],
 
 ];

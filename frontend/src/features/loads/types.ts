@@ -57,6 +57,7 @@ export interface Load {
   contact_name?: string | null
   contact_phone?: string | null
   contact_visible?: boolean | number
+  contact_access_allowed?: boolean | number
 }
 
 export interface PaginatedResponse<T> {

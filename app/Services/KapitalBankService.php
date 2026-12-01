@@ -1,0 +1,105 @@
+<?php
+
+namespace App\Services;
+
+use Illuminate\Support\Facades\Http;
+use RuntimeException;
+
+class KapitalBankService
+{
+    private function baseUrl(): string
+    {
+        $url = rtrim((string) config('services.kapital_bank.base_url'), '/');
+        $username = (string) config('services.kapital_bank.username');
+        $password = (string) config('services.kapital_bank.password');
+
+        if ($url === '' || $username === '' || $password === '') {
+            throw new RuntimeException('Kapital Bank E-commerce configuration is incomplete.');
+        }
+
+        if (!str_starts_with($url, 'https://')) {
+            throw new RuntimeException('Kapital Bank API must use HTTPS.');
+        }
+
+        return $url;
+    }
+
+    private function request()
+    {
+        return Http::withBasicAuth(
+            (string) config('services.kapital_bank.username'),
+            (string) config('services.kapital_bank.password')
+        )->acceptJson()->asJson()->timeout(30);
+    }
+
+    public function createOrder(array $order): array
+    {
+        if (($order['currency'] ?? null) !== 'USD') {
+            throw new RuntimeException('Only USD orders are allowed.');
+        }
+
+        $response = $this->request()->post($this->baseUrl() . '/order', ['order' => $order]);
+        $payload = $response->json();
+
+        if (!$response->successful() || !is_array($payload) || empty($payload['order']['id']) || empty($payload['order']['password'])) {
+            throw new RuntimeException('Kapital Bank could not create the payment order.');
+        }
+
+        return $payload['order'];
+    }
+
+    public function setSourceToken(string|int $orderId, string $orderPassword, string|int $storedTokenId): array
+    {
+        $url = $this->baseUrl() . '/order/' . rawurlencode((string) $orderId)
+            . '/set-src-token?password=' . urlencode($orderPassword);
+
+        $storedId = ctype_digit((string) $storedTokenId)
+            ? (int) $storedTokenId
+            : (string) $storedTokenId;
+
+        $response = $this->request()->post($url, [
+            'order' => ['initiationEnvKind' => 'Server'],
+            'token' => ['storedId' => $storedId],
+        ]);
+
+        $payload = $response->json();
+        if (!$response->successful() || !is_array($payload) || !isset($payload['order'])) {
+            throw new RuntimeException('Kapital Bank could not attach the saved card token.');
+        }
+
+        return $payload;
+    }
+
+    public function executeRecurring(string|int $orderId): array
+    {
+        $url = $this->baseUrl() . '/order/' . rawurlencode((string) $orderId) . '/exec-tran';
+        $response = $this->request()->post($url, [
+            'tran' => [
+                'phase' => 'Single',
+                'conditions' => ['cofUsage' => 'Recurring'],
+            ],
+        ]);
+
+        $payload = $response->json();
+        if (!$response->successful() || !is_array($payload)) {
+            throw new RuntimeException('Kapital Bank recurring transaction request failed.');
+        }
+
+        return $payload;
+    }
+
+    public function getOrderDetails(string|int $orderId): array
+    {
+        $url = $this->baseUrl() . '/order/' . rawurlencode((string) $orderId)
+            . '?tranDetailLevel=2&tokenDetailLevel=2&orderDetailLevel=2';
+
+        $response = $this->request()->get($url);
+        $payload = $response->json();
+
+        if (!$response->successful() || !is_array($payload) || !isset($payload['order'])) {
+            throw new RuntimeException('Kapital Bank order status could not be verified.');
+        }
+
+        return $payload['order'];
+    }
+}

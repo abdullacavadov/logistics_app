@@ -18,6 +18,7 @@ interface PhoneNumberFieldProps {
   placeholder?: string
   required?: boolean
   id?: string
+  name?: string
 }
 
 const regionNames = new Intl.DisplayNames(['az'], { type: 'region' })
@@ -63,6 +64,7 @@ export default function PhoneNumberField({
   placeholder,
   required = false,
   id,
+  name,
 }: PhoneNumberFieldProps) {
   const selected = phoneCountries.find(country => country.iso2 === countryIso2.toUpperCase()) ?? phoneCountries[0]
   const selectedIso2 = selected?.iso2 ?? countryIso2.toUpperCase()
@@ -120,6 +122,7 @@ export default function PhoneNumberField({
       </div>
       <input
         id={id}
+        name={name}
         type="tel"
         inputMode="numeric"
         autoComplete={autoComplete}
