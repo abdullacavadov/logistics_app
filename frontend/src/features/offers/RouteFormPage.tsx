@@ -188,9 +188,11 @@ export default function RouteFormPage() {
   }, [save.isError, fieldErrors])
 
   const error = save.error as { response?: { data?: { message?: string; error?: { message?: string } } } } | null
-  const errorText = error?.response?.data?.error?.message
-    ?? error?.response?.data?.message
-    ?? (save.isError && Object.keys(fieldErrors).length === 0 ? 'Marşrutu saxlamaq mümkün olmadı.' : '')
+  const errorText = Object.keys(fieldErrors).length > 0 ? '' : (
+    error?.response?.data?.error?.message
+      ?? error?.response?.data?.message
+      ?? (save.isError ? 'Marşrutu saxlamaq mümkün olmadı.' : '')
+  )
 
   if (auth.isLoading || (isCarrier && subscription.isLoading)) {
     return <div className="app-shell" data-theme="light"><MyWorkspaceSidebar /><div className="workspace"><UnifiedTopbar page="Yeni marşrut" /><main className="content-area"><div className="my-loads-state">Hesab və abunəlik yoxlanılır…</div></main></div></div>
