@@ -4,6 +4,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ChevronDown, MapPin, Plus, Search, X } from 'lucide-react'
 import { catalogApi, type Country, type LoadVehicleType } from '../catalog/catalogApi'
 import { routesApi, type CarrierRoutePayload } from './routesApi'
+import { useAuth } from '../auth/hooks/useAuth'
+import { subscriptionsApi } from '../subscriptions/subscriptionsApi'
 import { MyWorkspaceSidebar } from '../marketplace/components/MyWorkspaceSidebar'
 import { UnifiedTopbar } from '../marketplace/components/UnifiedTopbar'
 import '../loads/load-body-picker.css'
@@ -40,6 +42,13 @@ function getTypeImage(path?: string | null) {
 export default function RouteFormPage() {
   const navigate = useNavigate()
   const client = useQueryClient()
+  const auth = useAuth()
+  const isCarrier = auth.data?.data.roles.includes('carrier') ?? false
+  const subscription = useQuery({
+    queryKey: ['my-subscription'],
+    queryFn: subscriptionsApi.mine,
+    enabled: isCarrier,
+  })
   const countries = useQuery({ queryKey: ['catalog', 'countries'], queryFn: catalogApi.countries })
   const types = useQuery({ queryKey: ['catalog', 'load-vehicle-types'], queryFn: catalogApi.loadVehicleTypes })
   const [form, setForm] = useState(initial)
@@ -138,6 +147,18 @@ export default function RouteFormPage() {
   const errorText = error?.response?.data?.errors
     ? Object.values(error.response.data.errors).flat().join(' ')
     : error?.response?.data?.error?.message ?? error?.response?.data?.message ?? (save.isError ? 'Marşrutu saxlamaq mümkün olmadı.' : '')
+
+  if (auth.isLoading || (isCarrier && subscription.isLoading)) {
+    return <div className="app-shell" data-theme="light"><MyWorkspaceSidebar /><div className="workspace"><UnifiedTopbar page="Yeni marşrut" /><main className="content-area"><div className="my-loads-state">Hesab və abunəlik yoxlanılır…</div></main></div></div>
+  }
+
+  if (!isCarrier) {
+    return <div className="app-shell" data-theme="light"><MyWorkspaceSidebar /><div className="workspace"><UnifiedTopbar page="Yeni marşrut" /><main className="content-area"><section className="form-page"><h2>Daşıyıcı hesabı tələb olunur</h2><p>Marşrut yalnız daşıyıcı hesabı ilə yaradıla bilər.</p><Link to="/my/routes" className="outline-action">Marşrutlarıma qayıt</Link></section></main></div></div>
+  }
+
+  if (!subscription.data?.is_active) {
+    return <div className="app-shell" data-theme="light"><MyWorkspaceSidebar /><div className="workspace"><UnifiedTopbar page="Yeni marşrut" /><main className="content-area"><section className="form-page"><h2>Aktiv abunəlik tələb olunur</h2><p>Marşrut yaratmaq üçün əvvəlcə daşıyıcı abunəliyinizi aktivləşdirin.</p><button className="primary-button" onClick={() => navigate('/pricing-analytics')}>Abunəliyə keç</button></section></main></div></div>
+  }
 
   return (
     <div className="app-shell route-form-shell" data-theme="light">
