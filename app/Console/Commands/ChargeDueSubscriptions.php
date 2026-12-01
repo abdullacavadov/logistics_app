@@ -174,6 +174,11 @@ class ChargeDueSubscriptions extends Command
             $bank->setSourceToken($order['id'], (string) $order['password'], $storedTokenId);
             $bank->executeRecurring($order['id']);
             $details = $bank->getOrderDetails($order['id']);
+            if (!$this->orderMatchesPayment($details, (float) $context['amount'])) {
+                $this->markUnresolvedPayment($subscription, $paymentId, 'AmountOrCurrencyMismatch');
+                report(new RuntimeException('Kapital Bank recurring order amount or currency mismatch.'));
+                return;
+            }
             $status = (string) ($details['status'] ?? 'Unknown');
 
             DB::table('payments')->where('id', $paymentId)->update([
@@ -215,8 +220,15 @@ class ChargeDueSubscriptions extends Command
                 'updated_at' => now(),
             ]);
         } catch (\Throwable $exception) {
-            $this->recordFailure($subscription, $paymentId, 'Kapital Bank recurring transaction could not be completed.');
-            report(new RuntimeException('Kapital Bank recurring charge failed.'));
+            $payment = DB::table('payments')->where('id', $paymentId)->first();
+            if ($payment && $payment->provider_order_id) {
+                $this->verifyPendingPayment($subscription, $payment, $bank, $subscriptions);
+            } else {
+                // The create-order response may have been lost. The API contract
+                // has no order lookup by our internal UUID, so do not retry blindly.
+                $this->markUnresolvedPayment($subscription, $paymentId, 'CreationUnverified');
+            }
+            report(new RuntimeException('Kapital Bank recurring charge requires reconciliation.'));
         }
     }
 
@@ -228,6 +240,11 @@ class ChargeDueSubscriptions extends Command
     ): void {
         try {
             $details = $bank->getOrderDetails($payment->provider_order_id);
+            if (!$this->orderMatchesPayment($details, (float) $payment->amount)) {
+                $this->markUnresolvedPayment($subscription, (int) $payment->id, 'AmountOrCurrencyMismatch');
+                report(new RuntimeException('Kapital Bank recurring order amount or currency mismatch during status check.'));
+                return;
+            }
             $status = (string) ($details['status'] ?? 'Unknown');
 
             DB::table('payments')->where('id', $payment->id)->update([
@@ -293,6 +310,33 @@ class ChargeDueSubscriptions extends Command
             ]);
             report(new RuntimeException('Kapital Bank recurring payment status poll failed.'));
         }
+    }
+
+    private function orderMatchesPayment(array $order, float $expectedAmount): bool
+    {
+        if (strtoupper((string) ($order['currency'] ?? '')) !== 'USD') return false;
+        if (!isset($order['amount']) || !is_numeric($order['amount'])) return false;
+
+        return round((float) $order['amount'], 2) === round($expectedAmount, 2);
+    }
+
+    private function markUnresolvedPayment(object $subscription, int $paymentId, string $providerStatus): void
+    {
+        DB::transaction(function () use ($subscription, $paymentId, $providerStatus) {
+            DB::table('payments')->where('id', $paymentId)->update([
+                'status' => 'processing',
+                'provider_status' => mb_substr($providerStatus, 0, 50),
+                'next_retry_at' => null,
+                'updated_at' => now(),
+            ]);
+
+            DB::table('subscriptions')->where('id', $subscription->id)->update([
+                'status' => 'grace',
+                'next_payment_at' => null,
+                'last_payment_status' => 'verification_pending',
+                'updated_at' => now(),
+            ]);
+        });
     }
 
     private function recordFailure(object $subscription, ?int $paymentId, string $reason): void
