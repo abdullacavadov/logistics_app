@@ -1,0 +1,206 @@
+<?php
+
+namespace App\Console\Commands;
+
+use App\Services\KapitalBankService;
+use App\Services\SubscriptionService;
+use Illuminate\Console\Command;
+use Illuminate\Support\Facades\Crypt;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use RuntimeException;
+
+class ChargeDueSubscriptions extends Command
+{
+    protected $signature = 'subscriptions:charge-due';
+
+    protected $description = 'Charge due carrier subscriptions through Kapital Bank recurring card tokens.';
+
+    public function handle(KapitalBankService $bank, SubscriptionService $subscriptions): int
+    {
+        $ids = DB::table('subscriptions')
+            ->where('kind', 'carrier')
+            ->where('auto_renew', true)
+            ->whereIn('status', ['active', 'grace'])
+            ->whereNotNull('next_payment_at')
+            ->where('next_payment_at', '<=', now())
+            ->orderBy('id')
+            ->pluck('id');
+
+        foreach ($ids as $id) {
+            $this->chargeOne((int) $id, $bank, $subscriptions);
+        }
+
+        return self::SUCCESS;
+    }
+
+    private function chargeOne(int $subscriptionId, KapitalBankService $bank, SubscriptionService $subscriptions): void
+    {
+        $context = DB::transaction(function () use ($subscriptionId) {
+            $subscription = DB::table('subscriptions')
+                ->where('id', $subscriptionId)
+                ->lockForUpdate()
+                ->first();
+
+            if (!$subscription
+                || !$subscription->auto_renew
+                || !in_array($subscription->status, ['active', 'grace'], true)
+                || !$subscription->next_payment_at
+                || $subscription->next_payment_at > now()) {
+                return null;
+            }
+
+            $user = DB::table('users')->where('id', $subscription->user_id)->first();
+            $country = $user?->country_id
+                ? DB::table('countries')->where('id', $user->country_id)->where('is_active', 1)->first()
+                : null;
+            $settings = DB::table('subscription_settings')->where('id', 1)->first();
+
+            if (!$country || !$settings || (float) $settings->monthly_base_price_usd <= 0) {
+                return ['subscription' => $subscription, 'error' => 'Profile country or monthly price is not configured.'];
+            }
+
+            $paymentMethod = $subscription->payment_method_id
+                ? DB::table('payment_methods')->where('id', $subscription->payment_method_id)
+                    ->where('user_id', $subscription->user_id)->where('status', 'active')->first()
+                : null;
+
+            if (!$paymentMethod) {
+                return ['subscription' => $subscription, 'error' => 'No active saved card token is available.'];
+            }
+
+            $basePrice = (float) $settings->monthly_base_price_usd;
+            $multiplier = (float) $country->subscription_multiplier;
+            if ($multiplier <= 0) {
+                return ['subscription' => $subscription, 'error' => 'Country subscription multiplier is invalid.'];
+            }
+
+            $amount = round($basePrice * $multiplier, 2);
+            $paymentId = DB::table('payments')->insertGetId([
+                'subscription_id' => $subscription->id,
+                'user_id' => $subscription->user_id,
+                'order_id' => (string) Str::uuid(),
+                'amount' => $amount,
+                'currency' => 'USD',
+                'status' => 'initiated',
+                'period_applied' => false,
+                'base_amount_usd' => $basePrice,
+                'country_multiplier' => $multiplier,
+                'country_id' => $country->id,
+                'country_iso2' => $country->iso2,
+                'country_name' => $country->name,
+                'attempt_number' => ((int) $subscription->failed_payment_attempts) + 1,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+
+            DB::table('subscriptions')->where('id', $subscription->id)->update([
+                'country_id' => $country->id,
+                'base_monthly_price_usd' => $basePrice,
+                'country_multiplier' => $multiplier,
+                'monthly_price_usd' => $amount,
+                'next_payment_at' => now()->addDay(),
+                'updated_at' => now(),
+            ]);
+
+            return [
+                'subscription' => $subscription,
+                'payment_id' => $paymentId,
+                'payment_method' => $paymentMethod,
+                'amount' => $amount,
+                'base_price' => $basePrice,
+                'multiplier' => $multiplier,
+            ];
+        });
+
+        if (!$context) return;
+
+        if (!empty($context['error'])) {
+            $this->recordFailure($context['subscription'], null, $context['error']);
+            return;
+        }
+
+        $subscription = $context['subscription'];
+        $paymentId = (int) $context['payment_id'];
+
+        try {
+            $storedTokenId = Crypt::decryptString($context['payment_method']->provider_token_encrypted);
+
+            $order = $bank->createOrder([
+                'typeRid' => 'Order_REC',
+                'amount' => number_format($context['amount'], 2, '.', ''),
+                'currency' => 'USD',
+                'language' => 'az',
+                'title' => 'LogisticsApp',
+                'description' => 'Carrier monthly subscription renewal',
+            ]);
+
+            DB::table('payments')->where('id', $paymentId)->update([
+                'provider_order_id' => (string) $order['id'],
+                'provider_order_password_encrypted' => Crypt::encryptString((string) $order['password']),
+                'provider_status' => $order['status'] ?? 'Preparing',
+                'status' => 'processing',
+                'updated_at' => now(),
+            ]);
+
+            $bank->setSourceToken($order['id'], (string) $order['password'], $storedTokenId);
+            $bank->executeRecurring($order['id']);
+            $details = $bank->getOrderDetails($order['id']);
+            $status = (string) ($details['status'] ?? 'Unknown');
+
+            DB::table('payments')->where('id', $paymentId)->update([
+                'provider_status' => $status,
+                'provider_txn_id' => data_get($details, 'trans.0.actionId')
+                    ?? data_get($details, 'trans.0.ridByPmo'),
+                'updated_at' => now(),
+            ]);
+
+            DB::table('payment_events')->insertOrIgnore([
+                'payment_id' => $paymentId,
+                'event_key' => 'kapital-order-' . $order['id'] . '-recurring-check',
+                'payload' => json_encode(['status' => $status], JSON_UNESCAPED_UNICODE),
+                'signature_valid' => null,
+                'received_at' => now(),
+            ]);
+
+            if ($status === 'FullyPaid') {
+                $subscriptions->applySuccessfulPayment($paymentId);
+                return;
+            }
+
+            $this->recordFailure($subscription, $paymentId, 'Kapital Bank order status: ' . $status);
+        } catch (\Throwable $exception) {
+            $this->recordFailure($subscription, $paymentId, 'Kapital Bank recurring transaction could not be completed.');
+            report(new RuntimeException('Kapital Bank recurring charge failed.'));
+        }
+    }
+
+    private function recordFailure(object $subscription, ?int $paymentId, string $reason): void
+    {
+        $fresh = DB::table('subscriptions')->where('id', $subscription->id)->lockForUpdate()->first();
+        if (!$fresh) return;
+
+        $attempts = ((int) $fresh->failed_payment_attempts) + 1;
+        $retryUntil = $fresh->retry_until ? now()->parse($fresh->retry_until) : now()->addDays(5);
+        $shouldRetry = $attempts < 5 && now()->lt($retryUntil);
+
+        DB::table('subscriptions')->where('id', $fresh->id)->update([
+            'status' => $shouldRetry ? 'grace' : 'payment_failed',
+            'failed_payment_attempts' => $attempts,
+            'retry_until' => $shouldRetry ? $retryUntil : null,
+            'next_payment_at' => $shouldRetry ? now()->addDay() : null,
+            'auto_renew' => $shouldRetry,
+            'last_payment_status' => 'failed',
+            'updated_at' => now(),
+        ]);
+
+        if ($paymentId) {
+            DB::table('payments')->where('id', $paymentId)->update([
+                'status' => 'failed',
+                'failure_reason' => mb_substr($reason, 0, 255),
+                'next_retry_at' => $shouldRetry ? now()->addDay() : null,
+                'updated_at' => now(),
+            ]);
+        }
+    }
+}
