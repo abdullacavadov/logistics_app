@@ -36,7 +36,9 @@ Route::prefix('v1')->group(function () {
         Route::get('my/subscription', [SubscriptionController::class, 'mine']);
         Route::get('subscription/quote', [SubscriptionController::class, 'quote']);
         Route::get('admin/subscription-plans', [SubscriptionController::class, 'adminIndex']);
-        Route::post('admin/subscription-plans', [SubscriptionController::class, 'storePlan']);
+        Route::put('admin/subscription-settings', [SubscriptionController::class, 'updateSettings']);
+        Route::put('admin/countries/{countryId}/subscription-multiplier', [SubscriptionController::class, 'updateCountryMultiplier'])->whereNumber('countryId');
+        Route::post('subscription/cancel', [SubscriptionController::class, 'cancel']);
         Route::post('loads', [LoadController::class, 'store']);
         Route::get('admin/loads/pending', [LoadController::class, 'adminPending']);
         Route::get('admin/routes/pending', [CarrierRouteController::class, 'adminPending']);
