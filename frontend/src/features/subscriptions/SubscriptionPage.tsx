@@ -55,7 +55,7 @@ export default function SubscriptionPage() {
     success_card_not_saved: 'Ödəniş təsdiqləndi. Lakin bank kart tokenini qaytarmadı; avtomatik yenilənmə aktiv deyil.',
     failed: 'Ödəniş tamamlanmadı. Abunəliyi yenidən başlada bilərsiniz.',
     processing: 'Bank ödənişi hələ emal edir. Bir qədər sonra statusu yeniləyin.',
-    verification_pending: 'Bankın ödəniş statusunu hazırda yoxlamaq mümkün olmadı. Statusu yeniləyin.',
+    verification_pending: 'Bank ödənişini təhlükəsiz təsdiqləmək mümkün olmadı. Təkrar ödəniş yaratmazdan əvvəl dəstək xidməti ilə əlaqə saxlayın.',
   }
 
   return (
