@@ -282,6 +282,22 @@ class PaymentController extends Controller
 
         $isPaid = $status === 'FullyPaid' || ($status === 'Closed' && ($order['prevStatus'] ?? null) === 'FullyPaid');
 
+        if ($status === 'PartiallyPaid') {
+            // A partial debit is not a full subscription payment and must not be retried blindly.
+            DB::table('payments')->where('id', $payment->id)->update([
+                'status' => 'processing',
+                'provider_status' => 'PartiallyPaid',
+                'next_retry_at' => null,
+                'updated_at' => now(),
+            ]);
+            DB::table('subscriptions')->where('id', $payment->subscription_id)->update([
+                'next_payment_at' => null,
+                'last_payment_status' => 'verification_pending',
+                'updated_at' => now(),
+            ]);
+            return $this->redirectToFrontend('verification_pending');
+        }
+
         if ($isPaid) {
             $storedTokenId = data_get($order, 'storedTokens.0.id');
 
@@ -330,7 +346,7 @@ class PaymentController extends Controller
             return $this->redirectToFrontend($storedTokenId ? 'success' : 'success_card_not_saved');
         }
 
-        $finalFailureStatuses = ['Cancelled', 'Rejected', 'Refused', 'Expired', 'Declined', 'Errors', 'Voided', 'Refunded', 'PartiallyPaid'];
+        $finalFailureStatuses = ['Cancelled', 'Rejected', 'Refused', 'Expired', 'Declined', 'Errors', 'Voided', 'Refunded'];
         if (in_array($status, $finalFailureStatuses, true) || ($status === 'Closed' && ($order['prevStatus'] ?? null) !== 'FullyPaid')) {
             DB::table('payments')->where('id', $payment->id)->update([
                 'status' => 'failed',
