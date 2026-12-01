@@ -208,9 +208,11 @@ class PaymentController extends Controller
             $subscriptionId = DB::table('payments')->where('id', $paymentId)->value('subscription_id');
             if ($subscriptionId) {
                 $subscription = DB::table('subscriptions')->where('id', $subscriptionId)->first();
-                $nextStatus = $subscription?->status === 'grace' && $subscription->retry_until >= now()
-                    ? 'grace'
-                    : 'payment_failed';
+                $keepGrace = $subscription
+                    && $subscription->status === 'grace'
+                    && $subscription->retry_until
+                    && strtotime($subscription->retry_until) >= now()->timestamp;
+                $nextStatus = $keepGrace ? 'grace' : 'payment_failed';
 
                 DB::table('subscriptions')->where('id', $subscriptionId)->update([
                     'status' => $nextStatus,
@@ -316,8 +318,15 @@ class PaymentController extends Controller
                 'failure_reason' => 'Kapital Bank order status: ' . $status,
                 'updated_at' => now(),
             ]);
+            $subscription = DB::table('subscriptions')->where('id', $payment->subscription_id)->first();
+            $keepGrace = $subscription
+                && $subscription->status === 'grace'
+                && $subscription->retry_until
+                && strtotime($subscription->retry_until) >= now()->timestamp;
+
             DB::table('subscriptions')->where('id', $payment->subscription_id)->update([
-                'status' => 'payment_failed',
+                'status' => $keepGrace ? 'grace' : 'payment_failed',
+                'auto_renew' => $keepGrace,
                 'updated_at' => now(),
             ]);
 
