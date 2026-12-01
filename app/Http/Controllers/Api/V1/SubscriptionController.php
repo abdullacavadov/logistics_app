@@ -64,15 +64,16 @@ class SubscriptionController extends Controller
             'subscription_multiplier' => 'required|numeric|gt:0|max:100',
         ]);
 
-        $updated = DB::table('countries')->where('id', $countryId)->update([
-            'subscription_multiplier' => round((float) $data['subscription_multiplier'], 4),
-        ]);
-
-        if (!$updated) {
+        $countryExists = DB::table('countries')->where('id', $countryId)->exists();
+        if (!$countryExists) {
             return response()->json([
                 'error' => ['code' => 'country_not_found', 'message' => 'Ölkə tapılmadı.'],
             ], 404);
         }
+
+        DB::table('countries')->where('id', $countryId)->update([
+            'subscription_multiplier' => round((float) $data['subscription_multiplier'], 4),
+        ]);
 
         return response()->json([
             'data' => DB::table('countries')
