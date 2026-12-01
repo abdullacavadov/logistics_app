@@ -12,6 +12,7 @@ import {
 } from "../catalog/catalogApi";
 import "./load-body-picker.css";
 import { loadsApi } from "./api/loadsApi";
+import { useAuth } from "../auth/hooks/useAuth";
 import { useLoad, myLoadsQueryKey, loadsQueryKey } from "./hooks/useLoads";
 import type { CreateLoadPayload } from "./types";
 import { MyWorkspaceSidebar } from "../marketplace/components/MyWorkspaceSidebar";
@@ -168,6 +169,8 @@ export default function LoadFormPage() {
         parsedLoadId > 0;
     const loadId = validLoadId ? parsedLoadId : null;
     const navigate = useNavigate();
+    const auth = useAuth();
+    const isShipper = auth.data?.data.roles.includes('shipper') ?? false;
     const qc = useQueryClient();
     const catalogLocale = getCatalogLocale();
     const loadQuery = useLoad(editing && validLoadId ? loadId : null);
@@ -470,6 +473,24 @@ export default function LoadFormPage() {
             ? Object.values(err.response.data.errors).flat().join(" ")
             : err?.response?.data?.message) ??
         (mutation.isError ? "Elanı göndərmək mümkün olmadı." : "");
+    if (!auth.isLoading && !isShipper) {
+        return (
+            <div className="app-shell" data-theme="light">
+                <MyWorkspaceSidebar />
+                <div className="workspace">
+                    <UnifiedTopbar page={editing ? "Elanı redaktə et" : "Yeni elan"} />
+                    <main className="content-area">
+                        <section className="form-page">
+                            <h2>Yük sahibi hesabı tələb olunur</h2>
+                            <p>Yük elanı yaratmaq və redaktə etmək yalnız yük sahibi hesabları üçün mümkündür.</p>
+                            <Link to="/my/loads" className="outline-action">Elanlarıma qayıt</Link>
+                        </section>
+                    </main>
+                </div>
+            </div>
+        );
+    }
+
     return (
         <div className="app-shell" data-theme="light">
             <MyWorkspaceSidebar />
