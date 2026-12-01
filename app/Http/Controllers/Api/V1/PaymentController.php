@@ -271,6 +271,7 @@ class PaymentController extends Controller
         if (!$this->orderMatchesPayment($order, $payment)) {
             DB::table('payments')->where('id', $payment->id)->update([
                 'provider_status' => 'AmountOrCurrencyMismatch',
+                'checkout_url' => null,
                 'updated_at' => now(),
             ]);
             report(new RuntimeException('Kapital Bank order amount or currency did not match the internal payment.'));
