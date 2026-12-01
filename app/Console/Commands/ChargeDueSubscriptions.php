@@ -203,7 +203,12 @@ class ChargeDueSubscriptions extends Command
                 return;
             }
 
-            if (in_array($status, ['Cancelled', 'Rejected', 'Refused', 'Expired', 'Declined', 'Errors', 'Voided', 'Refunded', 'PartiallyPaid'], true)
+            if ($status === 'PartiallyPaid') {
+                $this->markUnresolvedPayment($subscription, $paymentId, 'PartiallyPaid');
+                return;
+            }
+
+            if (in_array($status, ['Cancelled', 'Rejected', 'Refused', 'Expired', 'Declined', 'Errors', 'Voided', 'Refunded'], true)
                 || ($status === 'Closed' && ($details['prevStatus'] ?? null) !== 'FullyPaid')) {
                 $this->recordFailure($subscription, $paymentId, 'Kapital Bank order status: ' . $status);
                 return;
@@ -273,7 +278,12 @@ class ChargeDueSubscriptions extends Command
                 return;
             }
 
-            if (in_array($status, ['Cancelled', 'Rejected', 'Refused', 'Expired', 'Declined', 'Errors', 'Voided', 'Refunded', 'PartiallyPaid'], true)
+            if ($status === 'PartiallyPaid') {
+                $this->markUnresolvedPayment($subscription, (int) $payment->id, 'PartiallyPaid');
+                return;
+            }
+
+            if (in_array($status, ['Cancelled', 'Rejected', 'Refused', 'Expired', 'Declined', 'Errors', 'Voided', 'Refunded'], true)
                 || ($status === 'Closed' && ($details['prevStatus'] ?? null) !== 'FullyPaid')) {
                 $this->recordFailure($subscription, (int) $payment->id, 'Kapital Bank order status: ' . $status);
                 return;
