@@ -1,42 +1,74 @@
 <?php
+
 namespace App\Services;
 
+use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 
-/** Abunəlik statusu YALNIZ serverdə, DB-dən hesablanır (TS §9.10). */
+/** Abunəlik statusu və ödəniş müddəti yalnız serverdə hesablanır. */
 class SubscriptionService
 {
     public function hasActiveCarrierSubscription(int $userId, ?\DateTimeInterface $now = null): bool
     {
         $now ??= now();
+
         return DB::table('subscriptions')
-            ->where('user_id', $userId)->where('kind', 'carrier')
-            ->whereIn('status', ['active', 'grace'])      // 'cancelled' → ends_at-ə qədər aktiv qalır, aşağıda
+            ->where('user_id', $userId)
+            ->where('kind', 'carrier')
+            ->whereIn('status', ['active', 'grace'])
             ->where('ends_at', '>=', $now)
             ->exists()
             || DB::table('subscriptions')
-                ->where('user_id', $userId)->where('kind', 'carrier')
-                ->where('status', 'cancelled')->where('ends_at', '>=', $now)->exists(); // ləğvdən sonra ödənilmiş müddət bitənə qədər (§9.8)
+                ->where('user_id', $userId)
+                ->where('kind', 'carrier')
+                ->where('status', 'cancelled')
+                ->where('ends_at', '>=', $now)
+                ->exists();
     }
 
-    /** Eyni uğurlu bildiriş təkrar gəlsə müddət ikinci dəfə uzanmır (TS §9.5). */
+    /** Eyni uğurlu bank nəticəsi təkrar emal olunsa, abunəlik müddəti ikinci dəfə uzadılmır. */
     public function applySuccessfulPayment(int $paymentId): bool
     {
         return DB::transaction(function () use ($paymentId) {
-            $p = DB::table('payments')->where('id', $paymentId)->lockForUpdate()->first();
-            if (!$p || $p->period_applied) return false;
-            $sub = DB::table('subscriptions')->where('id', $p->subscription_id)->lockForUpdate()->first();
-            if (!$sub) return false;
+            $payment = DB::table('payments')->where('id', $paymentId)->lockForUpdate()->first();
+            if (!$payment || $payment->period_applied) {
+                return false;
+            }
 
-            $plan = DB::table('subscription_plans')->where('id', $sub->plan_id)->first();
-            if (!$plan) return false;
-            $base = ($sub->ends_at && $sub->ends_at > now()) ? \Carbon\Carbon::parse($sub->ends_at) : now();
-            $ends = $base->copy()->addMonths($plan->duration_months);
-            DB::table('subscriptions')->where('id', $sub->id)->update([
-                'status' => 'active', 'starts_at' => $sub->starts_at ?? now(), 'ends_at' => $ends,
-                'next_payment_at' => $ends, 'last_payment_status' => 'success', 'updated_at' => now(),
+            $subscription = DB::table('subscriptions')
+                ->where('id', $payment->subscription_id)
+                ->lockForUpdate()
+                ->first();
+
+            if (!$subscription) {
+                return false;
+            }
+
+            $base = $subscription->ends_at && Carbon::parse($subscription->ends_at)->isFuture()
+                ? Carbon::parse($subscription->ends_at)
+                : now();
+            $endsAt = $base->copy()->addMonth();
+
+            DB::table('subscriptions')->where('id', $subscription->id)->update([
+                'status' => 'active',
+                'starts_at' => $subscription->starts_at ?? now(),
+                'ends_at' => $endsAt,
+                'next_payment_at' => $endsAt,
+                'last_payment_status' => 'success',
+                'failed_payment_attempts' => 0,
+                'retry_until' => null,
+                'updated_at' => now(),
             ]);
-            DB::table('payments')->where('id', $p->id)->update(['status' => 'success', 'period_applied' => true, 'updated_at' => now()]);
+
+            DB::table('payments')->where('id', $payment->id)->update([
+                'status' => 'success',
+                'period_applied' => true,
+                'paid_at' => now(),
+                'next_retry_at' => null,
+                'failure_reason' => null,
+                'updated_at' => now(),
+            ]);
+
             return true;
         });
     }
