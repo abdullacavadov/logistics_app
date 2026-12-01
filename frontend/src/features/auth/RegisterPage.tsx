@@ -67,7 +67,7 @@ export default function RegisterPage() {
     }
     try {
       const response = await registerMutation.mutateAsync(payload)
-      navigate('/verify-phone', {
+      navigate('/verify-phone?verification_id=' + encodeURIComponent(response.data.verification_id), {
         replace: true,
         state: {
           verificationId: response.data.verification_id,
@@ -77,7 +77,7 @@ export default function RegisterPage() {
     } catch (caught) {
       const apiData = (caught as AxiosError<RegisterErrors & { data?: { verification_id?: string; phone_masked?: string } }>).response?.data
       if (apiData?.data?.verification_id) {
-        navigate('/verify-phone', {
+        navigate('/verify-phone?verification_id=' + encodeURIComponent(apiData.data.verification_id), {
           replace: true,
           state: {
             verificationId: apiData.data.verification_id,
