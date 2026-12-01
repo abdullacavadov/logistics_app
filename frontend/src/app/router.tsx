@@ -2,7 +2,7 @@ import { Navigate, Route, Routes } from 'react-router-dom'
 import MarketplacePage from '../features/marketplace/pages/MarketplacePage'
 import { pagePaths } from '../features/marketplace/config/navigation'
 import LoginPage from '../features/auth/LoginPage'
-import RegisterPage from '../features/auth/RegisterPage'
+import RegisterPage from '../features/auth/RegisterPage'\nimport VerifyPhonePage from '../features/auth/VerifyPhonePage'
 import RequireAuth from '../features/auth/RequireAuth'
 import MyLoadsPage from '../features/loads/MyLoadsPage'
 import LoadFormPage from '../features/loads/LoadFormPage'
@@ -20,7 +20,7 @@ export function AppRouter() {
   return (
     <Routes>
       <Route path="/login" element={<LoginPage />} />
-      <Route path="/register" element={<RegisterPage />} />
+      <Route path="/register" element={<RegisterPage />} />\n      <Route path="/verify-phone" element={<VerifyPhonePage />} />
       <Route path="/my/loads" element={<RequireAuth><MyLoadsPage /></RequireAuth>} />
       <Route path="/loads/new" element={<RequireAuth><LoadFormPage /></RequireAuth>} />
       <Route path="/loads/map" element={<LoadsMapPage />} />
