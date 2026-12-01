@@ -23,6 +23,11 @@ export default function SubscriptionPage() {
     queryFn: subscriptionsApi.quote,
     enabled: isCarrier,
   })
+  const payments = useQuery({
+    queryKey: ['my-subscription-payments'],
+    queryFn: subscriptionsApi.payments,
+    enabled: isCarrier,
+  })
 
   const checkout = useMutation({
     mutationFn: subscriptionsApi.checkout,
