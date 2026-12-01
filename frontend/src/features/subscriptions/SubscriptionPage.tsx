@@ -111,6 +111,34 @@ export default function SubscriptionPage() {
             {!quote.data?.payment_available && <p className="auth-subtitle">Kapital Bank merchant API məlumatları serverdə konfiqurasiya edilməyib. Ödəniş düyməsi konfiqurasiya tamamlanana qədər deaktivdir.</p>}
             <p className="auth-subtitle">Kart məlumatları LogisticsApp serverində saxlanmır. Yalnız bankın verdiyi token və maskalanmış kart məlumatları saxlanılır.</p>
           </section>
+          <section className="my-loads-section">
+            <div className="my-loads-section-heading"><div><h3>Ödəniş tarixçəsi</h3><p>Hər ödəniş üçün həmin anda tətbiq edilmiş USD baza qiyməti və ölkə əmsalı saxlanılır.</p></div><button className="my-loads-refresh" onClick={() => payments.refetch()} disabled={payments.isFetching}>Yenilə</button></div>
+            {payments.isLoading ? <div className="my-loads-state">Ödəniş tarixçəsi yüklənir…</div>
+              : payments.isError ? <div className="my-loads-state">Ödəniş tarixçəsini yükləmək mümkün olmadı.</div>
+              : !payments.data?.length ? <div className="my-loads-state">Hələ ödəniş tarixçəsi yoxdur.</div>
+              : <div className="my-loads-list">{payments.data.map(payment => {
+                const statusLabel: Record<string, string> = {
+                  success: 'Ödənilib',
+                  failed: 'Uğursuz',
+                  processing: 'Yoxlanılır',
+                  initiated: 'Başladılıb',
+                  cancelled: 'Ləğv edilib',
+                  refunded: 'Geri qaytarılıb',
+                }
+                return <article className="my-load-card" key={payment.id}>
+                  <div className="my-load-card-main">
+                    <div className="my-load-card-top"><span className="my-load-id">PAY-{payment.id}</span><span className="my-load-status">{statusLabel[payment.status] ?? payment.status}</span></div>
+                    <h4>{payment.country_name ?? 'Ölkə qeydi yoxdur'}{payment.country_iso2 ? \` · \${payment.country_iso2}\` : ''}</h4>
+                    <div className="my-load-meta">
+                      <span>{new Date(payment.created_at).toLocaleString('az-AZ')}</span>
+                      <span>Baza: {payment.base_amount_usd === null ? '—' : formatUsdPrice(payment.base_amount_usd, 'USD')} · Əmsal: {payment.country_multiplier === null ? '—' : \`×\${Number(payment.country_multiplier).toFixed(4)}\`}</span>
+                      {payment.failure_reason && <span>{payment.failure_reason}</span>}
+                    </div>
+                  </div>
+                  <div className="my-load-card-aside"><small>{payment.paid_at ? 'Ödəniş tarixi' : 'Məbləğ'}</small><strong>{formatUsdPrice(payment.amount, 'USD')}</strong>{payment.paid_at && <small>{new Date(payment.paid_at).toLocaleDateString('az-AZ')}</small>}</div>
+                </article>
+              })}</div>}
+          </section>
         </>}
       </section></main>
     </div></div>
