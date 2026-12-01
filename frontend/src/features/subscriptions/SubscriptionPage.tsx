@@ -73,7 +73,7 @@ export default function SubscriptionPage() {
 
         {isCarrier && <>
           <section className="my-loads-stats">
-            <article><div><small>Abunəlik statusu</small><strong>{current.isLoading ? '—' : isActive ? 'Aktiv' : subscription?.status === 'payment_failed' ? 'Ödəniş uğursuz' : 'Aktiv deyil'}</strong></div></article>
+            <article><div><small>Abunəlik statusu</small><strong>{current.isLoading ? '—' : subscription?.status === 'grace' ? 'Ödəniş üçün güzəşt müddəti' : isActive ? 'Aktiv' : subscription?.status === 'payment_failed' ? 'Ödəniş uğursuz' : 'Aktiv deyil'}</strong></div></article>
             <article><div><small>Bitmə tarixi</small><strong>{subscription?.ends_at ? new Date(subscription.ends_at).toLocaleDateString('az-AZ') : '—'}</strong></div></article>
             <article><div><small>Avtomatik yenilənmə</small><strong>{subscription?.auto_renew ? 'Aktiv' : 'Deaktiv'}</strong></div></article>
           </section>
