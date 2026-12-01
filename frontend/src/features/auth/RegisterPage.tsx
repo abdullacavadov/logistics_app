@@ -17,6 +17,7 @@ export default function RegisterPage() {
   const auth = useAuth()
   const registerMutation = useRegister()
   const formRef = useRef<HTMLFormElement>(null)
+  const [clientErrors, setClientErrors] = useState<Record<string, string>>({})
   const [name, setName] = useState('')
   const [phone, setPhone] = useState('')
   const [phoneCountryIso2, setPhoneCountryIso2] = useState('AZ')
@@ -36,15 +37,23 @@ export default function RegisterPage() {
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (!phone.trim()) {
-      setPhoneError('Qeydiyyat üçün telefon nömrəsi mütləqdir.')
-      return
-    }
     const normalizedPhone = normalizePhoneNumber(phone, phoneCountryIso2)
-    if (!normalizedPhone) {
-      setPhoneError('Seçilmiş ölkəyə uyğun düzgün telefon nömrəsi daxil edin.')
+    const localErrors: Record<string, string> = {}
+    if (!name.trim()) localErrors.name = 'Ad və soyad daxil edin.'
+    if (!phone.trim()) localErrors.phone = 'Telefon nömrəsi mütləqdir.'
+    else if (!normalizedPhone) localErrors.phone = 'Seçilmiş ölkəyə uyğun düzgün telefon nömrəsi daxil edin.'
+    if (email.trim() && !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email.trim())) localErrors.email = 'E-poçt ünvanını düzgün daxil edin.'
+    if (!countryId) localErrors.country_id = 'Qeydiyyat ölkəsini seçin.'
+    if (password.length < 8) localErrors.password = 'Şifrə ən azı 8 simvol olmalıdır.'
+    if (passwordConfirmation !== password) localErrors.password_confirmation = 'Şifrələr eyni deyil.'
+    if (!terms) localErrors.terms = 'İstifadə şərtlərini qəbul etməlisiniz.'
+    if (Object.keys(localErrors).length > 0) {
+      setClientErrors(localErrors)
+      setPhoneError(localErrors.phone ?? '')
+      focusFirstInvalidField(formRef.current, localErrors)
       return
     }
+    setClientErrors({})
     setPhoneError('')
     const payload: RegisterPayload = {
       name: name.trim(),
@@ -80,7 +89,10 @@ export default function RegisterPage() {
   }
 
   const error = registerMutation.error as AxiosError<RegisterErrors> | null
-  const fieldErrors = useMemo(() => extractFieldErrors(registerMutation.error), [registerMutation.error])
+  const fieldErrors = useMemo(
+    () => ({ ...extractFieldErrors(registerMutation.error), ...clientErrors }),
+    [registerMutation.error, clientErrors],
+  )
   useEffect(() => {
     if (registerMutation.isError && Object.keys(fieldErrors).length > 0) {
       focusFirstInvalidField(formRef.current, fieldErrors)
@@ -111,27 +123,27 @@ export default function RegisterPage() {
           <span className="auth-eyebrow">LOGISTICSAPP-Ə QOŞULUN</span>
           <h2>Yeni hesab yaradın</h2>
           <p className="auth-subtitle">Başlamaq üçün məlumatlarınızı daxil edin.</p>
-          <form ref={formRef} className="auth-form" onSubmit={handleSubmit}>
+          <form ref={formRef} noValidate className="auth-form" onSubmit={handleSubmit}>
             <label className="auth-field">
               <span>Ad və soyad</span>
-              <div className="auth-input-wrap"><UserRound size={18} /><input name="name" data-validation-field="name" required maxLength={150} autoComplete="name" value={name} onChange={e => { registerMutation.reset(); setName(e.target.value) }} placeholder="Adınız və soyadınız" />
+              <div className="auth-input-wrap"><UserRound size={18} /><input name="name" data-validation-field="name" required maxLength={150} autoComplete="name" value={name} onChange={e => { registerMutation.reset(); setClientErrors({}); setName(e.target.value) }} placeholder="Adınız və soyadınız" />
                 {fieldErrors.name && <small className="auth-error" role="alert">{fieldErrors.name}</small>}</div>
             </label>
             <div className="auth-form-row">
               <label className="auth-field">
                 <span>Telefon <small>(məcburidir)</small></span>
-                <div className="auth-input-wrap auth-phone-input-wrap"><PhoneNumberField name="phone" required countryIso2={phoneCountryIso2} value={phone} onCountryChange={iso2 => { registerMutation.reset(); setPhoneCountryIso2(iso2); setPhone(''); setPhoneError('') }} onChange={value => { registerMutation.reset(); setPhone(value); setPhoneError('') }} /></div>
+                <div className="auth-input-wrap auth-phone-input-wrap"><PhoneNumberField name="phone" required countryIso2={phoneCountryIso2} value={phone} onCountryChange={iso2 => { registerMutation.reset(); setClientErrors({}); setPhoneCountryIso2(iso2); setPhone(''); setPhoneError('') }} onChange={value => { registerMutation.reset(); setClientErrors({}); setPhone(value); setPhoneError('') }} /></div>
                 {(phoneError || fieldErrors.phone) && <small className="auth-error" role="alert">{phoneError || fieldErrors.phone}</small>}
               </label>
               <label className="auth-field">
                 <span>E-poçt</span>
-                <div className="auth-input-wrap"><Mail size={18} /><input name="email" data-validation-field="email" type="email" autoComplete="email" value={email} onChange={e => { registerMutation.reset(); setEmail(e.target.value) }} placeholder="name@example.com" />
+                <div className="auth-input-wrap"><Mail size={18} /><input name="email" data-validation-field="email" type="email" autoComplete="email" value={email} onChange={e => { registerMutation.reset(); setClientErrors({}); setEmail(e.target.value) }} placeholder="name@example.com" />
                   {fieldErrors.email && <small className="auth-error" role="alert">{fieldErrors.email}</small>}</div>
               </label>
             </div>
             <label className="auth-field">
               <span>Qeydiyyat ölkəsi</span>
-              <select name="country_id" data-validation-field="country_id" className="auth-select" value={countryId} onChange={e => { registerMutation.reset(); setCountryId(e.target.value); const selected = countries.data?.find(country => country.id === Number(e.target.value)); if (selected) { setPhoneCountryIso2(selected.iso2); setPhone(''); setPhoneError('') } }} required disabled={countries.isLoading || countries.isError}>
+              <select name="country_id" data-validation-field="country_id" className="auth-select" value={countryId} onChange={e => { registerMutation.reset(); setClientErrors({}); setCountryId(e.target.value); const selected = countries.data?.find(country => country.id === Number(e.target.value)); if (selected) { setPhoneCountryIso2(selected.iso2); setPhone(''); setPhoneError('') } }} required disabled={countries.isLoading || countries.isError}>
                 <option value="">{countries.isLoading ? 'Ölkələr yüklənir…' : 'Ölkə seçin'}</option>
                 {(countries.data ?? []).map(country => <option key={country.id} value={country.id}>{country.name}</option>)}
               </select>
@@ -140,7 +152,7 @@ export default function RegisterPage() {
             </label>
             <label className="auth-field">
               <span>Hesab növü</span>
-              <select name="role" data-validation-field="role" className="auth-select" value={role} onChange={e => { registerMutation.reset(); setRole(e.target.value as RegisterPayload['role']) }}>
+              <select name="role" data-validation-field="role" className="auth-select" value={role} onChange={e => { registerMutation.reset(); setClientErrors({}); setRole(e.target.value as RegisterPayload['role']) }}>
                 <option value="shipper">Yük sahibi</option>
                 <option value="carrier">Daşıyıcı</option>
                 <option value="business_owner">Biznes sahibi</option>
@@ -150,16 +162,17 @@ export default function RegisterPage() {
             <div className="auth-form-row">
               <label className="auth-field">
                 <span>Şifrə</span>
-                <div className="auth-input-wrap"><LockKeyhole size={18} /><input name="password" data-validation-field="password" required minLength={8} autoComplete="new-password" type={showPassword ? 'text' : 'password'} value={password} onChange={e => { registerMutation.reset(); setPassword(e.target.value) }} placeholder="Minimum 8 simvol" /><button className="auth-password-toggle" type="button" onClick={() => setShowPassword(!showPassword)} aria-label={showPassword ? "Şifrəni gizlət" : "Şifrəni göstər"}>{showPassword ? <EyeOff size={17} /> : <Eye size={17} />}</button></div>
+                <div className="auth-input-wrap"><LockKeyhole size={18} /><input name="password" data-validation-field="password" required minLength={8} autoComplete="new-password" type={showPassword ? 'text' : 'password'} value={password} onChange={e => { registerMutation.reset(); setClientErrors({}); setPassword(e.target.value) }} placeholder="Minimum 8 simvol" /><button className="auth-password-toggle" type="button" onClick={() => setShowPassword(!showPassword)} aria-label={showPassword ? "Şifrəni gizlət" : "Şifrəni göstər"}>{showPassword ? <EyeOff size={17} /> : <Eye size={17} />}</button></div>
                 {fieldErrors.password && <small className="auth-error" role="alert">{fieldErrors.password}</small>}
               </label>
               <label className="auth-field">
                 <span>Şifrənin təkrarı</span>
-                <div className="auth-input-wrap"><LockKeyhole size={18} /><input name="password_confirmation" data-validation-field="password" required minLength={8} autoComplete="new-password" type={showPassword ? 'text' : 'password'} value={passwordConfirmation} onChange={e => { registerMutation.reset(); setPasswordConfirmation(e.target.value) }} placeholder="Şifrəni təkrarlayın" /><button className="auth-password-toggle" type="button" onClick={() => setShowPassword(!showPassword)} aria-label={showPassword ? "Şifrəni gizlət" : "Şifrəni göstər"}>{showPassword ? <EyeOff size={17} /> : <Eye size={17} />}</button></div>
+                <div className="auth-input-wrap"><LockKeyhole size={18} /><input name="password_confirmation" data-validation-field="password_confirmation" required minLength={8} autoComplete="new-password" type={showPassword ? 'text' : 'password'} value={passwordConfirmation} onChange={e => { registerMutation.reset(); setClientErrors({}); setPasswordConfirmation(e.target.value) }} placeholder="Şifrəni təkrarlayın" /><button className="auth-password-toggle" type="button" onClick={() => setShowPassword(!showPassword)} aria-label={showPassword ? "Şifrəni gizlət" : "Şifrəni göstər"}>{showPassword ? <EyeOff size={17} /> : <Eye size={17} />}</button></div>
+                {fieldErrors.password_confirmation && <small className="auth-error" role="alert">{fieldErrors.password_confirmation}</small>}
               </label>
             </div>
             <label className="auth-terms">
-              <input name="terms" data-validation-field="terms" type="checkbox" checked={terms} onChange={e => { registerMutation.reset(); setTerms(e.target.checked) }} required />
+              <input name="terms" data-validation-field="terms" type="checkbox" checked={terms} onChange={e => { registerMutation.reset(); setClientErrors({}); setTerms(e.target.checked) }} required />
               <span>Qeydiyyatdan keçməklə <Link to="/terms" target="_blank">İstifadə şərtlərini</Link> qəbul edirəm.</span>
               {fieldErrors.terms && <small className="auth-error" role="alert">{fieldErrors.terms}</small>}
             </label>
