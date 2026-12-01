@@ -320,7 +320,7 @@ class PaymentController extends Controller
         }
 
         $finalFailureStatuses = ['Cancelled', 'Rejected', 'Refused', 'Expired', 'Declined', 'Errors', 'Voided', 'Refunded', 'PartiallyPaid'];
-        if (in_array($status, $finalFailureStatuses, true)) {
+        if (in_array($status, $finalFailureStatuses, true) || ($status === 'Closed' && ($order['prevStatus'] ?? null) !== 'FullyPaid')) {
             DB::table('payments')->where('id', $payment->id)->update([
                 'status' => 'failed',
                 'failure_reason' => 'Kapital Bank order status: ' . $status,
