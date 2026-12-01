@@ -75,6 +75,16 @@ export default function AdminSubscriptionPlansPage() {
     saveMultiplier.mutate({ countryId, multiplier: value })
   }
 
+  const baseFieldErrors = useMemo(
+    () => ({ ...extractFieldErrors(saveBase.error), ...(baseClientError ? { monthly_base_price_usd: baseClientError } : {}) }),
+    [saveBase.error, baseClientError],
+  )
+  useEffect(() => {
+    if (saveBase.isError && Object.keys(baseFieldErrors).length > 0) {
+      focusFirstInvalidField(baseFormRef.current, baseFieldErrors)
+    }
+  }, [saveBase.isError, baseFieldErrors])
+
   function submitBasePrice(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const amount = Number(basePrice)
@@ -89,16 +99,6 @@ export default function AdminSubscriptionPlansPage() {
 
   if (auth.isLoading) return <div className="app-shell" data-theme="light"><MyWorkspaceSidebar /><div className="workspace"><UnifiedTopbar page="Abunəlik qiymətləri" /><main className="content-area">İstifadəçi məlumatları yüklənir…</main></div></div>
   if (!isAdmin) return <div className="app-shell" data-theme="light"><MyWorkspaceSidebar /><div className="workspace"><UnifiedTopbar page="Abunəlik qiymətləri" /><main className="content-area"><section className="form-page"><h2>Giriş məhdudlaşdırılıb</h2><p>Bu bölmə yalnız administrator üçündür.</p><Link to="/" className="outline-action">Ana səhifəyə qayıt</Link></section></main></div></div>
-
-  const baseFieldErrors = useMemo(
-    () => ({ ...extractFieldErrors(saveBase.error), ...(baseClientError ? { monthly_base_price_usd: baseClientError } : {}) }),
-    [saveBase.error, baseClientError],
-  )
-  useEffect(() => {
-    if (saveBase.isError && Object.keys(baseFieldErrors).length > 0) {
-      focusFirstInvalidField(baseFormRef.current, baseFieldErrors)
-    }
-  }, [saveBase.isError, baseFieldErrors])
 
   const baseError = saveBase.error as { response?: { data?: { message?: string; error?: { message?: string } } } } | null
   const multiplierError = saveMultiplier.error as { response?: { data?: { message?: string; error?: { message?: string } } } } | null
