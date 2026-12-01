@@ -259,6 +259,22 @@ class PaymentController extends Controller
             return response()->json(['message' => 'Ödəniş tapılmadı.'], 404);
         }
 
+        if (!$payment->provider_order_id && in_array($payment->status, ['initiated', 'processing'], true)) {
+            DB::table('payments')->where('id', $payment->id)->update([
+                'status' => 'processing',
+                'provider_status' => 'CreationUnverified',
+                'next_retry_at' => null,
+                'updated_at' => now(),
+            ]);
+            DB::table('subscriptions')->where('id', $payment->subscription_id)->update([
+                'next_payment_at' => null,
+                'last_payment_status' => 'verification_pending',
+                'updated_at' => now(),
+            ]);
+
+            return response()->json(['status' => 'verification_pending']);
+        }
+
         $request->query->set('payment', (string) $paymentId);
         $request->query->set('refresh', '1');
 
