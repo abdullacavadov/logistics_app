@@ -21,7 +21,8 @@ export function AppRouter() {
   return (
     <Routes>
       <Route path="/login" element={<LoginPage />} />
-      <Route path="/register" element={<RegisterPage />} />\n      <Route path="/verify-phone" element={<VerifyPhonePage />} />
+      <Route path="/register" element={<RegisterPage />} />
+      <Route path="/verify-phone" element={<VerifyPhonePage />} />
       <Route path="/my/loads" element={<RequireAuth><MyLoadsPage /></RequireAuth>} />
       <Route path="/loads/new" element={<RequireAuth><LoadFormPage /></RequireAuth>} />
       <Route path="/loads/map" element={<LoadsMapPage />} />
