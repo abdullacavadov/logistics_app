@@ -174,6 +174,17 @@ return new class extends Migration {
 
     public function down(): void
     {
+        if ($this->hasIndex('payments', 'payments_retry_queue_index')) {
+            Schema::table('payments', function (Blueprint $table) {
+                $table->dropIndex('payments_retry_queue_index');
+            });
+        }
+        if ($this->hasIndex('payments', 'payments_provider_order_id_unique')) {
+            Schema::table('payments', function (Blueprint $table) {
+                $table->dropUnique('payments_provider_order_id_unique');
+            });
+        }
+
         Schema::table('payments', function (Blueprint $table) {
             foreach ([
                 'provider_order_id',
@@ -195,6 +206,12 @@ return new class extends Migration {
                 }
             }
         });
+
+        if ($this->hasIndex('subscriptions', 'subscriptions_due_payment_index')) {
+            Schema::table('subscriptions', function (Blueprint $table) {
+                $table->dropIndex('subscriptions_due_payment_index');
+            });
+        }
 
         Schema::table('subscriptions', function (Blueprint $table) {
             if ($this->hasForeignKey('subscriptions', 'payment_method_id')) {
