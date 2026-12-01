@@ -42,7 +42,7 @@ export default function RegisterPage() {
     if (!name.trim()) localErrors.name = 'Ad və soyad daxil edin.'
     if (!phone.trim()) localErrors.phone = 'Telefon nömrəsi mütləqdir.'
     else if (!normalizedPhone) localErrors.phone = 'Seçilmiş ölkəyə uyğun düzgün telefon nömrəsi daxil edin.'
-    if (email.trim() && !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email.trim())) localErrors.email = 'E-poçt ünvanını düzgün daxil edin.'
+    if (email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) localErrors.email = 'E-poçt ünvanını düzgün daxil edin.'
     if (!countryId) localErrors.country_id = 'Qeydiyyat ölkəsini seçin.'
     if (password.length < 8) localErrors.password = 'Şifrə ən azı 8 simvol olmalıdır.'
     if (passwordConfirmation !== password) localErrors.password_confirmation = 'Şifrələr eyni deyil.'
