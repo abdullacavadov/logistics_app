@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
+use App\Services\SubscriptionService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -362,14 +363,28 @@ class LoadController extends Controller
     public function show(Request $r, int $id)
     {
         $load = DB::table('loads')->where('id', $id)->first();
-        $uid = auth('sanctum')->id();
+        $viewer = auth('sanctum')->user();
+        $uid = $viewer?->id;
+
         if (!$load || (!in_array($load->status, self::PUBLIC_STATUSES) && (int) $load->user_id !== (int) $uid)) {
             return $this->err('not_found', 'Elan tapılmadı', 404);
         }
 
-        // Contact fields are exposed only when the per-load source record has explicit visibility enabled.
-        // A single load may be found in multiple channels. Keep one primary source
-        // record for the detail panel, matching the legacy loads.applications channel.
+        $canAccessContact = false;
+        if ($viewer) {
+            $isOwner = (int) $viewer->id === (int) $load->user_id;
+            $isAdmin = DB::table('user_roles')->where([
+                'user_id' => $viewer->id,
+                'role' => 'admin',
+            ])->exists();
+            $isPaidCarrier = DB::table('user_roles')->where([
+                'user_id' => $viewer->id,
+                'role' => 'carrier',
+            ])->exists() && app(SubscriptionService::class)->hasActiveCarrierSubscription((int) $viewer->id);
+
+            $canAccessContact = $isOwner || $isAdmin || $isPaidCarrier;
+        }
+
         $primarySource = DB::table('load_source_details')
             ->selectRaw('load_id, platform, MIN(id) as id')
             ->groupBy('load_id', 'platform');
@@ -393,14 +408,62 @@ class LoadController extends Controller
                 'u.name as shipper_name',
                 'lsd.source_name',
                 'lsd.source_url',
-                DB::raw('CASE WHEN lsd.contact_visible = 1 THEN lsd.contact_name ELSE NULL END as contact_name'),
-                DB::raw('CASE WHEN lsd.contact_visible = 1 THEN lsd.contact_phone ELSE NULL END as contact_phone'),
-                DB::raw('CASE WHEN lsd.contact_visible = 1 THEN lsd.source_profile_url ELSE NULL END as source_profile_url'),
+                'lsd.contact_name as _raw_contact_name',
+                'lsd.contact_phone as _raw_contact_phone',
+                'lsd.source_profile_url as _raw_source_profile_url',
                 DB::raw('COALESCE(lsd.contact_visible, 0) as contact_visible')
             )
             ->first();
 
+        if (!$detail) {
+            return $this->err('not_found', 'Elan tapılmadı', 404);
+        }
+
+        $consentVisible = (bool) $detail->contact_visible;
+        $detail->contact_access_allowed = $canAccessContact && $consentVisible;
+        $detail->contact_visible = $consentVisible;
+
+        if ($detail->contact_access_allowed) {
+            $detail->contact_name = $detail->_raw_contact_name;
+            $detail->contact_phone = $detail->_raw_contact_phone;
+            $detail->source_profile_url = $detail->_raw_source_profile_url;
+        } else {
+            $detail->contact_name = $consentVisible
+                ? $this->maskContactName($detail->_raw_contact_name ?: $detail->shipper_name)
+                : null;
+            $detail->contact_phone = $consentVisible
+                ? $this->maskContactPhone($detail->_raw_contact_phone)
+                : null;
+            $detail->source_profile_url = null;
+
+            if (!$canAccessContact) {
+                $detail->shipper_name = $this->maskContactName($detail->shipper_name);
+            }
+        }
+
+        unset($detail->_raw_contact_name, $detail->_raw_contact_phone, $detail->_raw_source_profile_url);
+
         return response()->json(['data' => $detail]);
+    }
+
+    private function maskContactName(?string $name): ?string
+    {
+        if (!$name) return null;
+
+        return collect(preg_split('/\s+/', trim($name)) ?: [])
+            ->map(fn ($part) => mb_substr($part, 0, 1) . str_repeat('•', max(2, mb_strlen($part) - 1)))
+            ->implode(' ');
+    }
+
+    private function maskContactPhone(?string $phone): ?string
+    {
+        if (!$phone) return null;
+        $digits = preg_replace('/\D+/', '', $phone);
+        if (strlen($digits) <= 4) return '••••';
+
+        return '+' . substr($digits, 0, 3)
+            . str_repeat('•', max(3, strlen($digits) - 5))
+            . substr($digits, -2);
     }
 
     public function mine(Request $r)
