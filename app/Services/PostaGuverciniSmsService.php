@@ -51,7 +51,7 @@ class PostaGuverciniSmsService
                 'Purpose' => 'OTP',
                 'Options' => $options,
                 'Receivers' => [[
-                    'Receiver' => ltrim($phone, '+'),
+                    'Receiver' => preg_replace('/\\D+/', '', $phone),
                 ]],
             ]);
 
