@@ -100,7 +100,9 @@ class PaymentController extends Controller
                     ->where('user_id', $user->id)
                     ->where('kind', 'carrier')
                     ->where('status', 'grace')
-                    ->where('retry_until', '<', now())
+                    ->where(function ($query) {
+                        $query->where('retry_until', '<', now())->orWhereNull('retry_until');
+                    })
                     ->update([
                         'status' => 'payment_failed',
                         'auto_renew' => false,
