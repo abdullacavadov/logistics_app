@@ -83,9 +83,11 @@ export default function VehiclesPage() {
   }, [save.isError, fieldErrors])
 
   const error = save.error as { response?: { data?: { message?: string; error?: { message?: string } } } } | null
-  const errorText = error?.response?.data?.error?.message
-    ?? error?.response?.data?.message
-    ?? (save.isError && Object.keys(fieldErrors).length === 0 ? 'Yadda saxlamaq mümkün olmadı.' : '')
+  const errorText = Object.keys(fieldErrors).length > 0 ? '' : (
+    error?.response?.data?.error?.message
+      ?? error?.response?.data?.message
+      ?? (save.isError ? 'Yadda saxlamaq mümkün olmadı.' : '')
+  )
 
   return (
     <div className="app-shell" data-theme="light"><MyWorkspaceSidebar />
