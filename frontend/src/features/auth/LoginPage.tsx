@@ -34,8 +34,17 @@ export default function LoginPage() {
     setPhoneError('')
     try {
       await loginMutation.mutateAsync({ login: normalizedLogin ?? login.trim(), password })
-    } catch {
-      // Mutation error is rendered below.
+    } catch (caught) {
+      const responseData = (caught as AxiosError<ApiError & { data?: { verification_id?: string; phone_masked?: string } }>).response?.data
+      if (responseData?.error?.code === 'phone_not_verified' && responseData.data?.verification_id) {
+        navigate('/verify-phone', {
+          replace: true,
+          state: {
+            verificationId: responseData.data.verification_id,
+            phoneMasked: responseData.data.phone_masked,
+          },
+        })
+      }
     }
   }
 
