@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../auth/hooks/useAuth'
@@ -6,6 +6,7 @@ import { subscriptionsApi } from './subscriptionsApi'
 import { formatUsdPrice } from '../../lib/money'
 import { MyWorkspaceSidebar } from '../marketplace/components/MyWorkspaceSidebar'
 import { UnifiedTopbar } from '../marketplace/components/UnifiedTopbar'
+import { extractFieldErrors, focusFirstInvalidField } from '../../lib/formValidation'
 
 export default function AdminSubscriptionPlansPage() {
   const client = useQueryClient()
@@ -17,6 +18,8 @@ export default function AdminSubscriptionPlansPage() {
     enabled: isAdmin,
   })
   const [basePrice, setBasePrice] = useState('')
+  const baseFormRef = useRef<HTMLFormElement>(null)
+  const [baseClientError, setBaseClientError] = useState('')
   const [multipliers, setMultipliers] = useState<Record<number, string>>({})
 
   useEffect(() => {
@@ -54,11 +57,28 @@ export default function AdminSubscriptionPlansPage() {
 
   function submitBasePrice(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    saveBase.mutate(Number(basePrice))
+    const amount = Number(basePrice)
+    if (!basePrice || !Number.isFinite(amount) || amount <= 0 || amount > 999999999) {
+      setBaseClientError('Aylıq baza qiymətini düzgün daxil edin.')
+      focusFirstInvalidField(baseFormRef.current, { monthly_base_price_usd: 'Aylıq baza qiymətini düzgün daxil edin.' })
+      return
+    }
+    setBaseClientError('')
+    saveBase.mutate(amount)
   }
 
   if (auth.isLoading) return <div className="app-shell" data-theme="light"><MyWorkspaceSidebar /><div className="workspace"><UnifiedTopbar page="Abunəlik qiymətləri" /><main className="content-area">İstifadəçi məlumatları yüklənir…</main></div></div>
   if (!isAdmin) return <div className="app-shell" data-theme="light"><MyWorkspaceSidebar /><div className="workspace"><UnifiedTopbar page="Abunəlik qiymətləri" /><main className="content-area"><section className="form-page"><h2>Giriş məhdudlaşdırılıb</h2><p>Bu bölmə yalnız administrator üçündür.</p><Link to="/" className="outline-action">Ana səhifəyə qayıt</Link></section></main></div></div>
+
+  const baseFieldErrors = useMemo(
+    () => ({ ...extractFieldErrors(saveBase.error), ...(baseClientError ? { monthly_base_price_usd: baseClientError } : {}) }),
+    [saveBase.error, baseClientError],
+  )
+  useEffect(() => {
+    if (saveBase.isError && Object.keys(baseFieldErrors).length > 0) {
+      focusFirstInvalidField(baseFormRef.current, baseFieldErrors)
+    }
+  }, [saveBase.isError, baseFieldErrors])
 
   const baseError = saveBase.error as { response?: { data?: { message?: string; error?: { message?: string } } } } | null
   const multiplierError = saveMultiplier.error as { response?: { data?: { message?: string; error?: { message?: string } } } } | null
@@ -77,7 +97,8 @@ export default function AdminSubscriptionPlansPage() {
           <div className="my-loads-section-heading"><div><h3>Vahid aylıq baza qiyməti</h3><p>Bütün ölkələr üçün ortaq məbləğ; hesablamada ölkə əmsalı vurulur.</p></div></div>
           <form className="data-form" onSubmit={submitBase}>
             <div className="data-form-grid">
-              <label className="data-field"><span>Aylıq baza qiyməti (USD) *</span><input required type="number" min="0.01" max="999999999" step="0.01" value={basePrice} onChange={event => setBasePrice(event.target.value)} /></label>
+              <label className="data-field"><span>Aylıq baza qiyməti (USD) *</span><input data-validation-field="monthly_base_price_usd" required type="number" min="0.01" max="999999999" step="0.01" value={basePrice} onChange={event => { setBaseClientError(''); saveBase.reset(); setBasePrice(event.target.value) }} />
+                {baseFieldErrors.monthly_base_price_usd && <small className="auth-error" role="alert">{baseFieldErrors.monthly_base_price_usd}</small>}</label>
             </div>
             <div className="data-form-actions"><button type="submit" className="primary-button" disabled={saveBase.isPending || !basePrice || Number(basePrice) <= 0}>{saveBase.isPending ? 'Yadda saxlanılır…' : 'Baza qiymətini yadda saxla'}</button></div>
           </form>
