@@ -28,6 +28,8 @@ export default function VehiclesPage() {
   })
 
   function edit(vehicle: Vehicle) {
+    save.reset()
+    setClientErrors({})
     setEditing(vehicle.id)
     setForm({
       name: vehicle.name, vehicle_type_id: String(vehicle.vehicle_type_id), brand: vehicle.brand ?? '',
@@ -102,18 +104,18 @@ export default function VehiclesPage() {
                   {fieldErrors.name && <small className="auth-error" role="alert">{fieldErrors.name}</small>}</label>
                 <label className="data-field"><span>Nəqliyyat növü *</span><select data-validation-field="vehicle_type_id" required value={form.vehicle_type_id} onChange={e => setField('vehicle_type_id', e.target.value)}><option value="">Seçin</option>{(types.data ?? []).map(x => <option key={x.id} value={x.id}>{x.name}</option>)}</select>
                   {fieldErrors.vehicle_type_id && <small className="auth-error" role="alert">{fieldErrors.vehicle_type_id}</small>}</label>
-                <label className="data-field"><span>Marka</span><input maxLength={60} value={form.brand} onChange={e => setForm(s => ({ ...s, brand: e.target.value }))} /></label>
-                <label className="data-field"><span>Model</span><input maxLength={60} value={form.model} onChange={e => setForm(s => ({ ...s, model: e.target.value }))} /></label>
+                <label className="data-field"><span>Marka</span><input maxLength={60} value={form.brand} onChange={e => setField('brand', e.target.value)} /></label>
+                <label className="data-field"><span>Model</span><input maxLength={60} value={form.model} onChange={e => setField('model', e.target.value)} /></label>
                 <label className="data-field"><span>Daşıma qabiliyyəti (kq) *</span><input data-validation-field="capacity_kg" required type="number" min="1" max="1000000" value={form.capacity_kg} onChange={e => setField('capacity_kg', e.target.value)} />
                   {fieldErrors.capacity_kg && <small className="auth-error" role="alert">{fieldErrors.capacity_kg}</small>}</label>
                 <label className="data-field"><span>Həcm (m³)</span><input data-validation-field="capacity_m3" type="number" min="0.01" step="0.01" value={form.capacity_m3} onChange={e => setField('capacity_m3', e.target.value)} />
                   {fieldErrors.capacity_m3 && <small className="auth-error" role="alert">{fieldErrors.capacity_m3}</small>}</label>
-                <label className="data-field"><span>Kuzov / qoşqu tipi</span><input maxLength={60} value={form.body_type} onChange={e => setForm(s => ({ ...s, body_type: e.target.value }))} /></label>
+                <label className="data-field"><span>Kuzov / qoşqu tipi</span><input maxLength={60} value={form.body_type} onChange={e => setField('body_type', e.target.value)} /></label>
                 <label className="data-field"><span>Qeydiyyat ölkəsi *</span><select data-validation-field="reg_country_id" required value={form.reg_country_id} onChange={e => setField('reg_country_id', e.target.value)}><option value="">Ölkə seçin</option>{(countries.data ?? []).map(x => <option key={x.id} value={x.id}>{x.name}</option>)}</select>
                   {fieldErrors.reg_country_id && <small className="auth-error" role="alert">{fieldErrors.reg_country_id}</small>}</label>
-              </div><div className="data-checkbox-row"><label><input type="checkbox" checked={form.is_refrigerated} onChange={e => setForm(s => ({ ...s, is_refrigerated: e.target.checked }))} /> Soyuducu avadanlıq var</label></div>
+              </div><div className="data-checkbox-row"><label><input type="checkbox" checked={form.is_refrigerated} onChange={e => setField('is_refrigerated', e.target.checked)} /> Soyuducu avadanlıq var</label></div>
               {errorText && <p className="auth-error" role="alert">{errorText}</p>}
-              <div className="data-form-actions">{editing && <button type="button" className="outline-action" onClick={() => { setForm(blank); setEditing(null) }}>Redaktədən çıx</button>}<button className="primary-button" type="submit" disabled={save.isPending || !types.data?.length || !countries.data?.length}>{save.isPending ? 'Saxlanılır…' : <><Plus size={16} /> {editing ? 'Dəyişiklikləri saxla' : 'Vasitə əlavə et'}</>}</button></div>
+              <div className="data-form-actions">{editing && <button type="button" className="outline-action" onClick={() => { save.reset(); setClientErrors({}); setForm(blank); setEditing(null) }}>Redaktədən çıx</button>}<button className="primary-button" type="submit" disabled={save.isPending || !types.data?.length || !countries.data?.length}>{save.isPending ? 'Saxlanılır…' : <><Plus size={16} /> {editing ? 'Dəyişiklikləri saxla' : 'Vasitə əlavə et'}</>}</button></div>
               </section>
             </form>}
             <section className="my-loads-section"><div className="my-loads-section-heading"><div><h3>Qeydiyyatlı vasitələr</h3><p>{vehicles.data?.length ?? 0} aktiv vasitə</p></div></div>
