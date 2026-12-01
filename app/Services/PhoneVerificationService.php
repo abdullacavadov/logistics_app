@@ -70,7 +70,7 @@ class PhoneVerificationService
                 ->lockForUpdate()
                 ->first();
 
-            if (!$challenge || $challenge->consumed_at || now()->greaterThan($challenge->expires_at)) {
+            if (!$challenge || $challenge->consumed_at) {
                 throw new RuntimeException('verification_unavailable');
             }
             if ($challenge->send_count >= 5) {
