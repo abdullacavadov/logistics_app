@@ -149,6 +149,14 @@ export default function SubscriptionPage() {
                       <span>{new Date(payment.created_at).toLocaleString('az-AZ')}</span>
                       <span>Baza: {payment.base_amount_usd === null ? '—' : formatUsdPrice(payment.base_amount_usd, 'USD')} · Əmsal: {payment.country_multiplier === null ? '—' : `×${Number(payment.country_multiplier).toFixed(4)}`}</span>
                       {payment.failure_reason && <span>{payment.failure_reason}</span>}
+                      {payment.status === 'processing' && <button
+                        type="button"
+                        className="outline-action"
+                        disabled={refreshPayment.isPending}
+                        onClick={() => refreshPayment.mutate(payment.id)}
+                      >
+                        {refreshPayment.isPending && refreshPayment.variables === payment.id ? 'Yoxlanılır…' : 'Bank statusunu yoxla'}
+                      </button>}
                     </div>
                   </div>
                   <div className="my-load-card-aside"><small>{payment.paid_at ? 'Ödəniş tarixi' : 'Məbləğ'}</small><strong>{formatUsdPrice(payment.amount, 'USD')}</strong>{payment.paid_at && <small>{new Date(payment.paid_at).toLocaleDateString('az-AZ')}</small>}</div>
@@ -157,51 +165,6 @@ export default function SubscriptionPage() {
           </section>
         </>}
 
-        {isCarrier && <section className="my-loads-section">
-          <div className="my-loads-section-heading">
-            <div><h3>Ödəniş tarixçəsi</h3><p>Son 30 ödəniş cəhdi və onların USD məbləğləri.</p></div>
-            <button className="my-loads-refresh" onClick={() => payments.refetch()} disabled={payments.isFetching}>Yenilə</button>
-          </div>
-          {payments.isLoading ? <div className="my-loads-state">Ödəniş tarixçəsi yüklənir…</div>
-            : payments.isError ? <div className="my-loads-state">Ödəniş tarixçəsini əldə etmək mümkün olmadı.</div>
-            : !payments.data?.length ? <div className="my-loads-state">Hələ ödəniş qeydi yoxdur.</div>
-            : <div className="my-loads-list">{payments.data.map(payment => {
-              const statusLabels: Record<string, string> = {
-                initiated: 'Başladılıb',
-                processing: 'Yoxlanılır',
-                success: 'Uğurlu',
-                failed: 'Uğursuz',
-                cancelled: 'Ləğv edilib',
-                refunded: 'Geri qaytarılıb',
-              }
-              return <article className="my-load-card" key={payment.id}>
-                <div className="my-load-card-main">
-                  <div className="my-load-card-top">
-                    <span className="my-load-id">PAY-{payment.id}</span>
-                    <span className={payment.status === 'success' ? 'my-load-status status-published' : 'my-load-status'}>{statusLabels[payment.status] ?? payment.status}</span>
-                  </div>
-                  <h4>{formatUsdPrice(payment.amount, 'USD')}</h4>
-                  <div className="my-load-meta">
-                    <span>{new Date(payment.created_at).toLocaleString('az-AZ')}</span>
-                    {payment.country_name && <span>{payment.country_name}</span>}
-                    {payment.country_multiplier != null && <span>Əmsal ×{Number(payment.country_multiplier).toFixed(4)}</span>}
-                    {payment.base_amount_usd != null && <span>Baza {formatUsdPrice(payment.base_amount_usd, 'USD')}</span>}
-                    {payment.provider_status && <span>Bank: {payment.provider_status}</span>}
-                    {payment.attempt_number > 1 && <span>Cəhd №{payment.attempt_number}</span>}
-                  </div>
-                  {payment.failure_reason && <p className="auth-error">{payment.failure_reason}</p>}
-                  {payment.status === 'processing' && <button
-                    type="button"
-                    className="outline-action"
-                    disabled={refreshPayment.isPending}
-                    onClick={() => refreshPayment.mutate(payment.id)}
-                  >
-                    {refreshPayment.isPending && refreshPayment.variables === payment.id ? 'Yoxlanılır…' : 'Bank statusunu yoxla'}
-                  </button>}
-                </div>
-              </article>
-            })}</div>}
-        </section>}
       </section></main>
     </div></div>
   )
