@@ -83,6 +83,19 @@ class PaymentController extends Controller
                 ];
             }
 
+            // A manual re-subscription replaces exhausted retry state; it must not leave an old retry loop running.
+            DB::table('subscriptions')
+                ->where('user_id', $user->id)
+                ->where('kind', 'carrier')
+                ->where('status', 'grace')
+                ->where('ends_at', '<', now())
+                ->update([
+                    'status' => 'payment_failed',
+                    'auto_renew' => false,
+                    'next_payment_at' => null,
+                    'updated_at' => now(),
+                ]);
+
             $subscriptionId = DB::table('subscriptions')->insertGetId([
                 'user_id' => $user->id,
                 'kind' => 'carrier',
