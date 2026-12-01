@@ -377,7 +377,7 @@ class LoadController extends Controller
                 'user_id' => $viewer->id,
                 'role' => 'admin',
             ])->exists();
-            $isPaidCarrier = DB::table('user_roles')->where([
+            $isPaidCarrier = (bool) $viewer->phone_verified_at && DB::table('user_roles')->where([
                 'user_id' => $viewer->id,
                 'role' => 'carrier',
             ])->exists() && app(SubscriptionService::class)->hasActiveCarrierSubscription((int) $viewer->id);
