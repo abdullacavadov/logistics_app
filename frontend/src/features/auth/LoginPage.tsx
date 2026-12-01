@@ -40,7 +40,8 @@ export default function LoginPage() {
   }
 
   const error = loginMutation.error as AxiosError<ApiError> | null
-  const errorMessage = error?.response?.data?.error?.message
+  const errorData = error?.response?.data as (ApiError & { data?: { verification_id?: string; phone_masked?: string } }) | undefined
+  const errorMessage = errorData?.error?.message
     ?? error?.response?.data?.message
     ?? (loginMutation.isError ? 'Giriş zamanı xəta baş verdi. Məlumatları yoxlayın.' : '')
 
