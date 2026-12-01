@@ -7,30 +7,20 @@ use App\Services\SubscriptionService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
-/**
- * Country-based, per-vehicle subscription pricing.
- * Payment execution is intentionally separate from price administration.
- */
 class SubscriptionController extends Controller
 {
-    public function plans(Request $request)
+    /** One monthly USD base price; country multiplier is applied only to the signed-in user's profile country. */
+    public function plans()
     {
-        $data = $request->validate([
-            'country_id' => 'nullable|integer|exists:countries,id',
-            'kind' => 'nullable|in:carrier,business_place',
-        ]);
+        $settings = DB::table('subscription_settings')->where('id', 1)->first();
 
-        $query = DB::table('subscription_plans as p')
-            ->join('countries as c', 'c.id', '=', 'p.country_id')
-            ->where('p.is_active', 1)
-            ->where('p.effective_from', '<=', now())
-            ->select('p.id', 'p.kind', 'p.country_id', 'c.iso2', 'c.name as country_name',
-                'p.price as unit_price', 'p.currency', 'p.duration_months', 'p.effective_from');
-
-        if (!empty($data['country_id'])) $query->where('p.country_id', $data['country_id']);
-        if (!empty($data['kind'])) $query->where('p.kind', $data['kind']);
-
-        return response()->json(['data' => $query->orderBy('c.name')->get()]);
+        return response()->json(['data' => $settings ? [[
+            'id' => 1,
+            'kind' => 'carrier',
+            'unit_price' => (float) $settings->monthly_base_price_usd,
+            'currency' => 'USD',
+            'duration_months' => 1,
+        ]] : []]);
     }
 
     public function adminIndex(Request $request)
@@ -38,142 +28,164 @@ class SubscriptionController extends Controller
         if (!$this->isAdmin($request)) return $this->forbidden();
 
         return response()->json([
-            'data' => DB::table('subscription_plans as p')
-                ->join('countries as c', 'c.id', '=', 'p.country_id')
-                ->select('p.id', 'p.kind', 'p.country_id', 'c.iso2', 'c.name as country_name',
-                    'p.price', 'p.currency', 'p.duration_months', 'p.is_active', 'p.effective_from')
-                ->orderBy('c.name')->orderByDesc('p.effective_from')->get(),
+            'data' => [
+                'settings' => DB::table('subscription_settings')->where('id', 1)->first(),
+                'countries' => DB::table('countries')
+                    ->select('id', 'iso2', 'name', 'subscription_multiplier', 'is_active')
+                    ->orderBy('name')
+                    ->get(),
+            ],
         ]);
     }
 
-    /**
-     * Create a new price version and deactivate the previous active version.
-     * Existing subscriptions keep their plan_id and historical payment amounts.
-     */
-    public function storePlan(Request $request)
+    public function updateSettings(Request $request)
     {
         if (!$this->isAdmin($request)) return $this->forbidden();
 
         $data = $request->validate([
-            'kind' => 'required|in:carrier,business_place',
-            'country_id' => 'required|integer|exists:countries,id',
-            'price' => 'required|numeric|min:0|max:999999999',
-            'currency' => 'sometimes|nullable|string|size:3',
-            'duration_months' => 'nullable|integer|min:1|max:12',
+            'monthly_base_price_usd' => 'required|numeric|gt:0|max:999999999',
         ]);
 
-        if (!DB::table('countries')->where(['id' => $data['country_id'], 'is_active' => 1])->exists()) {
-            return response()->json(['error' => ['code' => 'inactive_country', 'message' => 'Ölkə aktiv deyil']], 422);
+        DB::table('subscription_settings')->where('id', 1)->update([
+            'monthly_base_price_usd' => round((float) $data['monthly_base_price_usd'], 2),
+            'updated_at' => now(),
+        ]);
+
+        return response()->json([
+            'data' => DB::table('subscription_settings')->where('id', 1)->first(),
+        ]);
+    }
+
+    public function updateCountryMultiplier(Request $request, int $countryId)
+    {
+        if (!$this->isAdmin($request)) return $this->forbidden();
+
+        $data = $request->validate([
+            'subscription_multiplier' => 'required|numeric|gt:0|max:100',
+        ]);
+
+        $updated = DB::table('countries')->where('id', $countryId)->update([
+            'subscription_multiplier' => round((float) $data['subscription_multiplier'], 4),
+        ]);
+
+        if (!$updated) {
+            return response()->json([
+                'error' => ['code' => 'country_not_found', 'message' => 'Ölkə tapılmadı.'],
+            ], 404);
         }
 
-        $planId = DB::transaction(function () use ($request, $data) {
-            DB::table('countries')->where('id', $data['country_id'])->lockForUpdate()->first();
-
-            DB::table('subscription_plans')
-                ->where('kind', $data['kind'])
-                ->where('country_id', $data['country_id'])
-                ->where('is_active', 1)
-                ->lockForUpdate()
-                ->update(['is_active' => 0, 'effective_from' => DB::raw('effective_from'), 'updated_at' => now()]);
-
-            $id = DB::table('subscription_plans')->insertGetId([
-                'kind' => $data['kind'],
-                'country_id' => $data['country_id'],
-                'price' => $data['price'],
-                'currency' => 'USD',
-                'duration_months' => $data['duration_months'] ?? 1,
-                'is_active' => 1,
-                'effective_from' => now(),
-                'created_at' => now(),
-                'updated_at' => now(),
-            ]);
-
-            DB::table('audit_logs')->insert([
-                'actor_id' => $request->user()->id,
-                'action' => 'subscription_plan.create',
-                'entity' => 'subscription_plan',
-                'entity_id' => $id,
-                'new_values' => json_encode([
-                    'kind' => $data['kind'],
-                    'country_id' => $data['country_id'],
-                    'price' => $data['price'],
-                    'currency' => 'USD',
-                    'duration_months' => $data['duration_months'] ?? 1,
-                ], JSON_UNESCAPED_UNICODE),
-                'ip' => $request->ip(),
-                'created_at' => now(),
-            ]);
-
-            return $id;
-        });
-
-        return response()->json(['data' => DB::table('subscription_plans')->find($planId)], 201);
+        return response()->json([
+            'data' => DB::table('countries')
+                ->select('id', 'iso2', 'name', 'subscription_multiplier', 'is_active')
+                ->find($countryId),
+        ]);
     }
 
     public function quote(Request $request)
     {
         $user = $request->user();
         if (!DB::table('user_roles')->where(['user_id' => $user->id, 'role' => 'carrier'])->exists()) {
-            return response()->json(['error' => ['code' => 'not_carrier', 'message' => 'Daşıyıcı hüququ lazımdır']], 403);
+            return response()->json([
+                'error' => ['code' => 'not_carrier', 'message' => 'Daşıyıcı hüququ lazımdır'],
+            ], 403);
         }
 
-        $company = DB::table('companies')->where('user_id', $user->id)->orderBy('id')->first();
-        $countryId = $company->country_id ?? $user->country_id;
-
-        if (!$countryId) {
-            return response()->json(['error' => ['code' => 'country_required', 'message' => 'Hesabın qeydiyyat ölkəsi müəyyən edilməyib']], 422);
+        if (!$user->country_id) {
+            return response()->json([
+                'error' => ['code' => 'country_required', 'message' => 'Profilinizdə qeydiyyat ölkəsi seçilməyib.'],
+            ], 422);
         }
 
-        $vehicles = DB::table('vehicles')->where('is_active', 1);
-        if ($company) {
-            $vehicleCount = $vehicles->where(function ($query) use ($company, $user) {
-                $query->where('company_id', $company->id)
-                    ->orWhere('user_id', $user->id);
-            })->count();
-        } else {
-            $vehicleCount = $vehicles->where('user_id', $user->id)->count();
+        $country = DB::table('countries')
+            ->where('id', $user->country_id)
+            ->where('is_active', 1)
+            ->first();
+
+        if (!$country) {
+            return response()->json([
+                'error' => ['code' => 'country_unavailable', 'message' => 'Profil ölkəniz aktiv deyil.'],
+            ], 422);
         }
 
-        if ($vehicleCount < 1) {
-            return response()->json(['error' => ['code' => 'vehicle_required', 'message' => 'Abunəlik qiyməti üçün əvvəlcə aktiv nəqliyyat vasitəsi qeydiyyatdan keçirin']], 422);
+        $settings = DB::table('subscription_settings')->where('id', 1)->first();
+        $basePrice = (float) ($settings->monthly_base_price_usd ?? 0);
+        $multiplier = (float) ($country->subscription_multiplier ?? 1);
+
+        if ($basePrice <= 0 || $multiplier <= 0) {
+            return response()->json([
+                'error' => ['code' => 'price_not_configured', 'message' => 'Abunəlik qiyməti hələ administrator tərəfindən təyin edilməyib.'],
+            ], 503);
         }
 
-        $plan = DB::table('subscription_plans')
-            ->where(['kind' => 'carrier', 'country_id' => $countryId, 'is_active' => 1])
-            ->where('effective_from', '<=', now())
-            ->orderByDesc('effective_from')->first();
-
-        if (!$plan) {
-            return response()->json(['error' => ['code' => 'plan_unavailable', 'message' => 'Bu ölkə üçün aktiv tarif təyin edilməyib']], 404);
-        }
-
-        $subtotal = round((float) $plan->price * $vehicleCount, 2);
+        $total = round($basePrice * $multiplier, 2);
 
         return response()->json(['data' => [
-            'plan_id' => $plan->id,
-            'country_id' => $countryId,
-            'unit_price' => (float) $plan->price,
-            'vehicle_count' => $vehicleCount,
-            'subtotal' => $subtotal,
-            'discount' => 0,
-            'total' => $subtotal,
-            'currency' => $plan->currency,
-            'duration_months' => $plan->duration_months,
-            'payment_available' => false,
+            'country_id' => $country->id,
+            'country_iso2' => $country->iso2,
+            'country_name' => $country->name,
+            'base_monthly_price_usd' => $basePrice,
+            'country_multiplier' => $multiplier,
+            'total' => $total,
+            'currency' => 'USD',
+            'billing_period' => 'monthly',
+            'payment_available' => (bool) config('services.kapital_bank.username')
+                && (bool) config('services.kapital_bank.password')
+                && (bool) config('services.kapital_bank.base_url'),
         ]]);
     }
 
     public function mine(Request $request, SubscriptionService $subscriptions)
     {
-        $subscription = DB::table('subscriptions')
-            ->where('user_id', $request->user()->id)
-            ->where('kind', 'carrier')
-            ->orderByDesc('id')->first();
+        $subscription = DB::table('subscriptions as s')
+            ->leftJoin('payment_methods as pm', 'pm.id', '=', 's.payment_method_id')
+            ->where('s.user_id', $request->user()->id)
+            ->where('s.kind', 'carrier')
+            ->orderByDesc('s.id')
+            ->select(
+                's.*',
+                'pm.display_name as payment_card_display_name',
+                'pm.brand as payment_card_brand',
+                'pm.expiration as payment_card_expiration',
+                'pm.status as payment_card_status'
+            )
+            ->first();
 
         return response()->json(['data' => [
             'subscription' => $subscription,
             'is_active' => $subscriptions->hasActiveCarrierSubscription($request->user()->id),
         ]]);
+    }
+
+    public function cancel(Request $request)
+    {
+        $subscription = DB::table('subscriptions')
+            ->where('user_id', $request->user()->id)
+            ->where('kind', 'carrier')
+            ->whereIn('status', ['active', 'grace'])
+            ->orderByDesc('id')
+            ->first();
+
+        if (!$subscription) {
+            return response()->json([
+                'error' => ['code' => 'subscription_not_found', 'message' => 'Aktiv abunəlik tapılmadı.'],
+            ], 404);
+        }
+
+        DB::table('subscriptions')->where('id', $subscription->id)->update([
+            'auto_renew' => false,
+            'status' => 'cancelled',
+            'cancelled_at' => now(),
+            'cancel_reason' => 'user_cancelled',
+            'updated_at' => now(),
+        ]);
+
+        return response()->json([
+            'data' => [
+                'cancelled' => true,
+                'ends_at' => $subscription->ends_at,
+                'message' => 'Avtomatik yenilənmə dayandırıldı. Ödənilmiş müddət bitənədək giriş aktiv qalacaq.',
+            ],
+        ]);
     }
 
     private function isAdmin(Request $request): bool
@@ -186,6 +198,8 @@ class SubscriptionController extends Controller
 
     private function forbidden()
     {
-        return response()->json(['error' => ['code' => 'forbidden', 'message' => 'Administrator hüququ tələb olunur']], 403);
+        return response()->json([
+            'error' => ['code' => 'forbidden', 'message' => 'Administrator hüququ tələb olunur'],
+        ], 403);
     }
 }
