@@ -39,6 +39,7 @@ Route::prefix('v1')->group(function () {
         Route::get('my/subscription', [SubscriptionController::class, 'mine']);
         Route::get('subscription/quote', [SubscriptionController::class, 'quote']);
         Route::get('subscription/payments', [SubscriptionController::class, 'paymentHistory']);
+        Route::get('subscription/payments/{paymentId}/refresh', [PaymentController::class, 'refresh'])->whereNumber('paymentId');
         Route::post('subscription/checkout', [PaymentController::class, 'checkout']);
         Route::get('admin/subscription-settings', [SubscriptionController::class, 'adminIndex']);
         Route::put('admin/subscription-settings', [SubscriptionController::class, 'updateSettings']);
