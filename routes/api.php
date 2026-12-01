@@ -5,6 +5,7 @@ use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\CarrierRouteController;
 use App\Http\Controllers\Api\V1\CatalogController;
 use App\Http\Controllers\Api\V1\LoadController;
+use App\Http\Controllers\Api\V1\PaymentController;
 use App\Http\Controllers\Api\V1\SubscriptionController;
 use App\Http\Controllers\Api\V1\VehicleController;
 use App\Http\Controllers\Api\V1\VehicleOfferController;
@@ -29,6 +30,7 @@ Route::prefix('v1')->group(function () {
     Route::get('offers', [VehicleOfferController::class, 'index'])->middleware('throttle:60,1');
     Route::get('routes', [CarrierRouteController::class, 'index'])->middleware('throttle:60,1');
     Route::get('subscription-plans', [SubscriptionController::class, 'plans'])->middleware('throttle:60,1');
+    Route::get('payments/kapital/return', [PaymentController::class, 'return'])->name('kapital.payment.return')->middleware('throttle:30,1');
 
     Route::middleware(['auth:sanctum', EnsurePhoneIsVerified::class, 'throttle:60,1'])->group(function () {
         Route::get('auth/me', [AuthController::class, 'me']);
@@ -36,6 +38,7 @@ Route::prefix('v1')->group(function () {
         Route::get('my/loads', [LoadController::class, 'mine']);
         Route::get('my/subscription', [SubscriptionController::class, 'mine']);
         Route::get('subscription/quote', [SubscriptionController::class, 'quote']);
+        Route::post('subscription/checkout', [PaymentController::class, 'checkout']);
         Route::get('admin/subscription-plans', [SubscriptionController::class, 'adminIndex']);
         Route::put('admin/subscription-settings', [SubscriptionController::class, 'updateSettings']);
         Route::put('admin/countries/{countryId}/subscription-multiplier', [SubscriptionController::class, 'updateCountryMultiplier'])->whereNumber('countryId');
