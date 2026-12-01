@@ -161,6 +161,7 @@ class SubscriptionController extends Controller
     {
         $payments = DB::table('payments as p')
             ->where('p.user_id', $request->user()->id)
+            ->where('p.currency', 'USD')
             ->whereExists(function ($query) {
                 $query->select(DB::raw(1))
                     ->from('subscriptions as s')
