@@ -12,12 +12,10 @@ import { faTelegram, faWhatsapp } from '@fortawesome/free-brands-svg-icons'
 import { useLoad } from './hooks/useLoads'
 import type { Load } from './types'
 import LoadOriginMap from './LoadOriginMap'
-import { MarketplaceTopbar } from '../marketplace/components/MarketplaceTopbar'
-import { useAuth, useLogout } from '../auth/hooks/useAuth'
+import { UnifiedTopbar } from '../marketplace/components/UnifiedTopbar'
+import { useAuth } from '../auth/hooks/useAuth'
 import { formatUsdPrice } from '../../lib/money'
-import { MarketplaceSidebar } from '../marketplace/components/MarketplaceSidebar'
-import { MarketplaceMobileNav } from '../marketplace/components/MarketplaceMobileNav'
-import { pagePaths, primaryNav, secondaryNav } from '../marketplace/config/navigation'
+import { MyWorkspaceSidebar } from '../marketplace/components/MyWorkspaceSidebar'
 
 function hasValue(value: unknown): boolean {
   return value !== null && value !== undefined && value !== ''
@@ -271,34 +269,10 @@ export default function LoadDetailsPage() {
   const changePage = (label: string) => { navigate(pagePaths[label] ?? '/'); setShowMobileMenu(false) }
 
   return (
-    <div className="app-shell load-details-shell" data-theme={theme}>
-      <MarketplaceSidebar theme={theme} page={page} onNavigate={changePage} />
+    <div className="app-shell load-details-shell" data-theme="light">
+      <MyWorkspaceSidebar />
       <div className="workspace">
-        <MarketplaceTopbar
-          page="Yük detalları"
-          theme={theme}
-          country={country}
-          onCountryChange={setCountry}
-          onNavigate={changePage}
-          onToggleTheme={() => setTheme(theme === 'light' ? 'dark' : 'light')}
-          showNotices={showNotices}
-          onToggleNotices={() => setShowNotices(value => !value)}
-          onLogin={() => navigate('/login')}
-          userName={auth.data?.data.user.name ?? null}
-          onLogout={() => logout.mutate()}
-          onToggleMobileMenu={() => setShowMobileMenu(value => !value)}
-        />
-        {showMobileMenu && (
-          <div className="mobile-menu-panel">
-            {primaryNav.map(({ label, icon: Icon }) => (
-              <button key={label} onClick={() => changePage(label)}><Icon size={18} />{label}</button>
-            ))}
-            <div className="nav-divider" />
-            {secondaryNav.map(({ label, icon: Icon }) => (
-              <button key={label} onClick={() => changePage(label)}><Icon size={18} />{label}</button>
-            ))}
-          </div>
-        )}
+        <UnifiedTopbar page="Yük detalları" />
       <main className="load-details-page">
         <header className="load-details-top">
           <button type="button" className="load-details-back" onClick={() => navigate(-1)}>
@@ -323,7 +297,6 @@ export default function LoadDetailsPage() {
         )}
       </main>
       </div>
-      <MarketplaceMobileNav page={page} onNavigate={changePage} onToggleMore={() => setShowMobileMenu(value => !value)} />
       <LoadOriginMap open={mapOpen} onClose={() => setMapOpen(false)} focusLoadId={loadId ?? undefined} />
     </div>
   )
