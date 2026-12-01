@@ -13,7 +13,7 @@ async function getCurrentUser(): Promise<AuthResponse | null> {
   } catch (error) {
     if (typeof error === 'object' && error !== null && 'response' in error) {
       const status = (error as { response?: { status?: number } }).response?.status
-      if (status === 401 || status === 419) return null
+      if (status === 401 || status === 403 || status === 419) return null
     }
     throw error
   }
