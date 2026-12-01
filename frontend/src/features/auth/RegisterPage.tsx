@@ -120,7 +120,7 @@ export default function RegisterPage() {
             <div className="auth-form-row">
               <label className="auth-field">
                 <span>Telefon <small>(məcburidir)</small></span>
-                <div className="auth-input-wrap auth-phone-input-wrap"><PhoneNumberField name="phone" required countryIso2={phoneCountryIso2} value={phone} onCountryChange={iso2 => { setPhoneCountryIso2(iso2); setPhone(''); setPhoneError('') }} onChange={value => { setPhone(value); setPhoneError('') }} /></div>
+                <div className="auth-input-wrap auth-phone-input-wrap"><PhoneNumberField name="phone" required countryIso2={phoneCountryIso2} value={phone} onCountryChange={iso2 => { registerMutation.reset(); setPhoneCountryIso2(iso2); setPhone(''); setPhoneError('') }} onChange={value => { registerMutation.reset(); setPhone(value); setPhoneError('') }} /></div>
                 {(phoneError || fieldErrors.phone) && <small className="auth-error" role="alert">{phoneError || fieldErrors.phone}</small>}
               </label>
               <label className="auth-field">
@@ -131,7 +131,7 @@ export default function RegisterPage() {
             </div>
             <label className="auth-field">
               <span>Qeydiyyat ölkəsi</span>
-              <select name="country_id" data-validation-field="country_id" className="auth-select" value={countryId} onChange={e => { setCountryId(e.target.value); const selected = countries.data?.find(country => country.id === Number(e.target.value)); if (selected) { setPhoneCountryIso2(selected.iso2); setPhone(''); setPhoneError('') } }} required disabled={countries.isLoading || countries.isError}>
+              <select name="country_id" data-validation-field="country_id" className="auth-select" value={countryId} onChange={e => { registerMutation.reset(); setCountryId(e.target.value); const selected = countries.data?.find(country => country.id === Number(e.target.value)); if (selected) { setPhoneCountryIso2(selected.iso2); setPhone(''); setPhoneError('') } }} required disabled={countries.isLoading || countries.isError}>
                 <option value="">{countries.isLoading ? 'Ölkələr yüklənir…' : 'Ölkə seçin'}</option>
                 {(countries.data ?? []).map(country => <option key={country.id} value={country.id}>{country.name}</option>)}
               </select>
@@ -140,25 +140,26 @@ export default function RegisterPage() {
             </label>
             <label className="auth-field">
               <span>Hesab növü</span>
-              <select name="role" data-validation-field="role" className="auth-select" value={role} onChange={e => setRole(e.target.value as RegisterPayload['role'])}>
+              <select name="role" data-validation-field="role" className="auth-select" value={role} onChange={e => { registerMutation.reset(); setRole(e.target.value as RegisterPayload['role']) }}>
                 <option value="shipper">Yük sahibi</option>
                 <option value="carrier">Daşıyıcı</option>
                 <option value="business_owner">Biznes sahibi</option>
               </select>
+              {fieldErrors.role && <small className="auth-error" role="alert">{fieldErrors.role}</small>}
             </label>
             <div className="auth-form-row">
               <label className="auth-field">
                 <span>Şifrə</span>
-                <div className="auth-input-wrap"><LockKeyhole size={18} /><input name="password" data-validation-field="password" required minLength={8} autoComplete="new-password" type={showPassword ? 'text' : 'password'} value={password} onChange={e => setPassword(e.target.value)} placeholder="Minimum 8 simvol" /><button className="auth-password-toggle" type="button" onClick={() => setShowPassword(!showPassword)} aria-label={showPassword ? "Şifrəni gizlət" : "Şifrəni göstər"}>{showPassword ? <EyeOff size={17} /> : <Eye size={17} />}</button></div>
+                <div className="auth-input-wrap"><LockKeyhole size={18} /><input name="password" data-validation-field="password" required minLength={8} autoComplete="new-password" type={showPassword ? 'text' : 'password'} value={password} onChange={e => { registerMutation.reset(); setPassword(e.target.value) }} placeholder="Minimum 8 simvol" /><button className="auth-password-toggle" type="button" onClick={() => setShowPassword(!showPassword)} aria-label={showPassword ? "Şifrəni gizlət" : "Şifrəni göstər"}>{showPassword ? <EyeOff size={17} /> : <Eye size={17} />}</button></div>
                 {fieldErrors.password && <small className="auth-error" role="alert">{fieldErrors.password}</small>}
               </label>
               <label className="auth-field">
                 <span>Şifrənin təkrarı</span>
-                <div className="auth-input-wrap"><LockKeyhole size={18} /><input name="password_confirmation" data-validation-field="password" required minLength={8} autoComplete="new-password" type={showPassword ? 'text' : 'password'} value={passwordConfirmation} onChange={e => setPasswordConfirmation(e.target.value)} placeholder="Şifrəni təkrarlayın" /><button className="auth-password-toggle" type="button" onClick={() => setShowPassword(!showPassword)} aria-label={showPassword ? "Şifrəni gizlət" : "Şifrəni göstər"}>{showPassword ? <EyeOff size={17} /> : <Eye size={17} />}</button></div>
+                <div className="auth-input-wrap"><LockKeyhole size={18} /><input name="password_confirmation" data-validation-field="password" required minLength={8} autoComplete="new-password" type={showPassword ? 'text' : 'password'} value={passwordConfirmation} onChange={e => { registerMutation.reset(); setPasswordConfirmation(e.target.value) }} placeholder="Şifrəni təkrarlayın" /><button className="auth-password-toggle" type="button" onClick={() => setShowPassword(!showPassword)} aria-label={showPassword ? "Şifrəni gizlət" : "Şifrəni göstər"}>{showPassword ? <EyeOff size={17} /> : <Eye size={17} />}</button></div>
               </label>
             </div>
             <label className="auth-terms">
-              <input name="terms" data-validation-field="terms" type="checkbox" checked={terms} onChange={e => setTerms(e.target.checked)} required />
+              <input name="terms" data-validation-field="terms" type="checkbox" checked={terms} onChange={e => { registerMutation.reset(); setTerms(e.target.checked) }} required />
               <span>Qeydiyyatdan keçməklə <Link to="/terms" target="_blank">İstifadə şərtlərini</Link> qəbul edirəm.</span>
               {fieldErrors.terms && <small className="auth-error" role="alert">{fieldErrors.terms}</small>}
             </label>
