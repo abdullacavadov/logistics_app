@@ -1,5 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { authApi, type AuthResponse, type RegisterPayload } from '../api/authApi'
+import {
+  authApi,
+  type AuthResponse,
+  type RegisterPayload,
+} from '../api/authApi'
 
 export const authQueryKey = ['auth', 'me'] as const
 
@@ -37,13 +41,25 @@ export function useLogin() {
 }
 
 export function useRegister() {
+  return useMutation({
+    mutationFn: (payload: RegisterPayload) => authApi.register(payload),
+  })
+}
+
+export function useVerifyPhone() {
   const queryClient = useQueryClient()
 
   return useMutation({
-    mutationFn: (payload: RegisterPayload) => authApi.register(payload),
+    mutationFn: authApi.verifyPhone,
     onSuccess: (response) => {
       queryClient.setQueryData(authQueryKey, response)
     },
+  })
+}
+
+export function useResendPhoneCode() {
+  return useMutation({
+    mutationFn: authApi.resendPhoneCode,
   })
 }
 
