@@ -38,7 +38,7 @@ export function focusFirstInvalidField(
   ).find((element) => {
     const fields = [
       element.dataset.validationField,
-      ...(element.dataset.validationFields ?? '').split(/\\s+/),
+      ...(element.dataset.validationFields ?? '').split(/\s+/),
     ].filter(Boolean)
     return fields.includes(firstField)
   })
