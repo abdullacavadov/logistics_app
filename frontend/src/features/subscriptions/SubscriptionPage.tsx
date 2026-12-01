@@ -96,6 +96,9 @@ export default function SubscriptionPage() {
               {!isActive && <button className="primary-button" onClick={() => checkout.mutate()} disabled={checkout.isPending || !quote.data?.payment_available}>
                 {checkout.isPending ? 'Bank səhifəsi hazırlanır…' : 'Abunəliyi al və kartı yadda saxla'}
               </button>}
+              {isActive && subscription?.status === 'grace' && <button className="primary-button" onClick={() => checkout.mutate()} disabled={checkout.isPending || !quote.data?.payment_available}>
+                {checkout.isPending ? 'Bank səhifəsi hazırlanır…' : 'Kartı yenilə və ödənişi et'}
+              </button>}
               {isActive && subscription?.auto_renew && <button className="outline-action" onClick={() => cancel.mutate()} disabled={cancel.isPending}>
                 {cancel.isPending ? 'Dayandırılır…' : 'Avtomatik yenilənməni dayandır'}
               </button>}
