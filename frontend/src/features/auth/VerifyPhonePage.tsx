@@ -60,6 +60,7 @@ export default function VerifyPhonePage() {
       const response = await resendMutation.mutateAsync({ verification_id: verificationId })
       setCode('')
       setClientError('')
+      verifyMutation.reset()
       if (response.data.verification_id) {
         setSearchParams({ verification_id: response.data.verification_id }, { replace: true })
       }
@@ -119,7 +120,7 @@ export default function VerifyPhonePage() {
                   maxLength={6}
                   required
                   value={code}
-                  onChange={event => { verifyMutation.reset(); setClientError(''); setCode(event.target.value.replace(/\D/g, '').slice(0, 6)) }}
+                  onChange={event => { verifyMutation.reset(); resendMutation.reset(); setClientError(''); setCode(event.target.value.replace(/\D/g, '').slice(0, 6)) }}
                   placeholder="000000"
                 />
               </div>
