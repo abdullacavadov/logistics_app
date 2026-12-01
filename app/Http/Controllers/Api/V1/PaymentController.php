@@ -243,7 +243,20 @@ class PaymentController extends Controller
             ? DB::table('payments')->where('id', (int) $paymentId)->first()
             : null;
 
-        if (!$payment || !$payment->provider_order_id) {
+        if (!$payment) {
+            return $this->redirectToFrontend('failed');
+        }
+
+        if ($payment->period_applied) {
+            $hasSavedCard = DB::table('subscriptions')
+                ->where('id', $payment->subscription_id)
+                ->whereNotNull('payment_method_id')
+                ->exists();
+
+            return $this->redirectToFrontend($hasSavedCard ? 'success' : 'success_card_not_saved');
+        }
+
+        if (!$payment->provider_order_id) {
             return $this->redirectToFrontend('failed');
         }
 
