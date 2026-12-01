@@ -18,6 +18,7 @@ export default function LoginPage() {
   const auth = useAuth()
   const loginMutation = useLogin()
   const formRef = useRef<HTMLFormElement>(null)
+  const [clientErrors, setClientErrors] = useState<Record<string, string>>({})
   const navigate = useNavigate()
   const location = useLocation()
   const destination = (location.state as { from?: { pathname?: string } } | null)?.from?.pathname
@@ -29,10 +30,18 @@ export default function LoginPage() {
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const normalizedLogin = loginMode === 'phone' ? normalizePhoneNumber(login, phoneCountryIso2) : login.trim()
-    if (loginMode === 'phone' && !normalizedLogin) {
-      setPhoneError('Düzgün telefon nömrəsi daxil edin.')
+    const localErrors: Record<string, string> = {}
+    if (!login.trim()) localErrors.login = loginMode === 'phone' ? 'Telefon nömrəsi daxil edin.' : 'E-poçt ünvanını daxil edin.'
+    else if (loginMode === 'phone' && !normalizedLogin) localErrors.login = 'Düzgün telefon nömrəsi daxil edin.'
+    else if (loginMode === 'email' && !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(login.trim())) localErrors.login = 'E-poçt ünvanını düzgün daxil edin.'
+    if (!password) localErrors.password = 'Şifrəni daxil edin.'
+    if (Object.keys(localErrors).length > 0) {
+      setClientErrors(localErrors)
+      setPhoneError(localErrors.login ?? '')
+      focusFirstInvalidField(formRef.current, localErrors)
       return
     }
+    setClientErrors({})
     setPhoneError('')
     try {
       await loginMutation.mutateAsync({ login: normalizedLogin ?? login.trim(), password })
@@ -52,7 +61,10 @@ export default function LoginPage() {
 
   const error = loginMutation.error as AxiosError<ApiError> | null
   const errorData = error?.response?.data as (ApiError & { data?: { verification_id?: string; phone_masked?: string } }) | undefined
-  const fieldErrors = useMemo(() => extractFieldErrors(loginMutation.error), [loginMutation.error])
+  const fieldErrors = useMemo(
+    () => ({ ...extractFieldErrors(loginMutation.error), ...clientErrors }),
+    [loginMutation.error, clientErrors],
+  )
   useEffect(() => {
     if (loginMutation.isError && Object.keys(fieldErrors).length > 0) {
       focusFirstInvalidField(formRef.current, fieldErrors)
@@ -89,23 +101,23 @@ export default function LoginPage() {
           <span className="auth-eyebrow">XOŞ GƏLMİSİNİZ</span>
           <h2>Hesaba daxil olun</h2>
           <p className="auth-subtitle">Davam etmək üçün hesab məlumatlarınızı daxil edin.</p>
-          <form ref={formRef} className="auth-form" onSubmit={handleSubmit}>
+          <form ref={formRef} noValidate className="auth-form" onSubmit={handleSubmit}>
             <div className="auth-login-method" role="group" aria-label="Giriş üsulu">
-              <button type="button" className={loginMode === 'phone' ? 'active' : ''} onClick={() => { loginMutation.reset(); setLoginMode('phone'); setLogin(''); setPhoneError('') }}>Telefon</button>
-              <button type="button" className={loginMode === 'email' ? 'active' : ''} onClick={() => { loginMutation.reset(); setLoginMode('email'); setLogin(''); setPhoneError('') }}>E-poçt</button>
+              <button type="button" className={loginMode === 'phone' ? 'active' : ''} onClick={() => { loginMutation.reset(); setClientErrors({}); setLoginMode('phone'); setLogin(''); setPhoneError('') }}>Telefon</button>
+              <button type="button" className={loginMode === 'email' ? 'active' : ''} onClick={() => { loginMutation.reset(); setClientErrors({}); setLoginMode('email'); setLogin(''); setPhoneError('') }}>E-poçt</button>
             </div>
             {loginMode === 'phone' ? (
               <label className="auth-field">
                 <span>Telefon nömrəsi</span>
                 <div className="auth-input-wrap auth-phone-input-wrap">
-                  <PhoneNumberField name="login" countryIso2={phoneCountryIso2} value={login} onCountryChange={iso2 => { loginMutation.reset(); setPhoneCountryIso2(iso2); setLogin(''); setPhoneError('') }} onChange={value => { loginMutation.reset(); setLogin(value); setPhoneError('') }} autoComplete="tel" />
+                  <PhoneNumberField name="login" countryIso2={phoneCountryIso2} value={login} onCountryChange={iso2 => { loginMutation.reset(); setClientErrors({}); setPhoneCountryIso2(iso2); setLogin(''); setPhoneError('') }} onChange={value => { loginMutation.reset(); setClientErrors({}); setLogin(value); setPhoneError('') }} autoComplete="tel" />
                 </div>
                 {(phoneError || fieldErrors.login) && <small className="auth-error" role="alert">{phoneError || fieldErrors.login}</small>}
               </label>
             ) : (
               <label className="auth-field">
                 <span>E-poçt</span>
-                <div className="auth-input-wrap"><Mail size={18} /><input name="login" data-validation-field="login" type="email" autoComplete="username" required value={login} onChange={event => { loginMutation.reset(); setLogin(event.target.value) }} placeholder="name@example.com" /></div>
+                <div className="auth-input-wrap"><Mail size={18} /><input name="login" data-validation-field="login" type="email" autoComplete="username" required value={login} onChange={event => { loginMutation.reset(); setClientErrors({}); setLogin(event.target.value) }} placeholder="name@example.com" /></div>
                 {fieldErrors.login && <small className="auth-error" role="alert">{fieldErrors.login}</small>}
               </label>
             )}
@@ -113,7 +125,7 @@ export default function LoginPage() {
               <span>Şifrə</span>
               <div className="auth-input-wrap">
                 <LockKeyhole size={18} />
-                <input name="password" data-validation-field="password" autoComplete="current-password" type={showPassword ? 'text' : 'password'} required value={password} onChange={(event) => { loginMutation.reset(); setPassword(event.target.value) }} placeholder="Şifrənizi daxil edin" />
+                <input name="password" data-validation-field="password" autoComplete="current-password" type={showPassword ? 'text' : 'password'} required value={password} onChange={(event) => { loginMutation.reset(); setClientErrors({}); setPassword(event.target.value) }} placeholder="Şifrənizi daxil edin" />
                 <button className="auth-password-toggle" type="button" onClick={() => setShowPassword(!showPassword)} aria-label={showPassword ? 'Şifrəni gizlət' : 'Şifrəni göstər'}>
                   {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
                 </button>
