@@ -423,6 +423,12 @@ class LoadController extends Controller
         $detail->contact_access_allowed = $canAccessContact && $consentVisible;
         $detail->contact_visible = $consentVisible;
 
+        // Source URLs may themselves be WhatsApp invite/contact links. Do not
+        // expose those links to callers who are not entitled to contact data.
+        if (!$detail->contact_access_allowed && $this->isWhatsAppUrl($detail->source_url)) {
+            $detail->source_url = null;
+        }
+
         if ($detail->contact_access_allowed) {
             $detail->contact_name = $detail->_raw_contact_name;
             $detail->contact_phone = $detail->_raw_contact_phone;
@@ -444,6 +450,18 @@ class LoadController extends Controller
         unset($detail->_raw_contact_name, $detail->_raw_contact_phone, $detail->_raw_source_profile_url);
 
         return response()->json(['data' => $detail]);
+    }
+
+    private function isWhatsAppUrl(?string $value): bool
+    {
+        if (!$value) return false;
+
+        $host = strtolower((string) parse_url($value, PHP_URL_HOST));
+        return $host !== '' && (
+            $host === 'wa.me'
+            || $host === 'whatsapp.com'
+            || str_ends_with($host, '.whatsapp.com')
+        );
     }
 
     private function maskContactName(?string $name): ?string
