@@ -90,12 +90,17 @@ class PaymentController extends Controller
                 'amount' => number_format($amount, 2, '.', ''),
                 'currency' => 'USD',
                 'language' => 'az',
+                'initiationEnvKind' => 'Browser',
                 'title' => 'LogisticsApp',
                 'description' => 'Carrier monthly subscription',
                 'hppRedirectUrl' => route('kapital.payment.return', ['payment' => $paymentId]),
                 'hppCofCapturePurposes' => ['UnspecifiedMit', 'Cit', 'Recurring'],
                 'aut' => ['purpose' => 'AddCard'],
             ]);
+
+            if (empty($order['hppUrl']) || empty($order['password'])) {
+                throw new RuntimeException('Kapital Bank HPP response is incomplete.');
+            }
 
             DB::table('payments')->where('id', $paymentId)->update([
                 'provider_order_id' => (string) $order['id'],
@@ -120,9 +125,11 @@ class PaymentController extends Controller
                 'failure_reason' => 'Kapital Bank order creation failed',
                 'updated_at' => now(),
             ]);
-            DB::table('subscriptions')->where('user_id', $user->id)
-                ->where('status', 'payment_pending')
-                ->update(['status' => 'payment_failed', 'updated_at' => now()]);
+            $subscriptionId = DB::table('payments')->where('id', $paymentId)->value('subscription_id');
+            if ($subscriptionId) {
+                DB::table('subscriptions')->where('id', $subscriptionId)
+                    ->update(['status' => 'payment_failed', 'updated_at' => now()]);
+            }
 
             report(new RuntimeException('Kapital Bank checkout order creation failed.'));
 
