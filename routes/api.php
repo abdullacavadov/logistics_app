@@ -39,7 +39,7 @@ Route::prefix('v1')->group(function () {
         Route::get('my/subscription', [SubscriptionController::class, 'mine']);
         Route::get('subscription/quote', [SubscriptionController::class, 'quote']);
         Route::post('subscription/checkout', [PaymentController::class, 'checkout']);
-        Route::get('admin/subscription-plans', [SubscriptionController::class, 'adminIndex']);
+        Route::get('admin/subscription-settings', [SubscriptionController::class, 'adminIndex']);
         Route::put('admin/subscription-settings', [SubscriptionController::class, 'updateSettings']);
         Route::put('admin/countries/{countryId}/subscription-multiplier', [SubscriptionController::class, 'updateCountryMultiplier'])->whereNumber('countryId');
         Route::post('subscription/cancel', [SubscriptionController::class, 'cancel']);
