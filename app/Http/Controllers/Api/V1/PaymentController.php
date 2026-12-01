@@ -22,13 +22,6 @@ class PaymentController extends Controller
             ], 403);
         }
 
-        $active = app(SubscriptionService::class)->hasActiveCarrierSubscription($user->id);
-        if ($active) {
-            return response()->json([
-                'error' => ['code' => 'subscription_active', 'message' => 'Aktiv abunəliyiniz var.'],
-            ], 409);
-        }
-
         if (!$user->country_id) {
             return response()->json([
                 'error' => ['code' => 'country_required', 'message' => 'Profilinizdə qeydiyyat ölkəsi seçilməyib.'],
@@ -51,65 +44,79 @@ class PaymentController extends Controller
         $checkoutContext = DB::transaction(function () use ($user, $country, $basePrice, $multiplier, $amount) {
             DB::table('users')->where('id', $user->id)->lockForUpdate()->first();
 
-            $active = DB::table('subscriptions')
+            $paidSubscriptionExists = DB::table('subscriptions')
                 ->where('user_id', $user->id)
                 ->where('kind', 'carrier')
-                ->whereIn('status', ['active', 'grace', 'cancelled'])
+                ->whereIn('status', ['active', 'cancelled'])
                 ->where('ends_at', '>=', now())
                 ->exists();
 
-            if ($active) {
+            if ($paidSubscriptionExists) {
                 return ['error' => 'subscription_active'];
             }
 
-            $pending = DB::table('subscriptions')
+            $pendingPayment = DB::table('payments')
                 ->where('user_id', $user->id)
-                ->where('kind', 'carrier')
-                ->where('status', 'payment_pending')
+                ->whereIn('status', ['initiated', 'processing'])
                 ->orderByDesc('id')
                 ->lockForUpdate()
                 ->first();
 
-            if ($pending) {
-                $pendingPayment = DB::table('payments')
-                    ->where('subscription_id', $pending->id)
-                    ->orderByDesc('id')
-                    ->first();
-
+            if ($pendingPayment) {
                 return [
-                    'existing_payment_id' => $pendingPayment->id ?? null,
-                    'existing_checkout_url' => $pendingPayment->checkout_url ?? null,
-                    'existing_amount' => $pendingPayment->amount ?? null,
+                    'existing_payment_id' => $pendingPayment->id,
+                    'existing_checkout_url' => $pendingPayment->checkout_url,
+                    'existing_amount' => $pendingPayment->amount,
                 ];
             }
 
-            // A manual re-subscription replaces exhausted retry state; it must not leave an old retry loop running.
-            DB::table('subscriptions')
+            $graceSubscription = DB::table('subscriptions')
                 ->where('user_id', $user->id)
                 ->where('kind', 'carrier')
                 ->where('status', 'grace')
-                ->where('ends_at', '<', now())
-                ->update([
-                    'status' => 'payment_failed',
-                    'auto_renew' => false,
-                    'next_payment_at' => null,
+                ->where('retry_until', '>=', now())
+                ->orderByDesc('id')
+                ->lockForUpdate()
+                ->first();
+
+            if ($graceSubscription) {
+                $subscriptionId = $graceSubscription->id;
+                DB::table('subscriptions')->where('id', $subscriptionId)->update([
+                    'country_id' => $country->id,
+                    'base_monthly_price_usd' => $basePrice,
+                    'country_multiplier' => $multiplier,
+                    'monthly_price_usd' => $amount,
                     'updated_at' => now(),
                 ]);
+            } else {
+                // A new manual subscription supersedes any exhausted retry state.
+                DB::table('subscriptions')
+                    ->where('user_id', $user->id)
+                    ->where('kind', 'carrier')
+                    ->where('status', 'grace')
+                    ->where('retry_until', '<', now())
+                    ->update([
+                        'status' => 'payment_failed',
+                        'auto_renew' => false,
+                        'next_payment_at' => null,
+                        'updated_at' => now(),
+                    ]);
 
-            $subscriptionId = DB::table('subscriptions')->insertGetId([
-                'user_id' => $user->id,
-                'kind' => 'carrier',
-                'country_id' => $country->id,
-                'plan_id' => null,
-                'status' => 'payment_pending',
-                'auto_renew' => false,
-                'base_monthly_price_usd' => $basePrice,
-                'country_multiplier' => $multiplier,
-                'monthly_price_usd' => $amount,
-                'failed_payment_attempts' => 0,
-                'created_at' => now(),
-                'updated_at' => now(),
-            ]);
+                $subscriptionId = DB::table('subscriptions')->insertGetId([
+                    'user_id' => $user->id,
+                    'kind' => 'carrier',
+                    'country_id' => $country->id,
+                    'plan_id' => null,
+                    'status' => 'payment_pending',
+                    'auto_renew' => false,
+                    'base_monthly_price_usd' => $basePrice,
+                    'country_multiplier' => $multiplier,
+                    'monthly_price_usd' => $amount,
+                    'failed_payment_attempts' => 0,
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ]);
+            }
 
             $paymentId = DB::table('payments')->insertGetId([
                 'subscription_id' => $subscriptionId,
@@ -200,8 +207,15 @@ class PaymentController extends Controller
             ]);
             $subscriptionId = DB::table('payments')->where('id', $paymentId)->value('subscription_id');
             if ($subscriptionId) {
-                DB::table('subscriptions')->where('id', $subscriptionId)
-                    ->update(['status' => 'payment_failed', 'updated_at' => now()]);
+                $subscription = DB::table('subscriptions')->where('id', $subscriptionId)->first();
+                $nextStatus = $subscription?->status === 'grace' && $subscription->retry_until >= now()
+                    ? 'grace'
+                    : 'payment_failed';
+
+                DB::table('subscriptions')->where('id', $subscriptionId)->update([
+                    'status' => $nextStatus,
+                    'updated_at' => now(),
+                ]);
             }
 
             report(new RuntimeException('Kapital Bank checkout order creation failed.'));
