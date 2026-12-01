@@ -80,9 +80,10 @@ class AuthController extends Controller
 
         // Preserve support for older phone values stored with common punctuation.
         if (!$user && $field === 'phone') {
+            $normalizedDigits = preg_replace('/\D+/', '', $data['login']);
             $user = User::whereRaw(
-                "REPLACE(REPLACE(REPLACE(REPLACE(phone, ' ', ''), '-', ''), '(', ''), ')', '') = ?",
-                [$loginValue]
+                "REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(phone, ' ', ''), '-', ''), '(', ''), ')', ''), '+', '') = ?",
+                [$normalizedDigits]
             )->first();
         }
 
