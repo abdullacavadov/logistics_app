@@ -1,90 +1,114 @@
-# Authentication, Authorization, Subscription & Validation Audit
+# Authentication, Authorization & Subscription Billing
 
 Date: 2026-12-01
 Repository: abdullacavadov/logistics_app
 Working branch: feature/auth-subscription-system
 
-## Confirmed product decisions
+## Product decisions
 
-- SMS/OTP provider: Poçt Göyərçini.
-- Payment provider: Kapital Bank.
-- Subscription billing: one monthly USD base price multiplied by the user's profile-country multiplier.
-- Failed recurring charge: retry for 3–5 days, then restrict subscription entitlements.
-- Phone verification is mandatory before login.
-- Contact data is visible only to authenticated carriers with an entitled subscription.
-- Load creation is shipper-only; carrier route creation is carrier-only and requires an active subscription.
-- Validation UX is global: all forms, including load and route create/edit forms, must focus and scroll to the first invalid field and render the field error directly below its input/select.
+- SMS/OTP provider: Poçt Göyərçini (PG365 SMS API).
+- Payment provider: Kapital Bank E-commerce API.
+- Phone verification is mandatory before an authenticated session is issued.
+- Subscription billing is one monthly USD base price multiplied by the user's profile-country multiplier.
+- The multiplier is read from `users.country_id` on every new charge; company country, phone prefix, vehicle count, and client-supplied country are not used.
+- Failed recurring payments retry daily for up to five days. Carrier entitlements remain in grace during that period, then are restricted.
+- Load creation is shipper-only. Carrier route creation is carrier-only and requires an entitled subscription.
+- Contact details are available to the load owner/admin and to verified carriers with an entitled subscription, subject to the source contact-consent flag.
+- No currency selector or subscription packages. New subscription charges are USD only.
 
-## Repository findings (default branch inspected)
+## Provider documentation reviewed
 
-### Authentication
-- `app/Http/Controllers/Api/V1/AuthController.php`: registration creates the user and immediately logs them in; there is no OTP verification step.
-- Login checks blocked accounts and credentials but does not enforce `phone_verified_at`.
-- `app/Models/User.php` already casts `phone_verified_at` to datetime.
-- `frontend/src/features/auth/RegisterPage.tsx` currently navigates to the application after registration.
-- `frontend/src/features/auth/LoginPage.tsx` renders mutation errors as a general form-level message.
-- `routes/api.php` has register/login endpoints but no phone verification or OTP endpoints.
+### Poçt Göyərçini — SMS API v1.0.4
 
-### Contact privacy
-- `database/migrations/2026_11_24_000001_create_load_source_details_table.php` defines `contact_name`, `contact_phone`, `contact_visible`, and consent metadata.
-- `LoadController::publicQuery()` selects contact fields conditionally on `contact_visible`; that is not an entitlement check.
-- `GET /loads/{id}` is public in `routes/api.php`.
-- The API response must be made entitlement-aware; frontend-only masking is not a security boundary.
-- Live messaging endpoints must also be audited and protected; hiding a button is insufficient.
+The supplied 31-page PDF specifies:
 
-### Roles and subscriptions
-- `LoadController::store()` already has a shipper-role guard.
-- `CarrierRouteController::store()` and update use `ensureCarrier()`, but route creation currently lacks the required active-subscription gate.
-- `SubscriptionService::hasActiveCarrierSubscription()` exists and treats paid-through cancelled subscriptions as active until expiry.
-- `SubscriptionController.php` currently implements country-specific plans and a vehicle-count price calculation; its quote currently uses company country before profile country and reports `payment_available: false`.
-- `subscriptions`, `payments`, `payment_events`, and `subscription_plans` are referenced by application code and the reference schema. Preserve their data and reconcile the actual database schema before changing columns or constraints.
-- `docs/reference_schema.sql` labels itself as a design/reference schema ("FİKİRLƏŞİRİK"), so it is not proof of the live production schema.
-- `DatabaseSeeder.php` inserts a test subscription plan in AZN. This must be replaced with non-destructive, production-safe seed/configuration behavior as part of the pricing migration.
+- API use requires an activated Posta Güvercini merchant service and provider-issued PublicKey/PrivateKey.
+- Requests must use HTTPS and JSON.
+- Each request sends `Content-Type: application/json`, `Authorization: Bearer {PrivateKey}`, and `publicKey` as a query parameter.
+- OTP SMS endpoint: `POST /gateway/api/sms/v1/message/send`.
+- Required request fields include `Text`, `Purpose`, and `Receivers`; `Purpose` supports `OTP`, `INF`, and `ADV`.
+- Accepted recipients are returned in `Result.ReceiversAccepted`; the provider message-recipient ID is used for later status inquiries.
+- `Status: 200` means the request was accepted for sending, not proof of final delivery.
+- API host, keys, and approved sender/originator must be supplied by the provider. Do not invent or hardcode them.
 
-### Validation
-- Laravel controllers already use request validation in several write paths, including load and route APIs.
-- Frontend validation is inconsistent. For example, `RegisterPage.tsx` shows the first backend validation message globally, and load/route forms need a systematic field-level audit.
-- Implement a shared validation contract and reusable field error/focus utilities, then migrate all forms rather than only registration.
+Current implementation:
+- `PostaGuverciniSmsService` uses the documented endpoint, bearer key, public-key query parameter, OTP purpose, and accepted-recipient response.
+- API host and credentials are read from `.env` via `PG365_API_URL`, `PG365_PUBLIC_KEY`, and `PG365_PRIVATE_KEY`.
+- The default OTP message is Latin-safe; an approved sender can be configured with `PG365_ORIGINATOR`.
 
-## Provider integration constraints discovered from public information
+### Kapital Bank — E-commerce API
 
-### Poçt Göyərçini
-- The provider's current public product information advertises OTP SMS and API integration, but the publicly readable page does not expose the API endpoint, authentication scheme, request/response schema, delivery/error codes, or sandbox details.
-- Do not invent endpoint URLs or request fields. Obtain the merchant/API integration pack and credentials, then implement the adapter against the supplied specification.
-- Public reference: https://www.figensoft.com/az/mehsullar/posta-guvercini
+The supplied 22-page PDF specifies:
 
-### Kapital Bank
-- Public information confirms Kapital Bank's business API portal, but the public portal content available to this audit does not establish that the relevant product supports recurring card-on-file merchant payments.
-- Do not confuse the bank's general/open banking API with its merchant e-commerce gateway.
-- Obtain the merchant e-commerce integration pack and written confirmation of recurring/unscheduled merchant-initiated transactions, card tokenization, 3-D Secure flows, payment status inquiry, refunds/reversals, and webhook/callback verification.
-- Public references: https://api.birbank.business/ and https://birbank.az/en/news/openapi
+- Test base URL: `https://txpgtst.kapitalbank.az/api`.
+- Production base URL: `https://e-commerce.kapitalbank.az/api`.
+- Every operation uses HTTP Basic Authentication with the merchant username/password.
+- Order creation is `POST /order`; the HPP response includes an order ID, password, status, and hosted payment URL.
+- The browser redirect's `STATUS` value can be temporary. The server must verify the order with `GET /order/{ID}`; detail parameters `tranDetailLevel=2`, `tokenDetailLevel=2`, and `orderDetailLevel=2` return transaction/token/order information.
+- The documented recurring purchase flow is: create an `Order_REC` order, call `POST /order/{ID}/set-src-token?password=...` with `order.initiationEnvKind=Server` and `token.storedId`, then execute `POST /order/{ID}/exec-tran`.
+- The recurring flow is described as not requiring CVV2 or 3-D Secure checks.
+- HPP card capture uses `hppCofCapturePurposes` and an `AddCard` purpose. The detailed order response exposes `storedTokens[].id`; this is the reusable stored-card ID. The response also includes masked display metadata in `srcToken`.
+- Order statuses include `FullyPaid`, `PartiallyPaid`, `Declined`, `Cancelled`, `Expired`, `Refunded`, and others. Only verified full payment may activate/extend a subscription.
+- The PDF examples show AZN. The application enforces USD, but the merchant account must be enabled by Kapital Bank to accept/settle USD. This must be confirmed with the bank before production.
 
-## Security and data rules for implementation
+Current implementation:
+- `KapitalBankService` uses BasicAuth and the documented order, stored-token, execute-transaction, and order-detail endpoints.
+- Initial HPP checkout creates an `Order_SMS` order with the card-capture purposes; the browser redirect is never trusted as payment proof.
+- The return endpoint verifies the order directly with Kapital Bank.
+- The recurring command creates `Order_REC`, attaches the encrypted stored token, executes the recurring purchase, and polls non-final bank states before attempting another charge.
+- Provider credentials are environment-only: `KAPITAL_BANK_API_URL`, `KAPITAL_BANK_USERNAME`, and `KAPITAL_BANK_PASSWORD`.
+- No PAN or CVV is stored. Stored token IDs and order passwords are encrypted; a SHA-256 token hash supports deduplication.
 
-1. OTP challenges must store only a hash of the code, expire, be single-use, have attempt/send throttles, and never be logged in plaintext.
-2. Registration must not create an authenticated session until the phone is verified. Existing unverified accounts must be blocked at login and offered verification/resend.
-3. Contact fields must be omitted or masked server-side for unauthorized callers. Never send the raw phone/WhatsApp destination and rely on CSS/JS to hide it.
-4. Every protected route/message/contact action must check the same server-side policy.
-5. Subscription price calculation must use the user's `users.country_id`, not company country, vehicle count, phone prefix, or client-supplied country.
-6. Every payment must snapshot base USD price, multiplier, country, and final USD amount. Later profile/price changes must not rewrite historical payments.
-7. Payment success must be based on verified provider confirmation, not browser redirects. Webhook/callback processing must be authenticated and idempotent.
-8. Retry scheduling must be server-side and idempotent. Access is restricted once the paid period expires; grace/retry policy must be explicit and consistent.
-9. Never store PAN/CVV. Store only provider-issued reusable payment tokens/references and safe card display metadata where supported.
-10. All money amounts are USD. Remove currency choice from subscription UI and enforce USD in the backend.
+## Repository implementation on this branch
 
-## Implementation sequence
+### Phone verification
+- Added `phone_verification_challenges` migration and `PhoneVerificationService`.
+- OTP is six digits, hashed at rest, expires after five minutes, is single-use, and has a five-attempt limit.
+- Daily send throttling and resend cooldown/limits are enforced server-side.
+- Registration no longer logs the user in; it returns a verification ID and sends OTP.
+- Login with valid credentials but an unverified phone issues OTP and does not create a session.
+- Verification logs the user in only after successful OTP validation.
+- `EnsurePhoneIsVerified` protects all authenticated API routes, including existing sessions.
+- Added the phone verification screen and register/login navigation.
 
-1. Complete live schema/migration inventory and compare it with the reference schema; identify any manually managed baseline tables.
-2. Add phone verification domain/service and Poçt Göyərçini adapter after obtaining the provider API contract.
-3. Enforce phone verification during login and adjust registration/verification UX.
-4. Centralize role/subscription policies and enforce shipper/carrier gates on both UI and API.
-5. Protect load contact fields and all messaging/contact endpoints.
-6. Replace legacy plan/vehicle-count pricing with one base monthly USD price and per-country multiplier, using profile country.
-7. Implement Kapital Bank payment adapter only against the supplied merchant e-commerce specification; add idempotent callbacks, tokenization, recurring schedule, and retries.
-8. Add subscription management, payment history, card management, cancellation, and failure UI.
-9. Introduce shared field-level validation/focus behavior and apply it to every form, including load and route create/edit.
-10. Run backend tests, frontend typecheck/build, and authorization/payment regression tests.
+### Subscription and payments
+- Added an additive migration for country multipliers, a single global monthly USD base price, saved payment methods, and payment/subscription snapshots and retry fields.
+- Legacy subscription plan/payment records are preserved; new subscriptions no longer require a plan row.
+- The admin UI now edits one monthly USD base price and country multipliers.
+- The quote and checkout use the user's profile country only.
+- Initial checkout stores the bank token when returned; recurring renewals use the stored token.
+- Every payment snapshots base USD amount, country multiplier, country ID/name/code, and final USD amount.
+- Retry/grace state is server-controlled. A scheduled command runs hourly, retries failed charges daily, polls pending bank orders, and disables auto-renew after the five-day window.
+- Route creation is guarded by carrier role and active/grace entitlement on the API and UI.
+- The old AZN test-plan seed was removed.
 
-## Current blocker before live provider integration
+### Contact privacy and role gates
+- Load detail responses now expose raw contact name/phone/profile URL only to the owner/admin or a verified carrier with an entitled subscription and source consent.
+- Unauthorized responses mask the name/phone and omit the raw phone, profile URL, and WhatsApp source URL.
+- Contact action buttons remain visible; unauthorized clicks open an access modal.
+- Route forms require carrier role and subscription. Load forms require shipper role.
+- The nested sidebar path matcher keeps the parent navigation item active.
 
-The provider names are confirmed, but the private merchant integration contracts and credentials are not in the repository. Implementation can proceed on provider-independent domain, policies, schema, and UI, but the final live SMS/payment transport must wait for the official integration packs. No credentials should be committed to Git.
+## Environment and operations
+
+Configure secrets on the server; never commit them:
+
+- `PG365_API_URL`, `PG365_PUBLIC_KEY`, `PG365_PRIVATE_KEY`, optional `PG365_ORIGINATOR`.
+- `KAPITAL_BANK_API_URL`, `KAPITAL_BANK_USERNAME`, `KAPITAL_BANK_PASSWORD`.
+- `FRONTEND_URL` for the bank return redirect; `APP_URL` must be the public backend URL.
+
+After review:
+1. Run the new migrations.
+2. Set the single monthly USD base price and each country's multiplier in the admin subscription settings.
+3. Configure the official provider credentials and confirm USD merchant settlement with Kapital Bank.
+4. Configure the Laravel scheduler (the recurring command is scheduled hourly; production must run Laravel's scheduler).
+5. Run backend tests, frontend typecheck/build, and sandbox end-to-end tests before production.
+
+## Remaining work / verification
+
+- Run the PHP unit suite and frontend typecheck/build in the project's normal development environment; this branch has not been merged or deployed.
+- Test PG365 delivery with the real merchant API host, keys, and approved sender.
+- Test Kapital Bank HPP card capture, stored-token response, recurring transaction, status polling, declines, refunds, and USD acceptance in the bank's sandbox.
+- Audit any future messaging/contact endpoints before enabling them; the current API repository has no separate live-chat send endpoint to protect.
+- Complete the global form validation audit so every form focuses/scrolls to its first invalid field and renders inline errors.
+- Confirm the existing production database has the same baseline tables/columns as the checked-in SQL snapshot before applying migrations.
