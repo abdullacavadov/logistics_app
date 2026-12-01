@@ -51,6 +51,21 @@ class ChargeDueSubscriptions extends Command
                 return null;
             }
 
+            $pendingPayment = DB::table('payments')
+                ->where('subscription_id', $subscription->id)
+                ->where('status', 'processing')
+                ->whereNotNull('provider_order_id')
+                ->where(function ($query) {
+                    $query->whereNull('next_retry_at')->orWhere('next_retry_at', '<=', now());
+                })
+                ->orderByDesc('id')
+                ->lockForUpdate()
+                ->first();
+
+            if ($pendingPayment) {
+                return ['subscription' => $subscription, 'pending_payment' => $pendingPayment];
+            }
+
             $user = DB::table('users')->where('id', $subscription->user_id)->first();
             $country = $user?->country_id
                 ? DB::table('countries')->where('id', $user->country_id)->where('is_active', 1)->first()
@@ -115,6 +130,16 @@ class ChargeDueSubscriptions extends Command
         });
 
         if (!$context) return;
+
+        if (!empty($context['pending_payment'])) {
+            $this->verifyPendingPayment(
+                $context['subscription'],
+                $context['pending_payment'],
+                $bank,
+                $subscriptions
+            );
+            return;
+        }
 
         if (!empty($context['error'])) {
             $this->recordFailure($context['subscription'], null, $context['error']);
@@ -189,6 +214,68 @@ class ChargeDueSubscriptions extends Command
         } catch (\Throwable $exception) {
             $this->recordFailure($subscription, $paymentId, 'Kapital Bank recurring transaction could not be completed.');
             report(new RuntimeException('Kapital Bank recurring charge failed.'));
+        }
+    }
+
+    private function verifyPendingPayment(
+        object $subscription,
+        object $payment,
+        KapitalBankService $bank,
+        SubscriptionService $subscriptions
+    ): void {
+        try {
+            $details = $bank->getOrderDetails($payment->provider_order_id);
+            $status = (string) ($details['status'] ?? 'Unknown');
+
+            DB::table('payments')->where('id', $payment->id)->update([
+                'provider_status' => $status,
+                'provider_txn_id' => data_get($details, 'trans.0.actionId')
+                    ?? data_get($details, 'trans.0.ridByPmo'),
+                'updated_at' => now(),
+            ]);
+
+            DB::table('payment_events')->insertOrIgnore([
+                'payment_id' => $payment->id,
+                'event_key' => 'kapital-order-' . $payment->provider_order_id . '-recurring-status',
+                'payload' => json_encode([
+                    'status' => $status,
+                    'prevStatus' => $details['prevStatus'] ?? null,
+                ], JSON_UNESCAPED_UNICODE),
+                'signature_valid' => null,
+                'received_at' => now(),
+            ]);
+
+            $isPaid = $status === 'FullyPaid'
+                || ($status === 'Closed' && ($details['prevStatus'] ?? null) === 'FullyPaid');
+
+            if ($isPaid) {
+                $subscriptions->applySuccessfulPayment((int) $payment->id);
+                return;
+            }
+
+            if (in_array($status, ['Cancelled', 'Rejected', 'Refused', 'Expired', 'Declined', 'Errors', 'Voided', 'Refunded', 'PartiallyPaid'], true)) {
+                $this->recordFailure($subscription, (int) $payment->id, 'Kapital Bank order status: ' . $status);
+                return;
+            }
+
+            DB::table('payments')->where('id', $payment->id)->update([
+                'next_retry_at' => now()->addHour(),
+                'updated_at' => now(),
+            ]);
+            DB::table('subscriptions')->where('id', $subscription->id)->update([
+                'next_payment_at' => now()->addHour(),
+                'updated_at' => now(),
+            ]);
+        } catch (\Throwable $exception) {
+            DB::table('payments')->where('id', $payment->id)->update([
+                'next_retry_at' => now()->addHour(),
+                'updated_at' => now(),
+            ]);
+            DB::table('subscriptions')->where('id', $subscription->id)->update([
+                'next_payment_at' => now()->addHour(),
+                'updated_at' => now(),
+            ]);
+            report(new RuntimeException('Kapital Bank recurring payment status poll failed.'));
         }
     }
 
