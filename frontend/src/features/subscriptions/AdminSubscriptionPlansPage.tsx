@@ -120,7 +120,7 @@ export default function AdminSubscriptionPlansPage() {
               <label className="data-field"><span>Aylıq baza qiyməti (USD) *</span><input data-validation-field="monthly_base_price_usd" required type="number" min="0.01" max="999999999" step="0.01" value={basePrice} onChange={event => { setBaseClientError(''); saveBase.reset(); setBasePrice(event.target.value) }} />
                 {baseFieldErrors.monthly_base_price_usd && <small className="auth-error" role="alert">{baseFieldErrors.monthly_base_price_usd}</small>}</label>
             </div>
-            <div className="data-form-actions"><button type="submit" className="primary-button" disabled={saveBase.isPending || !basePrice || Number(basePrice) <= 0}>{saveBase.isPending ? 'Yadda saxlanılır…' : 'Baza qiymətini yadda saxla'}</button></div>
+            <div className="data-form-actions"><button type="submit" className="primary-button" disabled={saveBase.isPending}>{saveBase.isPending ? 'Yadda saxlanılır…' : 'Baza qiymətini yadda saxla'}</button></div>
           </form>
         </section>
 
