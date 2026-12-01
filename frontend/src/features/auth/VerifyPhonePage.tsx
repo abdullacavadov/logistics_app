@@ -28,6 +28,15 @@ export default function VerifyPhonePage() {
   const formRef = useRef<HTMLFormElement>(null)
   const verifyMutation = useVerifyPhone()
   const resendMutation = useResendPhoneCode()
+  const fieldErrors = useMemo(
+    () => ({ ...extractFieldErrors(verifyMutation.error), ...(clientError ? { code: clientError } : {}) }),
+    [verifyMutation.error, clientError],
+  )
+  useEffect(() => {
+    if (verifyMutation.isError && Object.keys(fieldErrors).length > 0) {
+      focusFirstInvalidField(formRef.current, fieldErrors)
+    }
+  }, [verifyMutation.isError, fieldErrors])
 
   if (!verificationId) {
     return <main className="auth-page" data-theme="light"><section className="auth-panel">
@@ -71,15 +80,6 @@ export default function VerifyPhonePage() {
 
   const verifyError = verifyMutation.error as AxiosError<VerificationError> | null
   const resendError = resendMutation.error as AxiosError<VerificationError> | null
-  const fieldErrors = useMemo(
-    () => ({ ...extractFieldErrors(verifyMutation.error), ...(clientError ? { code: clientError } : {}) }),
-    [verifyMutation.error, clientError],
-  )
-  useEffect(() => {
-    if (verifyMutation.isError && Object.keys(fieldErrors).length > 0) {
-      focusFirstInvalidField(formRef.current, fieldErrors)
-    }
-  }, [verifyMutation.isError, fieldErrors])
   const errorMessage = Object.keys(fieldErrors).length > 0 ? '' : (
     verifyError?.response?.data?.error?.message
       ?? verifyError?.response?.data?.message
