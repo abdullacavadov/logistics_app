@@ -77,8 +77,8 @@ Current implementation:
 - The admin UI now edits one monthly USD base price and country multipliers.
 - The quote and checkout use the user's profile country only.
 - Initial checkout stores the bank token when returned; recurring renewals use the stored token.
-- Every payment snapshots base USD amount, country multiplier, country ID/name/code, and final USD amount.
-- Retry/grace state is server-controlled. A scheduled command runs hourly, retries failed charges daily, polls pending bank orders, and disables auto-renew after the five-day window.
+- Every payment snapshots base USD amount, country multiplier, country ID/name/code, and final USD amount. The subscription page exposes USD-only payment history with those snapshots.
+- Retry/grace state is server-controlled. A scheduled command runs hourly, retries failed charges daily, polls pending bank orders, and disables auto-renew after the five-day window. Amount/currency mismatches, partial payments, and lost create-order responses are held for manual reconciliation rather than risking a duplicate charge.
 - Route creation is guarded by carrier role and active/grace entitlement on the API and UI.
 - The old AZN test-plan seed was removed.
 
@@ -110,5 +110,6 @@ After review:
 - Test PG365 delivery with the real merchant API host, keys, and approved sender.
 - Test Kapital Bank HPP card capture, stored-token response, recurring transaction, status polling, declines, refunds, and USD acceptance in the bank's sandbox.
 - Audit any future messaging/contact endpoints before enabling them; the current API repository has no separate live-chat send endpoint to protect.
+- Add an admin reconciliation workflow for unresolved partial/mismatched payments; these intentionally block another checkout until reviewed.
 - Complete the global form validation audit so every form focuses/scrolls to its first invalid field and renders inline errors.
 - Confirm the existing production database has the same baseline tables/columns as the checked-in SQL snapshot before applying migrations.
