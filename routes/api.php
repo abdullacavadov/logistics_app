@@ -1,18 +1,20 @@
 <?php
-use App\Http\Controllers\Api\V1\ApplicationController;
-use App\Http\Controllers\Api\V1\AssignmentController;
-use App\Http\Controllers\Api\V1\AuthController;
-use App\Http\Controllers\Api\V1\CarrierRouteController;
-use App\Http\Controllers\Api\V1\CatalogController;
-use App\Http\Controllers\Api\V1\LoadController;
-use App\Http\Controllers\Api\V1\SubscriptionController;
-use App\Http\Controllers\Api\V1\VehicleController;
-use App\Http\Controllers\Api\V1\VehicleOfferController;
-use Illuminate\Support\Facades\Route;
+use App\\Http\\Controllers\\Api\\V1\\ApplicationController;
+use App\\Http\\Controllers\\Api\\V1\\AssignmentController;
+use App\\Http\\Controllers\\Api\\V1\\AuthController;
+use App\\Http\\Controllers\\Api\\V1\\CarrierRouteController;
+use App\\Http\\Controllers\\Api\\V1\\CatalogController;
+use App\\Http\\Controllers\\Api\\V1\\LoadController;
+use App\\Http\\Controllers\\Api\\V1\\SubscriptionController;
+use App\\Http\\Controllers\\Api\\V1\\VehicleController;
+use App\\Http\\Controllers\\Api\\V1\\VehicleOfferController;
+use Illuminate\\Support\\Facades\\Route;
 
 Route::prefix('v1')->group(function () {
-    Route::post('auth/register', [AuthController::class, 'register'])->middleware('throttle:10,1');
+    Route::post('auth/register', [AuthController::class, 'register'])->middleware('throttle:5,1');
     Route::post('auth/login', [AuthController::class, 'login'])->middleware('throttle:5,1');
+    Route::post('auth/verify-phone', [AuthController::class, 'verifyPhone'])->middleware('throttle:10,1');
+    Route::post('auth/resend-phone-code', [AuthController::class, 'resendPhoneCode'])->middleware('throttle:3,1');
     Route::get('catalog/countries', [CatalogController::class, 'countries'])->middleware('throttle:60,1');
     Route::get('catalog/locations', [CatalogController::class, 'locations'])->middleware('throttle:60,1');
     Route::get('catalog/nearest-location', [CatalogController::class, 'nearestLocation'])->middleware('throttle:60,1');
