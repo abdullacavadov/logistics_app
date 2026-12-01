@@ -164,12 +164,28 @@ class ChargeDueSubscriptions extends Command
                 'received_at' => now(),
             ]);
 
-            if ($status === 'FullyPaid') {
+            $isPaid = $status === 'FullyPaid' || ($status === 'Closed' && ($details['prevStatus'] ?? null) === 'FullyPaid');
+
+            if ($isPaid) {
                 $subscriptions->applySuccessfulPayment($paymentId);
                 return;
             }
 
-            $this->recordFailure($subscription, $paymentId, 'Kapital Bank order status: ' . $status);
+            if (in_array($status, ['Cancelled', 'Rejected', 'Refused', 'Expired', 'Declined', 'Errors', 'Voided', 'Refunded', 'PartiallyPaid'], true)) {
+                $this->recordFailure($subscription, $paymentId, 'Kapital Bank order status: ' . $status);
+                return;
+            }
+
+            // Non-final bank states are left pending; do not start another charge while status is uncertain.
+            DB::table('payments')->where('id', $paymentId)->update([
+                'status' => 'processing',
+                'next_retry_at' => now()->addHour(),
+                'updated_at' => now(),
+            ]);
+            DB::table('subscriptions')->where('id', $subscription->id)->update([
+                'next_payment_at' => now()->addHour(),
+                'updated_at' => now(),
+            ]);
         } catch (\Throwable $exception) {
             $this->recordFailure($subscription, $paymentId, 'Kapital Bank recurring transaction could not be completed.');
             report(new RuntimeException('Kapital Bank recurring charge failed.'));
