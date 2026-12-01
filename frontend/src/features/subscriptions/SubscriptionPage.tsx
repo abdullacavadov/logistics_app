@@ -144,14 +144,19 @@ export default function SubscriptionPage() {
                       <span>{new Date(payment.created_at).toLocaleString('az-AZ')}</span>
                       <span>Baza: {payment.base_amount_usd === null ? '—' : formatUsdPrice(payment.base_amount_usd, 'USD')} · Əmsal: {payment.country_multiplier === null ? '—' : `×${Number(payment.country_multiplier).toFixed(4)}`}</span>
                       {payment.failure_reason && <span>{payment.failure_reason}</span>}
-                      {payment.status === 'processing' && <button
-                        type="button"
-                        className="outline-action"
-                        disabled={refreshPayment.isPending}
-                        onClick={() => refreshPayment.mutate(payment.id)}
-                      >
-                        {refreshPayment.isPending && refreshPayment.variables === payment.id ? 'Yoxlanılır…' : 'Bank statusunu yoxla'}
-                      </button>}
+                      {payment.status === 'processing'
+                        && ['PartiallyPaid', 'AmountOrCurrencyMismatch', 'CreationUnverified'].includes(payment.provider_status ?? '')
+                        && <small className="auth-error">Əl ilə yoxlama tələb olunur. Təkrar ödəniş təhlükəsizlik səbəbi ilə bloklanıb.</small>}
+                      {payment.status === 'processing'
+                        && !['PartiallyPaid', 'AmountOrCurrencyMismatch', 'CreationUnverified'].includes(payment.provider_status ?? '')
+                        && <button
+                          type="button"
+                          className="outline-action"
+                          disabled={refreshPayment.isPending}
+                          onClick={() => refreshPayment.mutate(payment.id)}
+                        >
+                          {refreshPayment.isPending && refreshPayment.variables === payment.id ? 'Yoxlanılır…' : 'Bank statusunu yoxla'}
+                        </button>}
                     </div>
                   </div>
                   <div className="my-load-card-aside"><small>{payment.paid_at ? 'Ödəniş tarixi' : 'Məbləğ'}</small><strong>{formatUsdPrice(payment.amount, 'USD')}</strong>{payment.paid_at && <small>{new Date(payment.paid_at).toLocaleDateString('az-AZ')}</small>}</div>
