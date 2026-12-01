@@ -53,9 +53,13 @@ class KapitalBankService
         $url = $this->baseUrl() . '/order/' . rawurlencode((string) $orderId)
             . '/set-src-token?password=' . urlencode($orderPassword);
 
+        $storedId = ctype_digit((string) $storedTokenId)
+            ? (int) $storedTokenId
+            : (string) $storedTokenId;
+
         $response = $this->request()->post($url, [
             'order' => ['initiationEnvKind' => 'Server'],
-            'token' => ['storedId' => $storedTokenId],
+            'token' => ['storedId' => $storedId],
         ]);
 
         $payload = $response->json();
