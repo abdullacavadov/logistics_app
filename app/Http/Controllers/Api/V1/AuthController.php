@@ -43,7 +43,13 @@ class AuthController extends Controller
             return $user;
         });
 
-        $challenge = $verification->issue($user);
+        try {
+            $challenge = $verification->issue($user);
+        } catch (RuntimeException $exception) {
+            return response()->json([
+                'error' => ['code' => 'send_limit_reached', 'message' => 'Təsdiq SMS-i üçün gündəlik limit bitib.'],
+            ], 429);
+        }
 
         return response()->json([
             'data' => [
@@ -72,6 +78,14 @@ class AuthController extends Controller
 
         $user = User::where($field, $loginValue)->first();
 
+        // Preserve support for older phone values stored with common punctuation.
+        if (!$user && $field === 'phone') {
+            $user = User::whereRaw(
+                "REPLACE(REPLACE(REPLACE(REPLACE(phone, ' ', ''), '-', ''), '(', ''), ')', '') = ?",
+                [$loginValue]
+            )->first();
+        }
+
         if (!$user || $user->is_blocked || !Hash::check($data['password'], $user->password)) {
             return response()->json([
                 'error' => [
@@ -82,7 +96,13 @@ class AuthController extends Controller
         }
 
         if (!$user->phone_verified_at) {
-            $challenge = $verification->issue($user);
+            try {
+                $challenge = $verification->issue($user);
+            } catch (RuntimeException $exception) {
+                return response()->json([
+                    'error' => ['code' => 'send_limit_reached', 'message' => 'Təsdiq SMS-i üçün gündəlik limit bitib.'],
+                ], 429);
+            }
 
             return response()->json([
                 'error' => [
