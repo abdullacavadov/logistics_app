@@ -87,7 +87,7 @@ class AuthController extends Controller
             )->first();
         }
 
-        if (!$user || $user->is_blocked || !Hash::check($data['password'], $user->password)) {
+        if (!$user || $user->is_blocked || !$user->password || !Hash::check($data['password'], $user->password)) {
             return response()->json([
                 'error' => [
                     'code' => 'invalid_credentials',
