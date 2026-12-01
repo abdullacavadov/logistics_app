@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use RuntimeException;
 
@@ -14,6 +15,10 @@ class PhoneVerificationService
 
     public function issue(User $user): array
     {
+        if (!RateLimiter::attempt('phone-verification:' . $user->id, 5, fn () => true, 86400)) {
+            throw new RuntimeException('send_limit_reached');
+        }
+
         $code = (string) random_int(100000, 999999);
         $verificationId = (string) Str::uuid();
         $now = now();
@@ -73,7 +78,12 @@ class PhoneVerificationService
             if (!$challenge || $challenge->consumed_at) {
                 throw new RuntimeException('verification_unavailable');
             }
-            if ($challenge->send_count >= 5) {
+            if ($challenge->send_count >= 5 || !RateLimiter::attempt(
+                'phone-verification:' . $challenge->user_id,
+                5,
+                fn () => true,
+                86400
+            )) {
                 throw new RuntimeException('send_limit_reached');
             }
             if (now()->diffInSeconds($challenge->last_sent_at) < 60) {
