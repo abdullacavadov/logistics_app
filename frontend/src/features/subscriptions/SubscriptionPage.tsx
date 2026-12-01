@@ -24,11 +24,6 @@ export default function SubscriptionPage() {
     enabled: isCarrier,
   })
   const payments = useQuery({
-    queryKey: ['subscription-payments'],
-    queryFn: subscriptionsApi.payments,
-    enabled: isCarrier,
-  })
-  const payments = useQuery({
     queryKey: ['my-subscription-payments'],
     queryFn: subscriptionsApi.payments,
     enabled: isCarrier,
@@ -52,7 +47,7 @@ export default function SubscriptionPage() {
     mutationFn: subscriptionsApi.refreshPayment,
     onSuccess: async () => {
       await Promise.all([
-        queryClient.invalidateQueries({ queryKey: ['subscription-payments'] }),
+        queryClient.invalidateQueries({ queryKey: ['my-subscription-payments'] }),
         queryClient.invalidateQueries({ queryKey: ['my-subscription'] }),
       ])
     },
