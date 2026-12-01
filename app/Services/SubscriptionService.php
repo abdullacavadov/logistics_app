@@ -5,7 +5,6 @@ namespace App\Services;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 
-/** Abunəlik statusu və ödəniş müddəti yalnız serverdə hesablanır. */
 class SubscriptionService
 {
     public function hasActiveCarrierSubscription(int $userId, ?\DateTimeInterface $now = null): bool
@@ -15,18 +14,19 @@ class SubscriptionService
         return DB::table('subscriptions')
             ->where('user_id', $userId)
             ->where('kind', 'carrier')
-            ->whereIn('status', ['active', 'grace'])
-            ->where('ends_at', '>=', $now)
-            ->exists()
-            || DB::table('subscriptions')
-                ->where('user_id', $userId)
-                ->where('kind', 'carrier')
-                ->where('status', 'cancelled')
-                ->where('ends_at', '>=', $now)
-                ->exists();
+            ->where(function ($query) use ($now) {
+                $query->where(function ($active) use ($now) {
+                    $active->whereIn('status', ['active', 'cancelled'])
+                        ->where('ends_at', '>=', $now);
+                })->orWhere(function ($grace) use ($now) {
+                    $grace->where('status', 'grace')
+                        ->where('retry_until', '>=', $now);
+                });
+            })
+            ->exists();
     }
 
-    /** Eyni uğurlu bank nəticəsi təkrar emal olunsa, abunəlik müddəti ikinci dəfə uzadılmır. */
+    /** Prevents a duplicate bank callback from extending the same paid period twice. */
     public function applySuccessfulPayment(int $paymentId): bool
     {
         return DB::transaction(function () use ($paymentId) {
