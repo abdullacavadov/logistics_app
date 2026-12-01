@@ -22,7 +22,10 @@ class PostaGuverciniSmsService
         }
 
         if (!str_starts_with($baseUrl, 'https://')) {
-            throw new RuntimeException('Posta Güvercini SMS API must use HTTPS.');\n        }\n\n        $message = str_replace('{code}', $code, (string) config(
+            throw new RuntimeException('Posta Güvercini SMS API must use HTTPS.');
+        }
+
+        $message = str_replace('{code}', $code, (string) config(
             'services.posta_guvercini.otp_template',
             'LogisticsApp tesdiq kodu: {code}. Kod 5 deqiqe erzinde etibarlidir.'
         ));
