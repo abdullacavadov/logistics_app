@@ -157,6 +157,37 @@ class SubscriptionController extends Controller
         ]]);
     }
 
+    public function paymentHistory(Request $request)
+    {
+        $payments = DB::table('payments as p')
+            ->where('p.user_id', $request->user()->id)
+            ->whereExists(function ($query) {
+                $query->select(DB::raw(1))
+                    ->from('subscriptions as s')
+                    ->whereColumn('s.id', 'p.subscription_id')
+                    ->where('s.kind', 'carrier');
+            })
+            ->orderByDesc('p.id')
+            ->limit(30)
+            ->get([
+                'p.id',
+                'p.amount',
+                'p.currency',
+                'p.status',
+                'p.base_amount_usd',
+                'p.country_multiplier',
+                'p.country_name',
+                'p.country_iso2',
+                'p.attempt_number',
+                'p.provider_status',
+                'p.failure_reason',
+                'p.created_at',
+                'p.paid_at',
+            ]);
+
+        return response()->json(['data' => $payments]);
+    }
+
     public function cancel(Request $request)
     {
         $subscription = DB::table('subscriptions')
