@@ -47,7 +47,7 @@ class ChargeDueSubscriptions extends Command
                 || !$subscription->auto_renew
                 || !in_array($subscription->status, ['active', 'grace'], true)
                 || !$subscription->next_payment_at
-                || $subscription->next_payment_at > now()) {
+                || Carbon::parse($subscription->next_payment_at)->isFuture()) {
                 return null;
             }
 
@@ -178,30 +178,32 @@ class ChargeDueSubscriptions extends Command
 
     private function recordFailure(object $subscription, ?int $paymentId, string $reason): void
     {
-        $fresh = DB::table('subscriptions')->where('id', $subscription->id)->lockForUpdate()->first();
-        if (!$fresh) return;
+        DB::transaction(function () use ($subscription, $paymentId, $reason) {
+            $fresh = DB::table('subscriptions')->where('id', $subscription->id)->lockForUpdate()->first();
+            if (!$fresh) return;
 
-        $attempts = ((int) $fresh->failed_payment_attempts) + 1;
-        $retryUntil = $fresh->retry_until ? Carbon::parse($fresh->retry_until) : now()->addDays(5);
-        $shouldRetry = $attempts < 5 && now()->lt($retryUntil);
+            $attempts = ((int) $fresh->failed_payment_attempts) + 1;
+            $retryUntil = $fresh->retry_until ? Carbon::parse($fresh->retry_until) : now()->addDays(5);
+            $shouldRetry = $attempts < 5 && now()->lt($retryUntil);
 
-        DB::table('subscriptions')->where('id', $fresh->id)->update([
-            'status' => $shouldRetry ? 'grace' : 'payment_failed',
-            'failed_payment_attempts' => $attempts,
-            'retry_until' => $shouldRetry ? $retryUntil : null,
-            'next_payment_at' => $shouldRetry ? now()->addDay() : null,
-            'auto_renew' => $shouldRetry,
-            'last_payment_status' => 'failed',
-            'updated_at' => now(),
-        ]);
-
-        if ($paymentId) {
-            DB::table('payments')->where('id', $paymentId)->update([
-                'status' => 'failed',
-                'failure_reason' => mb_substr($reason, 0, 255),
-                'next_retry_at' => $shouldRetry ? now()->addDay() : null,
+            DB::table('subscriptions')->where('id', $fresh->id)->update([
+                'status' => $shouldRetry ? 'grace' : 'payment_failed',
+                'failed_payment_attempts' => $attempts,
+                'retry_until' => $shouldRetry ? $retryUntil : null,
+                'next_payment_at' => $shouldRetry ? now()->addDay() : null,
+                'auto_renew' => $shouldRetry,
+                'last_payment_status' => 'failed',
                 'updated_at' => now(),
             ]);
-        }
+
+            if ($paymentId) {
+                DB::table('payments')->where('id', $paymentId)->update([
+                    'status' => 'failed',
+                    'failure_reason' => mb_substr($reason, 0, 255),
+                    'next_retry_at' => $shouldRetry ? now()->addDay() : null,
+                    'updated_at' => now(),
+                ]);
+            }
+        });
     }
 }
