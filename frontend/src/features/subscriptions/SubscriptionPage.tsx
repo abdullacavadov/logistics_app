@@ -48,6 +48,16 @@ export default function SubscriptionPage() {
     },
   })
 
+  const refreshPayment = useMutation({
+    mutationFn: subscriptionsApi.refreshPayment,
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['subscription-payments'] }),
+        queryClient.invalidateQueries({ queryKey: ['my-subscription'] }),
+      ])
+    },
+  })
+
   const quoteError = quote.error as { response?: { data?: { error?: { message?: string }; message?: string } } } | null
   const quoteErrorText = quoteError?.response?.data?.error?.message ?? quoteError?.response?.data?.message
   const checkoutError = checkout.error as { response?: { data?: { error?: { message?: string }; message?: string } } } | null
@@ -102,6 +112,7 @@ export default function SubscriptionPage() {
             </div>}
             {checkoutErrorText && <p className="auth-error" role="alert">{checkoutErrorText}</p>}
             {cancel.isError && <p className="auth-error" role="alert">Avtomatik yenilənməni dayandırmaq mümkün olmadı.</p>}
+            {refreshPayment.isError && <p className="auth-error" role="alert">Bank ödəniş statusunu yoxlamaq mümkün olmadı. Bir qədər sonra yenidən cəhd edin.</p>}
             <div className="data-form-actions">
               {!isActive && <button className="primary-button" onClick={() => checkout.mutate()} disabled={checkout.isPending || !quote.data?.payment_available}>
                 {checkout.isPending ? 'Bank səhifəsi hazırlanır…' : 'Abunəliyi al və kartı yadda saxla'}
@@ -179,6 +190,14 @@ export default function SubscriptionPage() {
                     {payment.attempt_number > 1 && <span>Cəhd №{payment.attempt_number}</span>}
                   </div>
                   {payment.failure_reason && <p className="auth-error">{payment.failure_reason}</p>}
+                  {payment.status === 'processing' && <button
+                    type="button"
+                    className="outline-action"
+                    disabled={refreshPayment.isPending}
+                    onClick={() => refreshPayment.mutate(payment.id)}
+                  >
+                    {refreshPayment.isPending && refreshPayment.variables === payment.id ? 'Yoxlanılır…' : 'Bank statusunu yoxla'}
+                  </button>}
                 </div>
               </article>
             })}</div>}
