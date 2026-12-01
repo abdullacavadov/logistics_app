@@ -116,6 +116,8 @@ class ChargeDueSubscriptions extends Command
                 'country_multiplier' => $multiplier,
                 'monthly_price_usd' => $amount,
                 'next_payment_at' => now()->addDay(),
+                'status' => 'grace',
+                'retry_until' => $subscription->retry_until ?? now()->addDays(5),
                 'updated_at' => now(),
             ]);
 
@@ -255,6 +257,12 @@ class ChargeDueSubscriptions extends Command
 
             if (in_array($status, ['Cancelled', 'Rejected', 'Refused', 'Expired', 'Declined', 'Errors', 'Voided', 'Refunded', 'PartiallyPaid'], true)) {
                 $this->recordFailure($subscription, (int) $payment->id, 'Kapital Bank order status: ' . $status);
+                return;
+            }
+
+            $freshSubscription = DB::table('subscriptions')->where('id', $subscription->id)->first();
+            if ($freshSubscription?->retry_until && strtotime($freshSubscription->retry_until) <= now()->timestamp) {
+                $this->recordFailure($subscription, (int) $payment->id, 'Kapital Bank order remained pending beyond the retry window.');
                 return;
             }
 
