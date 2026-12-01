@@ -53,6 +53,10 @@ export default function RegisterPage() {
       focusFirstInvalidField(formRef.current, localErrors)
       return
     }
+    if (!normalizedPhone) {
+      // Mövcud telefon validasiyası mexanizminə uyğun xəta göstər
+      return;
+    }
     setClientErrors({})
     setPhoneError('')
     const payload: RegisterPayload = {
