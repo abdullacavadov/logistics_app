@@ -269,7 +269,9 @@ class PaymentController extends Controller
             'received_at' => now(),
         ]);
 
-        if ($status === 'FullyPaid') {
+        $isPaid = $status === 'FullyPaid' || ($status === 'Closed' && ($order['prevStatus'] ?? null) === 'FullyPaid');
+
+        if ($isPaid) {
             $storedTokenId = data_get($order, 'storedTokens.0.id');
 
             if ($storedTokenId !== null && $storedTokenId !== '') {
@@ -317,7 +319,7 @@ class PaymentController extends Controller
             return $this->redirectToFrontend($storedTokenId ? 'success' : 'success_card_not_saved');
         }
 
-        $finalFailureStatuses = ['Cancelled', 'Rejected', 'Refused', 'Expired', 'Declined', 'Errors', 'Voided'];
+        $finalFailureStatuses = ['Cancelled', 'Rejected', 'Refused', 'Expired', 'Declined', 'Errors', 'Voided', 'Refunded', 'PartiallyPaid'];
         if (in_array($status, $finalFailureStatuses, true)) {
             DB::table('payments')->where('id', $payment->id)->update([
                 'status' => 'failed',
