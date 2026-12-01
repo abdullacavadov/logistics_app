@@ -32,7 +32,7 @@ return [
         'otp_template' => env('PG365_OTP_TEMPLATE', 'LogisticsApp tesdiq kodu: {code}. Kod 5 deqiqe erzinde etibarlidir.'),
     ],
 
-    'kapital_bank' => [
+    'frontend_url' => env('FRONTEND_URL', env('APP_URL')),\n\n    'kapital_bank' => [
         'base_url' => env('KAPITAL_BANK_API_URL'),
         'username' => env('KAPITAL_BANK_USERNAME'),
         'password' => env('KAPITAL_BANK_PASSWORD'),
