@@ -70,21 +70,31 @@ function safeExternalUrl(value?: string | null): string | null {
 }
 
 function ContactPanel({ load }: { load: Load }) {
-  const visible = enabled(load.contact_visible)
-  const phone = visible && load.contact_phone ? load.contact_phone : null
-  const profileUrl = visible ? safeExternalUrl(load.source_profile_url) : null
+  const [showAccessModal, setShowAccessModal] = useState(false)
+  const navigate = useNavigate()
+  const auth = useAuth()
+  const canAccess = enabled(load.contact_access_allowed)
+  const contactShared = enabled(load.contact_visible)
+  const phone = canAccess && load.contact_phone ? load.contact_phone : null
+  const maskedPhone = load.contact_phone || '••••••••'
+  const profileUrl = canAccess ? safeExternalUrl(load.source_profile_url) : null
   const sourceUrl = safeExternalUrl(load.source_url)
   const isWebsite = load.applications === 'web'
+  const isCarrier = auth.data?.data.roles.includes('carrier') ?? false
   const whatsappUrl = phone && load.applications === 'whatsapp'
-    ? `https://wa.me/${phone.replace(/\D/g, '')}`
+    ? \`https://wa.me/\${phone.replace(/\D/g, '')}\`
     : null
+
+  function handleUnavailable() {
+    setShowAccessModal(true)
+  }
 
   return (
     <section className="load-detail-card load-contact-card">
       <h2>Kontakt</h2>
       <div className="load-contact-person">
-        <strong>{load.contact_name || load.shipper_name || 'Elan sahibi'}</strong>
-        <span className={`load-source-pill source-${load.applications}`}>
+        <strong>{load.contact_name || load.shipper_name || '••••••'}</strong>
+        <span className={\`load-source-pill source-\${load.applications}\`}>
           {load.applications === 'whatsapp' && <FontAwesomeIcon icon={faWhatsapp} />}
           {load.applications === 'telegram' && <FontAwesomeIcon icon={faTelegram} />}
           {sourceLabel(load)}
@@ -92,38 +102,79 @@ function ContactPanel({ load }: { load: Load }) {
       </div>
 
       {isWebsite ? (
-        <a className="load-contact-action is-primary" href={`/messages?load_id=${load.id}`}>
-          <MessageSquare size={19} /> Söhbətdə yaz
-        </a>
+        canAccess ? (
+          <a className="load-contact-action is-primary" href={\`/messages?load_id=\${load.id}\`}>
+            <MessageSquare size={19} /> Söhbətdə yaz
+          </a>
+        ) : (
+          <button type="button" className="load-contact-action is-primary" onClick={handleUnavailable}>
+            <MessageSquare size={19} /> Söhbətdə yaz
+          </button>
+        )
       ) : (
         <>
-          {phone && (
-            <div className="load-contact-phone-row">
-              <a className="load-contact-phone" href={`tel:${phone}`}><Phone size={17} /> {phone}</a>
-              <button type="button" className="load-contact-copy" aria-label="Nömrəni kopyala" onClick={() => void navigator.clipboard?.writeText(phone)}>
-                Kopyala
+          <div className="load-contact-phone-row">
+            {phone ? (
+              <a className="load-contact-phone" href={\`tel:\${phone}\`}><Phone size={17} /> {phone}</a>
+            ) : (
+              <button type="button" className="load-contact-phone load-contact-locked" onClick={handleUnavailable}>
+                <Phone size={17} /> {maskedPhone}
               </button>
-            </div>
+            )}
+            <button type="button" className="load-contact-copy" aria-label="Nömrəni kopyala" onClick={() => {
+              if (phone) void navigator.clipboard?.writeText(phone)
+              else handleUnavailable()
+            }}>
+              Kopyala
+            </button>
+          </div>
+
+          {load.applications === 'telegram' && (
+            profileUrl ? (
+              <a className="load-contact-action is-outline" href={profileUrl} target="_blank" rel="noopener noreferrer">
+                <ExternalLink size={17} /> Telegram profilinə keç
+              </a>
+            ) : (
+              <button type="button" className="load-contact-action is-outline" onClick={handleUnavailable}>
+                <ExternalLink size={17} /> Telegram profilinə keç
+              </button>
+            )
           )}
-          {profileUrl && (
-            <a className="load-contact-action is-outline" href={profileUrl} target="_blank" rel="noopener noreferrer">
-              <ExternalLink size={17} /> {load.applications === 'telegram' ? 'Telegram profilinə keç' : 'WhatsApp-a keç'}
-            </a>
-          )}
-          {whatsappUrl && (
-            <a className="load-contact-action is-primary is-whatsapp" href={whatsappUrl} target="_blank" rel="noopener noreferrer">
-              <FontAwesomeIcon icon={faWhatsapp} /> WhatsApp-da yaz
-            </a>
-          )}
-          {!phone && !profileUrl && (
-            <p className="load-contact-empty">Əlaqə məlumatı paylaşılmayıb.</p>
+
+          {load.applications === 'whatsapp' && (
+            whatsappUrl ? (
+              <a className="load-contact-action is-primary is-whatsapp" href={whatsappUrl} target="_blank" rel="noopener noreferrer">
+                <FontAwesomeIcon icon={faWhatsapp} /> WhatsApp-da yaz
+              </a>
+            ) : (
+              <button type="button" className="load-contact-action is-primary is-whatsapp" onClick={handleUnavailable}>
+                <FontAwesomeIcon icon={faWhatsapp} /> WhatsApp-da yaz
+              </button>
+            )
           )}
         </>
       )}
+
       {sourceUrl && (
         <a className="load-source-link" href={sourceUrl} target="_blank" rel="noopener noreferrer">
           <ExternalLink size={14} /> Orijinal elana bax
         </a>
+      )}
+
+      {showAccessModal && (
+        <div className="load-contact-access-backdrop" role="presentation" onMouseDown={event => {
+          if (event.target === event.currentTarget) setShowAccessModal(false)
+        }}>
+          <section className="load-contact-access-modal" role="dialog" aria-modal="true" aria-labelledby="load-contact-access-title">
+            <button type="button" className="load-contact-access-close" onClick={() => setShowAccessModal(false)} aria-label="Bağla">×</button>
+            <h3 id="load-contact-access-title">Əlaqə məlumatı əlçatan deyil</h3>
+            <p>{contactShared
+              ? 'Telefon, WhatsApp və söhbət əlaqələri yalnız telefon nömrəsini təsdiqləmiş və aktiv daşıyıcı abunəliyi olan istifadəçilərə açıqdır.'
+              : 'Elan sahibi əlaqə məlumatını paylaşmayıb.'}</p>
+            {!auth.data?.data.user && <button type="button" className="primary-button" onClick={() => navigate('/login')}>Daxil ol</button>}
+            {auth.data?.data.user && isCarrier && contactShared && <button type="button" className="primary-button" onClick={() => navigate('/pricing-analytics')}>Abunəliyə bax</button>}
+          </section>
+        </div>
       )}
     </section>
   )
