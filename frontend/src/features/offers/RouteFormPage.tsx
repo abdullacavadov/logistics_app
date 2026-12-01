@@ -283,7 +283,7 @@ export default function RouteFormPage() {
                   <label className="data-field data-field-wide"><textarea rows={3} maxLength={3000} value={form.additional_info} onChange={e => set('additional_info', e.target.value)} placeholder="Marşrut və daşınma ilə bağlı əlavə məlumat..." /></label>
                 </section>
                 {errorText && <p className="auth-error" role="alert">{errorText}</p>}
-                <div className="data-form-actions"><button type="button" className="outline-action" onClick={() => navigate('/my/routes')}>Ləğv et</button><button type="submit" className="primary-button" disabled={save.isPending || !form.from_country_id || !form.to_country_id || !form.load_vehicle_type_id}>{save.isPending ? 'Saxlanılır…' : <><Plus size={16} /> Marşrutu əlavə et</>}</button></div>
+                <div className="data-form-actions"><button type="button" className="outline-action" onClick={() => navigate('/my/routes')}>Ləğv et</button><button type="submit" className="primary-button" disabled={save.isPending}>{save.isPending ? 'Saxlanılır…' : <><Plus size={16} /> Marşrutu əlavə et</>}</button></div>
               </form>
             )}
           </section>
