@@ -271,7 +271,7 @@ export default function RouteFormPage() {
                 <section className="data-form-section">
                   <h3>Qiymət</h3>
                   <div className="load-choice-row">
-                    <label className={form.price_negotiable ? 'load-choice is-selected' : 'load-choice'}><input type="radio" checked={form.price_negotiable} onChange={() => setForm(s => ({ ...s, price_negotiable: true, price: '' }))} /> Razılaşma ilə</label>
+                    <label className={form.price_negotiable ? 'load-choice is-selected' : 'load-choice'}><input type="radio" checked={form.price_negotiable} onChange={() => { save.reset(); setClientErrors({}); setForm(s => ({ ...s, price_negotiable: true, price: '' })) }} /> Razılaşma ilə</label>
                     <label className={!form.price_negotiable ? 'load-choice is-selected' : 'load-choice'}><input type="radio" checked={!form.price_negotiable} onChange={() => set('price_negotiable', false)} /> Sabit qiymət</label>
                   </div>
                   {!form.price_negotiable && <div className="data-form-grid"><label className="data-field"><span>Qiymət (USD) *</span><input data-validation-field="price" required type="number" min="0.01" step="0.01" value={form.price} onChange={e => set('price', e.target.value)} />
