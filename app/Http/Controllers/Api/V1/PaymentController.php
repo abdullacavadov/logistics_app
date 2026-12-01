@@ -253,6 +253,15 @@ class PaymentController extends Controller
             return $this->redirectToFrontend('verification_pending');
         }
 
+        if (!$this->orderMatchesPayment($order, $payment)) {
+            DB::table('payments')->where('id', $payment->id)->update([
+                'provider_status' => 'AmountOrCurrencyMismatch',
+                'updated_at' => now(),
+            ]);
+            report(new RuntimeException('Kapital Bank order amount or currency did not match the internal payment.'));
+            return $this->redirectToFrontend('verification_pending');
+        }
+
         $status = (string) ($order['status'] ?? 'Unknown');
         DB::table('payments')->where('id', $payment->id)->update([
             'provider_status' => $status,
@@ -342,6 +351,19 @@ class PaymentController extends Controller
         }
 
         return $this->redirectToFrontend('processing');
+    }
+
+    private function orderMatchesPayment(array $order, object $payment): bool
+    {
+        if (strtoupper((string) ($order['currency'] ?? '')) !== 'USD') {
+            return false;
+        }
+
+        if (!isset($order['amount']) || !is_numeric($order['amount'])) {
+            return false;
+        }
+
+        return round((float) $order['amount'], 2) === round((float) $payment->amount, 2);
     }
 
     private function redirectToFrontend(string $status)
