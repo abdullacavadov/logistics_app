@@ -248,6 +248,23 @@ class PaymentController extends Controller
         }
     }
 
+    public function refresh(Request $request, int $paymentId, KapitalBankService $bank, SubscriptionService $subscriptions)
+    {
+        $payment = DB::table('payments')
+            ->where('id', $paymentId)
+            ->where('user_id', $request->user()->id)
+            ->first();
+
+        if (!$payment) {
+            return response()->json(['message' => 'Ödəniş tapılmadı.'], 404);
+        }
+
+        $request->query->set('payment', (string) $paymentId);
+        $request->query->set('refresh', '1');
+
+        return $this->return($request, $bank, $subscriptions);
+    }
+
     public function return(Request $request, KapitalBankService $bank, SubscriptionService $subscriptions)
     {
         $paymentId = $request->query('payment');
@@ -256,7 +273,7 @@ class PaymentController extends Controller
             : null;
 
         if (!$payment) {
-            return $this->redirectToFrontend('failed');
+            return $this->redirectToFrontend('failed', $request);
         }
 
         if ($payment->period_applied) {
@@ -265,11 +282,11 @@ class PaymentController extends Controller
                 ->whereNotNull('payment_method_id')
                 ->exists();
 
-            return $this->redirectToFrontend($hasSavedCard ? 'success' : 'success_card_not_saved');
+            return $this->redirectToFrontend($hasSavedCard ? 'success' : 'success_card_not_saved', $request);
         }
 
         if (!$payment->provider_order_id) {
-            return $this->redirectToFrontend('failed');
+            return $this->redirectToFrontend('failed', $request);
         }
 
         try {
@@ -277,7 +294,7 @@ class PaymentController extends Controller
             $order = $bank->getOrderDetails($payment->provider_order_id);
         } catch (\Throwable $exception) {
             report(new RuntimeException('Kapital Bank payment status verification failed.'));
-            return $this->redirectToFrontend('verification_pending');
+            return $this->redirectToFrontend('verification_pending', $request);
         }
 
         if (!$this->orderMatchesPayment($order, $payment)) {
@@ -287,7 +304,7 @@ class PaymentController extends Controller
                 'updated_at' => now(),
             ]);
             report(new RuntimeException('Kapital Bank order amount or currency did not match the internal payment.'));
-            return $this->redirectToFrontend('verification_pending');
+            return $this->redirectToFrontend('verification_pending', $request);
         }
 
         $status = (string) ($order['status'] ?? 'Unknown');
@@ -322,7 +339,7 @@ class PaymentController extends Controller
                 'last_payment_status' => 'verification_pending',
                 'updated_at' => now(),
             ]);
-            return $this->redirectToFrontend('verification_pending');
+            return $this->redirectToFrontend('verification_pending', $request);
         }
 
         if ($isPaid) {
@@ -370,7 +387,7 @@ class PaymentController extends Controller
 
             $subscriptions->applySuccessfulPayment((int) $payment->id);
 
-            return $this->redirectToFrontend($storedTokenId ? 'success' : 'success_card_not_saved');
+            return $this->redirectToFrontend($storedTokenId ? 'success' : 'success_card_not_saved', $request);
         }
 
         $finalFailureStatuses = ['Cancelled', 'Rejected', 'Refused', 'Expired', 'Declined', 'Errors', 'Voided', 'Refunded'];
@@ -392,10 +409,10 @@ class PaymentController extends Controller
                 'updated_at' => now(),
             ]);
 
-            return $this->redirectToFrontend('failed');
+            return $this->redirectToFrontend('failed', $request);
         }
 
-        return $this->redirectToFrontend('processing');
+        return $this->redirectToFrontend('processing', $request);
     }
 
     private function orderMatchesPayment(array $order, object $payment): bool
@@ -411,8 +428,12 @@ class PaymentController extends Controller
         return round((float) $order['amount'], 2) === round((float) $payment->amount, 2);
     }
 
-    private function redirectToFrontend(string $status)
+    private function redirectToFrontend(string $status, ?Request $request = null)
     {
+        if ($request?->boolean('refresh')) {
+            return response()->json(['status' => $status]);
+        }
+
         $base = rtrim((string) config('services.frontend_url', config('app.url')), '/');
 
         return redirect()->away($base . '/pricing-analytics?payment=' . urlencode($status));
