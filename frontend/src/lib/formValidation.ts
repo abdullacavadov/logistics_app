@@ -34,8 +34,14 @@ export function focusFirstInvalidField(
   if (!firstField) return
 
   const target = Array.from(
-    form.querySelectorAll<HTMLElement>('[data-validation-field]'),
-  ).find((element) => element.dataset.validationField === firstField)
+    form.querySelectorAll<HTMLElement>('[data-validation-field], [data-validation-fields]'),
+  ).find((element) => {
+    const fields = [
+      element.dataset.validationField,
+      ...(element.dataset.validationFields ?? '').split(/\\s+/),
+    ].filter(Boolean)
+    return fields.includes(firstField)
+  })
     ?? Array.from(form.querySelectorAll<HTMLElement>('[name]'))
       .find((element) => (element as HTMLInputElement).name === firstField)
 
