@@ -19,6 +19,8 @@ export default function AdminSubscriptionPlansPage() {
   })
   const [basePrice, setBasePrice] = useState('')
   const baseFormRef = useRef<HTMLFormElement>(null)
+  const multiplierSectionRef = useRef<HTMLElement>(null)
+  const [multiplierErrors, setMultiplierErrors] = useState<Record<number, string>>({})
   const [baseClientError, setBaseClientError] = useState('')
   const [multipliers, setMultipliers] = useState<Record<number, string>>({})
 
@@ -54,6 +56,24 @@ export default function AdminSubscriptionPlansPage() {
       ])
     },
   })
+
+  function submitCountryMultiplier(countryId: number) {
+    const value = Number(multipliers[countryId])
+    const message = !multipliers[countryId] || !Number.isFinite(value) || value <= 0 || value > 100
+      ? 'Ölkə əmsalı 0-dan böyük və 100-dən kiçik və ya bərabər olmalıdır.'
+      : ''
+    if (message) {
+      setMultiplierErrors(current => ({ ...current, [countryId]: message }))
+      focusFirstInvalidField(multiplierSectionRef.current, { ['subscription_multiplier_' + countryId]: message })
+      return
+    }
+    setMultiplierErrors(current => {
+      const next = { ...current }
+      delete next[countryId]
+      return next
+    })
+    saveMultiplier.mutate({ countryId, multiplier: value })
+  }
 
   function submitBasePrice(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -104,7 +124,7 @@ export default function AdminSubscriptionPlansPage() {
           </form>
         </section>
 
-        <section className="my-loads-section">
+        <section ref={multiplierSectionRef} className="my-loads-section">
           <div className="my-loads-section-heading"><div><h3>Ölkə əmsalları</h3><p>Əmsal dəyişəndə növbəti aylıq ödəniş həmin yeni əmsalla hesablanır. Keçmiş ödəniş qeydləri dəyişmir.</p></div><button className="my-loads-refresh" onClick={() => settings.refetch()} disabled={settings.isFetching}>Yenilə</button></div>
           {settings.isLoading ? <div className="my-loads-state">Ölkə əmsalları yüklənir…</div>
             : settings.isError ? <div className="my-loads-state">Ölkə əmsallarını yükləmək mümkün olmadı.</div>
@@ -116,8 +136,9 @@ export default function AdminSubscriptionPlansPage() {
                   <div className="my-load-meta"><span>Əmsal: ×{Number(country.subscription_multiplier).toFixed(4)}</span></div>
                 </div>
                 <div className="my-load-card-aside">
-                  <label className="data-field"><span>Yeni əmsal</span><input type="number" min="0.0001" max="100" step="0.0001" value={multipliers[country.id] ?? ''} onChange={event => setMultipliers(current => ({ ...current, [country.id]: event.target.value }))} /></label>
-                  <button className="outline-action" type="button" disabled={saveMultiplier.isPending || !multipliers[country.id] || Number(multipliers[country.id]) <= 0} onClick={() => saveMultiplier.mutate({ countryId: country.id, multiplier: Number(multipliers[country.id]) })}>Yadda saxla</button>
+                  <label className="data-field"><span>Yeni əmsal</span><input data-validation-field={'subscription_multiplier_' + country.id} required type="number" min="0.0001" max="100" step="0.0001" value={multipliers[country.id] ?? ''} onChange={event => { setMultiplierErrors(current => { const next = { ...current }; delete next[country.id]; return next }); saveMultiplier.reset(); setMultipliers(current => ({ ...current, [country.id]: event.target.value })) }} />
+                    {multiplierErrors[country.id] && <small className="auth-error" role="alert">{multiplierErrors[country.id]}</small>}</label>
+                  <button className="outline-action" type="button" disabled={saveMultiplier.isPending} onClick={() => submitCountryMultiplier(country.id)}>Yadda saxla</button>
                 </div>
               </article>
             ))}</div>}
