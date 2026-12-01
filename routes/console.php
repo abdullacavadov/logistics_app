@@ -10,5 +10,5 @@ Artisan::command('inspire', function () {
 
 
 Schedule::command('subscriptions:charge-due')
-    ->dailyAt('03:00')
+    ->hourly()
     ->withoutOverlapping();
