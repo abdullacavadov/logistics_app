@@ -45,7 +45,7 @@ return new class extends Migration {
         });
 
         Schema::table('subscriptions', function (Blueprint $table) {
-            $table->unsignedBigInteger('plan_id')->nullable()->change();
+            $table->unsignedInteger('plan_id')->nullable()->change();
             $table->foreignId('payment_method_id')->nullable()->after('plan_id')
                 ->constrained('payment_methods')->nullOnDelete();
             $table->decimal('base_monthly_price_usd', 12, 2)->nullable();
@@ -62,7 +62,7 @@ return new class extends Migration {
             $table->text('provider_order_password_encrypted')->nullable();
             $table->decimal('base_amount_usd', 12, 2)->nullable();
             $table->decimal('country_multiplier', 8, 4)->nullable();
-            $table->unsignedBigInteger('country_id')->nullable();
+            $table->unsignedInteger('country_id')->nullable();
             $table->char('country_iso2', 2)->nullable();
             $table->string('country_name', 100)->nullable();
             $table->unsignedTinyInteger('attempt_number')->default(1);
@@ -120,7 +120,7 @@ return new class extends Migration {
 
         if (!DB::table('subscriptions')->whereNull('plan_id')->exists()) {
             Schema::table('subscriptions', function (Blueprint $table) {
-                $table->unsignedBigInteger('plan_id')->nullable(false)->change();
+                $table->unsignedInteger('plan_id')->nullable(false)->change();
             });
         }
     }
