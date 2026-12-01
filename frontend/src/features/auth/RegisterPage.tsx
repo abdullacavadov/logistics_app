@@ -55,10 +55,25 @@ export default function RegisterPage() {
       terms,
     }
     try {
-      await registerMutation.mutateAsync(payload)
-      navigate('/', { replace: true })
-    } catch {
-      // Validation and API errors are rendered below.
+      const response = await registerMutation.mutateAsync(payload)
+      navigate('/verify-phone', {
+        replace: true,
+        state: {
+          verificationId: response.data.verification_id,
+          phoneMasked: response.data.phone_masked,
+        },
+      })
+    } catch (caught) {
+      const apiData = (caught as AxiosError<RegisterErrors & { data?: { verification_id?: string; phone_masked?: string } }>).response?.data
+      if (apiData?.data?.verification_id) {
+        navigate('/verify-phone', {
+          replace: true,
+          state: {
+            verificationId: apiData.data.verification_id,
+            phoneMasked: apiData.data.phone_masked,
+          },
+        })
+      }
     }
   }
 
