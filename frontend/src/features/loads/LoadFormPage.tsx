@@ -192,6 +192,7 @@ export default function LoadFormPage() {
     });
     const [form, setForm] = useState<State>(initial);
     const formRef = useRef<HTMLFormElement>(null);
+    const [clientErrors, setClientErrors] = useState<Record<string, string>>({});
     const [mapSyncHint, setMapSyncHint] = useState<{ from: string; to: string }>({ from: "", to: "" });
     const [target, setTarget] = useState<Target | null>(null);
     const [step, setStep] = useState<"country" | "city">("country");
@@ -343,6 +344,7 @@ export default function LoadFormPage() {
     });
     function set<K extends keyof State>(key: K, value: State[K]) {
         mutation.reset();
+        setClientErrors({});
         setForm((v) => ({ ...v, [key]: value }));
     }
     function openPlace(t: Target) {
@@ -359,6 +361,7 @@ export default function LoadFormPage() {
     function pickCity(city: Location | null) {
         if (!target || !country) return;
         mutation.reset();
+        setClientErrors({});
         setMapSyncHint((h) => ({ ...h, [target]: "" }));
         setForm((v) =>
             target === "from"
@@ -425,7 +428,9 @@ export default function LoadFormPage() {
                 : /çəki|maksimum yük/i.test(vehicleValidationError)
                   ? "weight_kg"
                   : "load_vehicle_type_id";
-            focusFirstInvalidField(formRef.current, { [field]: vehicleValidationError });
+            const errors = { [field]: vehicleValidationError };
+            setClientErrors(errors);
+            focusFirstInvalidField(formRef.current, errors);
             return;
         }
 
@@ -439,9 +444,11 @@ export default function LoadFormPage() {
         if (form.date_mode === "choose" && !form.pickup_from) localErrors.pickup_from = "Yükləmə tarixini seçin.";
         if (form.price_mode === "fixed" && (!form.price || Number(form.price) <= 0)) localErrors.price = "Qiyməti düzgün daxil edin.";
         if (Object.keys(localErrors).length) {
+            setClientErrors(localErrors);
             focusFirstInvalidField(formRef.current, localErrors);
             return;
         }
+        setClientErrors({});
 
         const p: CreateLoadPayload = {
             title: cargo?.name ?? "Yük",
@@ -485,7 +492,10 @@ export default function LoadFormPage() {
         cargoQ.isLoading ||
         bodiesQ.isLoading ||
         (editing && loadQuery.isLoading);
-    const fieldErrors = useMemo(() => extractFieldErrors(mutation.error), [mutation.error]);
+    const fieldErrors = useMemo(
+        () => ({ ...extractFieldErrors(mutation.error), ...clientErrors }),
+        [mutation.error, clientErrors],
+    );
     useEffect(() => {
         if (mutation.isError && Object.keys(fieldErrors).length > 0) {
             focusFirstInvalidField(formRef.current, fieldErrors);
