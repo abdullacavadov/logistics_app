@@ -301,6 +301,7 @@ class PaymentController extends Controller
             DB::table('payments')->where('id', $payment->id)->update([
                 'status' => 'processing',
                 'provider_status' => 'PartiallyPaid',
+                'checkout_url' => null,
                 'next_retry_at' => null,
                 'updated_at' => now(),
             ]);
