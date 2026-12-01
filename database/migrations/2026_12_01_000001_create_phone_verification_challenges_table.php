@@ -1,8 +1,8 @@
 <?php
 
-use Illuminate\Database\Migrations\Migration;
-use Illuminate\Database\Schema\Blueprint;
-use Illuminate\Support\Facades\Schema;
+use Illuminate\\Database\\Migrations\\Migration;
+use Illuminate\\Database\\Schema\\Blueprint;
+use Illuminate\\Support\\Facades\\Schema;
 
 return new class extends Migration {
     public function up(): void
@@ -15,9 +15,13 @@ return new class extends Migration {
             $table->unsignedTinyInteger('attempts')->default(0);
             $table->unsignedTinyInteger('send_count')->default(1);
             $table->string('provider_message_id', 100)->nullable();
-            $table->timestamp('last_sent_at');
-            $table->timestamp('expires_at');
-            $table->timestamp('consumed_at')->nullable();
+
+            // DATETIME avoids legacy MySQL TIMESTAMP implicit-default restrictions.
+            // These values are always supplied explicitly by the OTP service.
+            $table->dateTime('last_sent_at');
+            $table->dateTime('expires_at');
+            $table->dateTime('consumed_at')->nullable();
+
             $table->timestamps();
 
             $table->index(['user_id', 'consumed_at']);
