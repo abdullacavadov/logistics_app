@@ -1,14 +1,14 @@
 <?php
-use App\\Http\\Controllers\\Api\\V1\\ApplicationController;
-use App\\Http\\Controllers\\Api\\V1\\AssignmentController;
-use App\\Http\\Controllers\\Api\\V1\\AuthController;
-use App\\Http\\Controllers\\Api\\V1\\CarrierRouteController;
-use App\\Http\\Controllers\\Api\\V1\\CatalogController;
-use App\\Http\\Controllers\\Api\\V1\\LoadController;
-use App\\Http\\Controllers\\Api\\V1\\SubscriptionController;
-use App\\Http\\Controllers\\Api\\V1\\VehicleController;
-use App\\Http\\Controllers\\Api\\V1\\VehicleOfferController;
-use Illuminate\\Support\\Facades\\Route;
+use App\Http\Controllers\Api\V1\ApplicationController;
+use App\Http\Controllers\Api\V1\AssignmentController;
+use App\Http\Controllers\Api\V1\AuthController;
+use App\Http\Controllers\Api\V1\CarrierRouteController;
+use App\Http\Controllers\Api\V1\CatalogController;
+use App\Http\Controllers\Api\V1\LoadController;
+use App\Http\Controllers\Api\V1\SubscriptionController;
+use App\Http\Controllers\Api\V1\VehicleController;
+use App\Http\Controllers\Api\V1\VehicleOfferController;
+use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->group(function () {
     Route::post('auth/register', [AuthController::class, 'register'])->middleware('throttle:5,1');
