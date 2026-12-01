@@ -506,7 +506,7 @@ export default function LoadFormPage() {
         response?: { data?: { error?: { message?: string }; message?: string } };
     } | null;
     const error = err?.response?.data?.error?.message
-        ?? err?.response?.data?.message
+        ?? (Object.keys(fieldErrors).length === 0 ? err?.response?.data?.message : undefined)
         ?? (mutation.isError && Object.keys(fieldErrors).length === 0
             ? "Elanı göndərmək mümkün olmadı."
             : "");
