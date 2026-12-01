@@ -96,6 +96,11 @@ export const subscriptionsApi = {
     return data.data
   },
 
+  async refreshPayment(paymentId: number): Promise<{ status: string }> {
+    const { data } = await api.get<{ status: string }>(`/subscription/payments/${paymentId}/refresh`)
+    return data
+  },
+
   async cancel(): Promise<{ cancelled: boolean; ends_at: string | null; message: string }> {
     const { data } = await api.post<{ data: { cancelled: boolean; ends_at: string | null; message: string } }>('/subscription/cancel')
     return data.data
