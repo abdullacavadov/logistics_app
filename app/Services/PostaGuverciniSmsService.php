@@ -99,16 +99,24 @@ class PostaGuverciniSmsService
         }
 
         $accepted = data_get($payload, 'Result.ReceiversAccepted.0');
-        if (!is_array($accepted) || empty($accepted['id'])) {
-            $rejectedCount = count(data_get($payload, 'Result.ReceiversRejected', []) ?: []);
-            Log::warning('PG365 did not accept the OTP recipient.', [
+        if (!is_array($payload) || (int) ($payload['Status'] ?? 0) !== 200) {
+            $diagnostics = [];
+
+            if (is_array($payload)) {
+                foreach (['Message', 'Description', 'Error', 'Errors', 'ErrorMessage'] as $key) {
+                    if (isset($payload[$key])) {
+                        $diagnostics[$key] = $payload[$key];
+                    }
+                }
+            }
+
+            Log::warning('PG365 FULL RESPONSE DIAGNOSTICS', [
                 'http_status' => $response->status(),
-                'provider_status' => $payload['Status'] ?? null,
-                'accepted_count' => count(data_get($payload, 'Result.ReceiversAccepted', []) ?: []),
-                'rejected_count' => $rejectedCount,
+                'response_body' => $response->body(),
+                'decoded_response' => $payload,
             ]);
 
-            throw new RuntimeException('PG365 did not accept the OTP recipient.');
+            throw new RuntimeException('PG365 provider status was unsuccessful.');
         }
 
         return (string) $accepted['id'];
