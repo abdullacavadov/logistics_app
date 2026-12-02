@@ -1,12 +1,12 @@
 <?php
 
-namespace Tests\\Unit;
+namespace Tests\Unit;
 
-use App\\Services\\PostaGuverciniSmsService;
-use Illuminate\\Http\\Client\\Request;
-use Illuminate\\Support\\Facades\\Http;
+use App\Services\PostaGuverciniSmsService;
+use Illuminate\Http\Client\Request;
+use Illuminate\Support\Facades\Http;
 use RuntimeException;
-use Tests\\TestCase;
+use Tests\TestCase;
 
 class PostaGuverciniSmsServiceTest extends TestCase
 {
