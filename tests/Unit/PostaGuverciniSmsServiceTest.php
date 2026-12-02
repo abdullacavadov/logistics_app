@@ -1,12 +1,12 @@
 <?php
 
-namespace Tests\Unit;
+namespace Tests\\Unit;
 
-use App\Services\PostaGuverciniSmsService;
-use Illuminate\Http\Client\Request;
-use Illuminate\Support\Facades\Http;
+use App\\Services\\PostaGuverciniSmsService;
+use Illuminate\\Http\\Client\\Request;
+use Illuminate\\Support\\Facades\\Http;
 use RuntimeException;
-use Tests\TestCase;
+use Tests\\TestCase;
 
 class PostaGuverciniSmsServiceTest extends TestCase
 {
@@ -17,12 +17,15 @@ class PostaGuverciniSmsServiceTest extends TestCase
             'services.posta_guvercini.public_key' => 'public-test-key',
             'services.posta_guvercini.private_key' => 'private-test-key',
             'services.posta_guvercini.originator' => 'LOGISTICS',
+            'services.posta_guvercini.purpose' => 'INF',
             'services.posta_guvercini.encoding' => 'LATIN',
+            'services.posta_guvercini.sms_type' => 'SMS',
+            'services.posta_guvercini.report_label' => 'Test verification',
             'services.posta_guvercini.otp_template' => 'Your code is {code}',
         ]);
     }
 
-    public function test_it_sends_an_otp_using_the_documented_pg365_contract(): void
+    public function test_it_sends_a_phone_verification_sms_using_env_configured_pg365_contract(): void
     {
         $this->configureProvider();
 
@@ -44,7 +47,11 @@ class PostaGuverciniSmsServiceTest extends TestCase
         Http::assertSent(function (Request $request) {
             return str_contains($request->url(), 'publicKey=public-test-key')
                 && $request->hasHeader('Authorization', 'Bearer private-test-key')
-                && $request['Purpose'] === 'OTP'
+                && $request['Purpose'] === 'INF'
+                && $request['Options']['Originator'] === 'LOGISTICS'
+                && $request['Options']['Encoding'] === 'LATIN'
+                && $request['Options']['SmsType'] === 'SMS'
+                && $request['Options']['ReportLabel'] === 'Test verification'
                 && $request['Text'] === 'Your code is 123456'
                 && $request['Receivers'][0]['Receiver'] === '994501234567';
         });
