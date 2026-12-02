@@ -1,9 +1,9 @@
 <?php
 
-namespace App\\Services;
+namespace App\Services;
 
-use Illuminate\\Support\\Facades\\Http;
-use Illuminate\\Support\\Facades\\Log;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use RuntimeException;
 use Throwable;
 
@@ -72,7 +72,7 @@ class PostaGuverciniSmsService
                     'Purpose' => $purpose,
                     'Options' => $options,
                     'Receivers' => [[
-                        'Receiver' => preg_replace('/\\\\D+/', '', $phone),
+                        'Receiver' => preg_replace('/\D+/', '', $phone),
                     ]],
                 ]);
         } catch (Throwable $exception) {
@@ -102,7 +102,7 @@ class PostaGuverciniSmsService
                     $value = $payload[$key] ?? null;
 
                     if (is_string($value) || is_numeric($value)) {
-                        $safeValue = preg_replace('/\\\\b\\\\d{4,}\\\\b/', '[redacted-number]', (string) $value);
+                        $safeValue = preg_replace('/\b\d{4,}\b/', '[redacted-number]', (string) $value);
                         $diagnostics[$key] = mb_substr((string) $safeValue, 0, 300);
                     }
                 }
