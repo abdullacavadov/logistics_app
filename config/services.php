@@ -28,7 +28,10 @@ return [
         'public_key' => env('PG365_PUBLIC_KEY'),
         'private_key' => env('PG365_PRIVATE_KEY'),
         'originator' => env('PG365_ORIGINATOR'),
+        'purpose' => env('PG_SMS_PURPOSE', 'INF'),
         'encoding' => env('PG365_ENCODING', 'LATIN'),
+        'sms_type' => env('PG365_SMS_TYPE', 'SMS'),
+        'report_label' => env('PG365_REPORT_LABEL', 'LogisticsApp phone verification'),
         'otp_template' => env('PG365_OTP_TEMPLATE', 'LogisticsApp tesdiq kodu: {code}. Kod 5 deqiqe erzinde etibarlidir.'),
     ],
 
