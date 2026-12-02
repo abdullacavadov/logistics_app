@@ -3,7 +3,9 @@
 namespace App\Services;
 
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use RuntimeException;
+use Throwable;
 
 class PostaGuverciniSmsService
 {
@@ -13,17 +15,31 @@ class PostaGuverciniSmsService
      */
     public function sendOtp(string $phone, string $code): ?string
     {
-        $baseUrl = rtrim((string) config('services.posta_guvercini.base_url'), '/');
-        $publicKey = (string) config('services.posta_guvercini.public_key');
-        $privateKey = (string) config('services.posta_guvercini.private_key');
+        $configuredUrl = trim((string) config('services.posta_guvercini.base_url'));
+        $publicKey = trim((string) config('services.posta_guvercini.public_key'));
+        $privateKey = trim((string) config('services.posta_guvercini.private_key'));
 
-        if ($baseUrl === '' || $publicKey === '' || $privateKey === '') {
-            throw new RuntimeException('Posta Güvercini SMS configuration is incomplete.');
+        if ($configuredUrl === '' || $publicKey === '' || $privateKey === '') {
+            throw new RuntimeException('PG365 configuration incomplete: set PG365_API_URL, PG365_PUBLIC_KEY and PG365_PRIVATE_KEY.');
         }
 
-        if (!str_starts_with($baseUrl, 'https://')) {
-            throw new RuntimeException('Posta Güvercini SMS API must use HTTPS.');
+        if (!str_starts_with(strtolower($configuredUrl), 'https://')) {
+            throw new RuntimeException('PG365 configuration invalid: PG365_API_URL must use HTTPS.');
         }
+
+        // Accept either the provider host, the /gateway/api base, or the complete
+        // send endpoint. This avoids accidentally appending the endpoint twice
+        // when the provider supplies its ApiUrl as a complete URL.
+        $endpointPath = '/gateway/api/sms/v1/message/send';
+        $url = rtrim($configuredUrl, '/');
+        if (!str_ends_with($url, $endpointPath)) {
+            if (str_ends_with($url, '/gateway/api')) {
+                $url .= '/sms/v1/message/send';
+            } else {
+                $url .= $endpointPath;
+            }
+        }
+        $url .= (str_contains($url, '?') ? '&' : '?') . 'publicKey=' . urlencode($publicKey);
 
         $message = str_replace('{code}', $code, (string) config(
             'services.posta_guvercini.otp_template',
@@ -41,32 +57,58 @@ class PostaGuverciniSmsService
             $options['Originator'] = $originator;
         }
 
-        $url = $baseUrl . '/gateway/api/sms/v1/message/send?publicKey=' . urlencode($publicKey);
-        $response = Http::acceptJson()
-            ->asJson()
-            ->withToken($privateKey)
-            ->timeout(15)
-            ->post($url, [
-                'Text' => $message,
-                'Purpose' => 'OTP',
-                'Options' => $options,
-                'Receivers' => [[
-                    'Receiver' => preg_replace('/\\D+/', '', $phone),
-                ]],
+        try {
+            $response = Http::acceptJson()
+                ->asJson()
+                ->withToken($privateKey)
+                ->timeout(15)
+                ->post($url, [
+                    'Text' => $message,
+                    'Purpose' => 'OTP',
+                    'Options' => $options,
+                    'Receivers' => [[
+                        'Receiver' => preg_replace('/\\D+/', '', $phone),
+                    ]],
+                ]);
+        } catch (Throwable $exception) {
+            // Do not log exception messages: HTTP client messages may contain the
+            // publicKey query parameter. The exception class is safe diagnostics.
+            Log::warning('PG365 SMS transport failure.', [
+                'exception_class' => get_class($exception),
             ]);
 
+            throw new RuntimeException('PG365 transport failure: ' . get_class($exception), 0, $exception);
+        }
+
         if (!$response->successful()) {
-            throw new RuntimeException('Posta Güvercini rejected the SMS request.');
+            Log::warning('PG365 SMS HTTP request rejected.', [
+                'http_status' => $response->status(),
+            ]);
+
+            throw new RuntimeException('PG365 HTTP error: ' . $response->status() . '.');
         }
 
         $payload = $response->json();
         if (!is_array($payload) || (int) ($payload['Status'] ?? 0) !== 200) {
-            throw new RuntimeException('Posta Güvercini returned an unsuccessful SMS status.');
+            Log::warning('PG365 returned an unsuccessful provider status.', [
+                'http_status' => $response->status(),
+                'provider_status' => is_array($payload) ? ($payload['Status'] ?? null) : null,
+            ]);
+
+            throw new RuntimeException('PG365 provider status was unsuccessful.');
         }
 
         $accepted = data_get($payload, 'Result.ReceiversAccepted.0');
         if (!is_array($accepted) || empty($accepted['id'])) {
-            throw new RuntimeException('Posta Güvercini did not accept the OTP recipient.');
+            $rejectedCount = count(data_get($payload, 'Result.ReceiversRejected', []) ?: []);
+            Log::warning('PG365 did not accept the OTP recipient.', [
+                'http_status' => $response->status(),
+                'provider_status' => $payload['Status'] ?? null,
+                'accepted_count' => count(data_get($payload, 'Result.ReceiversAccepted', []) ?: []),
+                'rejected_count' => $rejectedCount,
+            ]);
+
+            throw new RuntimeException('PG365 did not accept the OTP recipient.');
         }
 
         return (string) $accepted['id'];

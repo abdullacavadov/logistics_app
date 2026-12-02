@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use RuntimeException;
@@ -48,8 +49,14 @@ class PhoneVerificationService
             $providerMessageId = $this->sms->sendOtp((string) $user->phone, $code);
             $sent = true;
         } catch (\Throwable $exception) {
-            // Never log the OTP, phone number, or provider credentials.
-            report(new RuntimeException('OTP SMS delivery failed.'));
+            // The provider service emits a sanitized diagnostic. Never log OTP,
+            // phone number, public/private keys, or the full request URL here.
+            Log::warning('Phone verification SMS delivery failed.', [
+                'exception_class' => get_class($exception),
+                'reason' => str_starts_with($exception->getMessage(), 'PG365 ')
+                    ? $exception->getMessage()
+                    : 'Unexpected SMS provider error.',
+            ]);
         }
 
         if ($sent) {
@@ -112,7 +119,12 @@ class PhoneVerificationService
                 ->where('id', $challenge->id)
                 ->update(['provider_message_id' => $providerMessageId, 'updated_at' => now()]);
         } catch (\Throwable $exception) {
-            report(new RuntimeException('OTP SMS resend failed.'));
+            Log::warning('Phone verification SMS resend failed.', [
+                'exception_class' => get_class($exception),
+                'reason' => str_starts_with($exception->getMessage(), 'PG365 ')
+                    ? $exception->getMessage()
+                    : 'Unexpected SMS provider error.',
+            ]);
         }
 
         return [
