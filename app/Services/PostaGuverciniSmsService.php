@@ -1,9 +1,9 @@
 <?php
 
-namespace App\\Services;
+namespace App\Services;
 
-use Illuminate\\Support\\Facades\\Http;
-use Illuminate\\Support\\Facades\\Log;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use RuntimeException;
 use Throwable;
 
@@ -67,7 +67,7 @@ class PostaGuverciniSmsService
                     'Purpose' => 'OTP',
                     'Options' => $options,
                     'Receivers' => [[
-                        'Receiver' => preg_replace('/\\\\D+/', '', $phone),
+                        'Receiver' => preg_replace('/\\D+/', '', $phone),
                     ]],
                 ]);
         } catch (Throwable $exception) {
