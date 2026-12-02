@@ -10,8 +10,9 @@ use Throwable;
 class PostaGuverciniSmsService
 {
     /**
-     * Sends one OTP SMS using the Figensoft Posta Güvercini SMS API v1.0.4.
-     * Provider credentials and host are supplied only through server environment.
+     * Sends a phone-verification SMS using the Figensoft Posta Güvercini SMS API v1.0.4.
+     * Provider credentials and request settings are supplied through Laravel config,
+     * which is populated from the server environment.
      */
     public function sendOtp(string $phone, string $code): ?string
     {
@@ -27,9 +28,7 @@ class PostaGuverciniSmsService
             throw new RuntimeException('PG365 configuration invalid: PG365_API_URL must use HTTPS.');
         }
 
-        // Accept either the provider host, the /gateway/api base, or the complete
-        // send endpoint. This avoids accidentally appending the endpoint twice
-        // when the provider supplies its ApiUrl as a complete URL.
+        // Accept the provider host, /gateway/api base, or complete send endpoint.
         $endpointPath = '/gateway/api/sms/v1/message/send';
         $url = rtrim($configuredUrl, '/');
         if (!str_ends_with($url, $endpointPath)) {
@@ -41,20 +40,26 @@ class PostaGuverciniSmsService
         }
         $url .= (str_contains($url, '?') ? '&' : '?') . 'publicKey=' . urlencode($publicKey);
 
-        $message = str_replace('{code}', $code, (string) config(
-            'services.posta_guvercini.otp_template',
-            'LogisticsApp tesdiq kodu: {code}. Kod 5 deqiqe erzinde etibarlidir.'
-        ));
+        $message = str_replace(
+            '{code}',
+            $code,
+            (string) config('services.posta_guvercini.otp_template')
+        );
 
         $options = [
             'Encoding' => (string) config('services.posta_guvercini.encoding', 'LATIN'),
-            'SmsType' => 'SMS',
-            'ReportLabel' => 'LogisticsApp phone verification',
+            'SmsType' => (string) config('services.posta_guvercini.sms_type', 'SMS'),
+            'ReportLabel' => (string) config('services.posta_guvercini.report_label', 'LogisticsApp phone verification'),
         ];
 
         $originator = trim((string) config('services.posta_guvercini.originator', ''));
         if ($originator !== '') {
             $options['Originator'] = $originator;
+        }
+
+        $purpose = trim((string) config('services.posta_guvercini.purpose', 'INF'));
+        if ($purpose === '') {
+            throw new RuntimeException('PG365 configuration invalid: PG_SMS_PURPOSE must not be empty.');
         }
 
         try {
@@ -64,15 +69,14 @@ class PostaGuverciniSmsService
                 ->timeout(15)
                 ->post($url, [
                     'Text' => $message,
-                    'Purpose' => 'OTP',
+                    'Purpose' => $purpose,
                     'Options' => $options,
                     'Receivers' => [[
-                        'Receiver' => preg_replace('/\\D+/', '', $phone),
+                        'Receiver' => preg_replace('/\D+/', '', $phone),
                     ]],
                 ]);
         } catch (Throwable $exception) {
-            // Do not log exception messages: HTTP client messages may contain the
-            // publicKey query parameter. The exception class is safe diagnostics.
+            // Do not log exception messages: HTTP client messages may contain credentials.
             Log::warning('PG365 SMS transport failure.', [
                 'exception_class' => get_class($exception),
             ]);
@@ -98,9 +102,7 @@ class PostaGuverciniSmsService
                     $value = $payload[$key] ?? null;
 
                     if (is_string($value) || is_numeric($value)) {
-                        // Provider messages can echo recipient data; redact long digit sequences
-                        // and credentials before writing diagnostics to the application log.
-                        $safeValue = preg_replace('/\\b\\d{4,}\\b/', '[redacted-number]', (string) $value);
+                        $safeValue = preg_replace('/\b\d{4,}\b/', '[redacted-number]', (string) $value);
                         $diagnostics[$key] = mb_substr((string) $safeValue, 0, 300);
                     }
                 }
