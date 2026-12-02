@@ -90,34 +90,33 @@ class PostaGuverciniSmsService
 
         $payload = $response->json();
         if (!is_array($payload) || (int) ($payload['Status'] ?? 0) !== 200) {
+            $diagnostics = [];
+            $diagnosticKeys = ['Message', 'Description', 'ErrorMessage', 'StatusMessage'];
+
+            if (is_array($payload)) {
+                foreach ($diagnosticKeys as $key) {
+                    $value = $payload[$key] ?? null;
+
+                    if (is_string($value) || is_numeric($value)) {
+                        // Provider messages can echo recipient data; redact long digit sequences
+                        // and credentials before writing diagnostics to the application log.
+                        $safeValue = preg_replace('/\\b\\d{4,}\\b/', '[redacted-number]', (string) $value);
+                        $diagnostics[$key] = mb_substr((string) $safeValue, 0, 300);
+                    }
+                }
+            }
+
             Log::warning('PG365 returned an unsuccessful provider status.', [
                 'http_status' => $response->status(),
                 'provider_status' => is_array($payload) ? ($payload['Status'] ?? null) : null,
+                'provider_response_keys' => is_array($payload) ? array_keys($payload) : [],
+                'provider_diagnostics' => $diagnostics,
             ]);
 
             throw new RuntimeException('PG365 provider status was unsuccessful.');
         }
 
         $accepted = data_get($payload, 'Result.ReceiversAccepted.0');
-        if (!is_array($payload) || (int) ($payload['Status'] ?? 0) !== 200) {
-            $diagnostics = [];
-
-            if (is_array($payload)) {
-                foreach (['Message', 'Description', 'Error', 'Errors', 'ErrorMessage'] as $key) {
-                    if (isset($payload[$key])) {
-                        $diagnostics[$key] = $payload[$key];
-                    }
-                }
-            }
-
-            Log::warning('PG365 FULL RESPONSE DIAGNOSTICS', [
-                'http_status' => $response->status(),
-                'response_body' => $response->body(),
-                'decoded_response' => $payload,
-            ]);
-
-            throw new RuntimeException('PG365 provider status was unsuccessful.');
-        }
 
         return (string) $accepted['id'];
     }
