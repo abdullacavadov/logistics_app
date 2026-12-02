@@ -91,7 +91,7 @@ class PostaGuverciniSmsService
         $payload = $response->json();
         if (!is_array($payload) || (int) ($payload['Status'] ?? 0) !== 200) {
             $diagnostics = [];
-            $diagnosticKeys = ['Message', 'Description', 'ErrorMessage', 'StatusMessage'];
+            $diagnosticKeys = ['Message', 'Description', 'Error', 'ErrorMessage', 'StatusMessage'];
 
             if (is_array($payload)) {
                 foreach ($diagnosticKeys as $key) {
