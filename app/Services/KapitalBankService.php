@@ -48,6 +48,35 @@ class KapitalBankService
         return $payload['order'];
     }
 
+    public function buildHppUrl(string $hppUrl, string|int $orderId, string $orderPassword): string
+    {
+        $parts = parse_url($hppUrl);
+
+        if (
+            $parts === false
+            || ($parts['scheme'] ?? null) !== 'https'
+            || empty($parts['host'])
+        ) {
+            throw new RuntimeException('Kapital Bank returned an invalid HPP URL.');
+        }
+
+        $query = [];
+        if (!empty($parts['query'])) {
+            parse_str($parts['query'], $query);
+        }
+
+        $query['id'] = (string) $orderId;
+        $query['password'] = $orderPassword;
+
+        $url = $parts['scheme'] . '://' . $parts['host'];
+        if (isset($parts['port'])) {
+            $url .= ':' . $parts['port'];
+        }
+        $url .= $parts['path'] ?? '';
+
+        return $url . '?' . http_build_query($query, '', '&', PHP_QUERY_RFC3986);
+    }
+
     public function setSourceToken(string|int $orderId, string $orderPassword, string|int $storedTokenId): array
     {
         $url = $this->baseUrl() . '/order/' . rawurlencode((string) $orderId)

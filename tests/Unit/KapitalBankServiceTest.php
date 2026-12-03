@@ -57,6 +57,35 @@ class KapitalBankServiceTest extends TestCase
         Http::assertNothingSent();
     }
 
+    public function test_it_builds_the_complete_hpp_url_from_order_credentials(): void
+    {
+        $url = app(KapitalBankService::class)->buildHppUrl(
+            'https://txpgtst.kapitalbank.az/flex',
+            12345,
+            'order-pass'
+        );
+
+        $this->assertSame(
+            'https://txpgtst.kapitalbank.az/flex?id=12345&password=order-pass',
+            $url
+        );
+        $this->assertStringNotContainsString('/flex/flex', $url);
+    }
+
+    public function test_it_preserves_existing_hpp_query_parameters(): void
+    {
+        $url = app(KapitalBankService::class)->buildHppUrl(
+            'https://txpgtst.kapitalbank.az/flex?source=checkout',
+            12345,
+            'order pass'
+        );
+
+        $this->assertSame(
+            'https://txpgtst.kapitalbank.az/flex?source=checkout&id=12345&password=order%20pass',
+            $url
+        );
+    }
+
     public function test_it_uses_server_initiated_recurring_token_flow(): void
     {
         Http::fake([
