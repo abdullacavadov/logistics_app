@@ -176,7 +176,7 @@ class PaymentController extends Controller
                         'currency' => 'USD',
                         'country_multiplier' => $multiplier,
                     ]]);
-                } catch (\\Throwable $exception) {
+                } catch (\Throwable $exception) {
                     report(new RuntimeException('Stored Kapital Bank checkout details could not be restored.'));
                 }
             }
