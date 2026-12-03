@@ -2768,6 +2768,7 @@ select:focus-visible {
     align-items: center;
     gap: 10px;
     margin-top: 22px;
+    padding: 0 35px;
 }
 .data-form-actions .primary-button,
 .data-form-actions .outline-action,

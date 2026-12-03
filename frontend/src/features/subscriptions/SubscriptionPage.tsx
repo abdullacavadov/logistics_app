@@ -120,7 +120,7 @@ export default function SubscriptionPage() {
               </button>}
             </div>
             {!quote.data?.payment_available && <p className="auth-subtitle">Kapital Bank merchant API məlumatları serverdə konfiqurasiya edilməyib. Ödəniş düyməsi konfiqurasiya tamamlanana qədər deaktivdir.</p>}
-            <p className="auth-subtitle">Kart məlumatları LogisticsApp serverində saxlanmır. Yalnız bankın verdiyi token və maskalanmış kart məlumatları saxlanılır.</p>
+            <p className="auth-subtitle" style={{padding: '0 35px', fontSize: '12px', textAlign: 'right'}}>Kart məlumatları LogisticsApp serverində saxlanmır. Yalnız bankın verdiyi token və maskalanmış kart məlumatları saxlanılır.</p>
           </section>
           <section className="my-loads-section">
             <div className="my-loads-section-heading"><div><h3>Ödəniş tarixçəsi</h3><p>Hər ödəniş üçün həmin anda tətbiq edilmiş USD baza qiyməti və ölkə əmsalı saxlanılır.</p></div><button className="my-loads-refresh" onClick={() => payments.refetch()} disabled={payments.isFetching}>Yenilə</button></div>
