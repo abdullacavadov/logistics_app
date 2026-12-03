@@ -72,6 +72,8 @@ class PaymentController extends Controller
                 return [
                     'existing_payment_id' => $pendingPayment->id,
                     'existing_checkout_url' => $pendingPayment->checkout_url,
+                    'existing_provider_order_id' => $pendingPayment->provider_order_id,
+                    'existing_provider_order_password_encrypted' => $pendingPayment->provider_order_password_encrypted,
                     'existing_amount' => $pendingPayment->amount,
                     'existing_payment_status' => $pendingPayment->provider_status,
                 ];
@@ -155,14 +157,28 @@ class PaymentController extends Controller
         }
 
         if (isset($checkoutContext['existing_payment_id'])) {
-            if (!empty($checkoutContext['existing_checkout_url'])) {
-                return response()->json(['data' => [
-                    'payment_id' => $checkoutContext['existing_payment_id'],
-                    'checkout_url' => $checkoutContext['existing_checkout_url'],
-                    'amount' => (float) $checkoutContext['existing_amount'],
-                    'currency' => 'USD',
-                    'country_multiplier' => $multiplier,
-                ]]);
+            if (
+                !empty($checkoutContext['existing_checkout_url'])
+                && !empty($checkoutContext['existing_provider_order_id'])
+                && !empty($checkoutContext['existing_provider_order_password_encrypted'])
+            ) {
+                try {
+                    $existingCheckoutUrl = $bank->buildHppUrl(
+                        (string) $checkoutContext['existing_checkout_url'],
+                        (string) $checkoutContext['existing_provider_order_id'],
+                        Crypt::decryptString((string) $checkoutContext['existing_provider_order_password_encrypted'])
+                    );
+
+                    return response()->json(['data' => [
+                        'payment_id' => $checkoutContext['existing_payment_id'],
+                        'checkout_url' => $existingCheckoutUrl,
+                        'amount' => (float) $checkoutContext['existing_amount'],
+                        'currency' => 'USD',
+                        'country_multiplier' => $multiplier,
+                    ]]);
+                } catch (\\Throwable $exception) {
+                    report(new RuntimeException('Stored Kapital Bank checkout details could not be restored.'));
+                }
             }
 
             $needsReconciliation = in_array(
@@ -197,9 +213,15 @@ class PaymentController extends Controller
                 'aut' => ['purpose' => 'AddCard'],
             ]);
 
-            if (empty($order['hppUrl']) || empty($order['password'])) {
+            if (empty($order['hppUrl']) || empty($order['id']) || empty($order['password'])) {
                 throw new RuntimeException('Kapital Bank HPP response is incomplete.');
             }
+
+            $checkoutUrl = $bank->buildHppUrl(
+                (string) $order['hppUrl'],
+                (string) $order['id'],
+                (string) $order['password']
+            );
 
             DB::table('payments')->where('id', $paymentId)->update([
                 'provider_order_id' => (string) $order['id'],
@@ -213,7 +235,7 @@ class PaymentController extends Controller
             return response()->json([
                 'data' => [
                     'payment_id' => $paymentId,
-                    'checkout_url' => $order['hppUrl'],
+                    'checkout_url' => $checkoutUrl,
                     'amount' => $amount,
                     'currency' => 'USD',
                     'country_multiplier' => $multiplier,
