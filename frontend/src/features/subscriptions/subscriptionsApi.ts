@@ -6,6 +6,12 @@ export interface SubscriptionQuote {
   country_name: string
   base_monthly_price_usd: number
   country_multiplier: number
+  subtotal: number
+  automatic_discount_percent: number
+  promo_discount_percent: number
+  promo_code: string | null
+  discount_amount_usd: number
+  usd_to_azn: number
   total: number
   currency: 'USD'
   billing_period: 'monthly'
@@ -29,7 +35,7 @@ export interface SubscriptionRecord {
 }
 
 export interface AdminSubscriptionSettings {
-  settings: { id: number; monthly_base_price_usd: number | string } | null
+  settings: { id: number; monthly_base_price_usd: number | string; forwarded_multiplier: number | string; usd_to_azn: number | string } | null
   countries: Array<{
     id: number
     iso2: string
@@ -53,13 +59,13 @@ export const subscriptionsApi = {
     return data.data
   },
 
-  async quote(): Promise<SubscriptionQuote> {
-    const { data } = await api.get<{ data: SubscriptionQuote }>('/subscription/quote')
+  async quote(promoCode?: string): Promise<SubscriptionQuote> {
+    const { data } = await api.get<{ data: SubscriptionQuote }>('/subscription/quote', { params: promoCode ? { promo_code: promoCode } : {} })
     return data.data
   },
 
-  async checkout(): Promise<CheckoutResponse> {
-    const { data } = await api.post<{ data: CheckoutResponse }>('/subscription/checkout')
+  async checkout(promoCode?: string): Promise<CheckoutResponse> {
+    const { data } = await api.post<{ data: CheckoutResponse }>('/subscription/checkout', { promo_code: promoCode || null })
     return data.data
   },
 
@@ -111,8 +117,8 @@ export const subscriptionsApi = {
     return data.data
   },
 
-  async updateBasePrice(monthly_base_price_usd: number) {
-    const { data } = await api.put('/admin/subscription-settings', { monthly_base_price_usd })
+  async updateBasePrice(settings: { monthly_base_price_usd: number; forwarded_multiplier: number; usd_to_azn: number }) {
+    const { data } = await api.put('/admin/subscription-settings', settings)
     return data.data
   },
 

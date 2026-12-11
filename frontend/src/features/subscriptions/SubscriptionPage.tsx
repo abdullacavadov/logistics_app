@@ -5,13 +5,15 @@ import { MyWorkspaceSidebar } from '../marketplace/components/MyWorkspaceSidebar
 import { UnifiedTopbar } from '../marketplace/components/UnifiedTopbar'
 import { subscriptionsApi } from './subscriptionsApi'
 import { formatUsdPrice } from '../../lib/money'
+import { useState } from 'react'
 
 export default function SubscriptionPage() {
   const auth = useAuth()
   const queryClient = useQueryClient()
   const [searchParams] = useSearchParams()
   const roles = auth.data?.data.roles ?? []
-  const isCarrier = roles.includes('carrier')
+  const isCarrier = roles.includes('shipper') || roles.includes('forwarder')
+  const [promoCode, setPromoCode] = useState('')
   const paymentResult = searchParams.get('payment')
   const current = useQuery({
     queryKey: ['my-subscription'],
@@ -20,7 +22,7 @@ export default function SubscriptionPage() {
   })
   const quote = useQuery({
     queryKey: ['subscription-quote'],
-    queryFn: subscriptionsApi.quote,
+    queryFn: () => subscriptionsApi.quote(promoCode),
     enabled: isCarrier,
   })
   const payments = useQuery({
@@ -30,7 +32,7 @@ export default function SubscriptionPage() {
   })
 
   const checkout = useMutation({
-    mutationFn: subscriptionsApi.checkout,
+    mutationFn: () => subscriptionsApi.checkout(promoCode),
     onSuccess: (result) => {
       window.location.assign(result.checkout_url)
     },
@@ -83,7 +85,7 @@ export default function SubscriptionPage() {
 
         {!isCarrier && !auth.isLoading && (
           <small className="my-loads-state">
-            Bu abunəlik yalnız daşıyıcı hesabları üçündür.
+            Bu abunəlik yalnız shipper və forwarder hesabları üçündür.
           </small>
         )}
 
@@ -109,6 +111,8 @@ export default function SubscriptionPage() {
             {checkoutErrorText && <p className="auth-error" role="alert">{checkoutErrorText}</p>}
             {cancel.isError && <p className="auth-error" role="alert">Avtomatik yenilənməni dayandırmaq mümkün olmadı.</p>}
             {refreshPayment.isError && <p className="auth-error" role="alert">Bank ödəniş statusunu yoxlamaq mümkün olmadı. Bir qədər sonra yenidən cəhd edin.</p>}
+            <div className="data-form-grid"><label className="data-field"><span>Promokod</span><input value={promoCode} onChange={event => setPromoCode(event.target.value.toUpperCase())} placeholder="Promokodu daxil edin" maxLength={64} /></label><button type="button" className="outline-action" onClick={() => quote.refetch()} disabled={quote.isFetching}>Promokodu yoxla</button></div>
+            {quote.data && <div className="my-loads-meta"><span>Əsas endirim: {quote.data.automatic_discount_percent}%</span><span>Promo endirimi: {quote.data.promo_discount_percent}%</span><span>Endirim: {formatUsdPrice(quote.data.discount_amount_usd, 'USD')}</span></div>}
             <div className="data-form-actions">
               {!isActive && <button className="primary-button" onClick={() => checkout.mutate()} disabled={checkout.isPending || !quote.data?.payment_available}>
                 {checkout.isPending ? 'Bank səhifəsi hazırlanır…' : 'Abunəlik al'}

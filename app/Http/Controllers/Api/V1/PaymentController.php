@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\V1;
 use App\Http\Controllers\Controller;
 use App\Services\KapitalBankService;
 use App\Services\SubscriptionService;
+use App\Services\SubscriptionDiscountService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
@@ -15,8 +16,9 @@ class PaymentController extends Controller
 {
     public function checkout(Request $request, KapitalBankService $bank)
     {
+        $request->validate(['promo_code' => 'nullable|string|max:64']);
         $user = $request->user();
-        if (!DB::table('user_roles')->where(['user_id' => $user->id, 'role' => 'carrier'])->exists()) {
+        if (!DB::table('user_roles')->where('user_id', $user->id)->whereIn('role', ['shipper', 'forwarder'])->exists()) {
             return response()->json([
                 'error' => ['code' => 'not_carrier', 'message' => 'Daşıyıcı hüququ lazımdır.'],
             ], 403);
@@ -39,9 +41,14 @@ class PaymentController extends Controller
             ], 503);
         }
 
-        $amount = round($basePrice * $multiplier, 2);
+        $isForwarder = DB::table('user_roles')->where(['user_id' => $user->id, 'role' => 'forwarder'])->exists();
+        if ($isForwarder) $multiplier *= (float) ($settings->forwarded_multiplier ?? 1);
+        $subtotal = round($basePrice * $multiplier, 2);
+        $discounts = app(SubscriptionDiscountService::class)->calculate($country, $subtotal, $request->input('promo_code'));
+        $amount = $discounts['total'];
+        $usdToAzn = (float) ($settings->usd_to_azn ?? 1.7);
 
-        $checkoutContext = DB::transaction(function () use ($user, $country, $basePrice, $multiplier, $amount) {
+        $checkoutContext = DB::transaction(function () use ($user, $country, $basePrice, $multiplier, $amount, $subtotal, $discounts, $usdToAzn) {
             DB::table('users')->where('id', $user->id)->lockForUpdate()->first();
 
             $paidSubscriptionExists = DB::table('subscriptions')
@@ -139,6 +146,12 @@ class PaymentController extends Controller
                 'period_applied' => false,
                 'base_amount_usd' => $basePrice,
                 'country_multiplier' => $multiplier,
+                'subtotal_amount_usd' => $subtotal,
+                'automatic_discount_percent' => $discounts['automatic_discount_percent'],
+                'promo_discount_percent' => $discounts['promo_discount_percent'],
+                'discount_amount_usd' => $discounts['discount_amount_usd'],
+                'promo_code' => $discounts['promo_code'],
+                'usd_to_azn' => $usdToAzn,
                 'country_id' => $country->id,
                 'country_iso2' => $country->iso2,
                 'country_name' => $country->name,
