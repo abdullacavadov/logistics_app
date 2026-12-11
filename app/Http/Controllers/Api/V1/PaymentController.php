@@ -16,6 +16,7 @@ class PaymentController extends Controller
 {
     public function checkout(Request $request, KapitalBankService $bank)
     {
+        $request->validate(['promo_code' => 'nullable|string|max:64']);
         $user = $request->user();
         if (!DB::table('user_roles')->where('user_id', $user->id)->whereIn('role', ['shipper', 'forwarder'])->exists()) {
             return response()->json([
