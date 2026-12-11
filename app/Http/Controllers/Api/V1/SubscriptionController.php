@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
 use App\Services\SubscriptionService;
+use App\Services\SubscriptionDiscountService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -44,10 +45,14 @@ class SubscriptionController extends Controller
 
         $data = $request->validate([
             'monthly_base_price_usd' => 'required|numeric|gt:0|max:999999999',
+            'forwarded_multiplier' => 'sometimes|numeric|gt:0|max:100',
+            'usd_to_azn' => 'sometimes|numeric|gt:0|max:100000',
         ]);
 
         DB::table('subscription_settings')->where('id', 1)->update([
             'monthly_base_price_usd' => round((float) $data['monthly_base_price_usd'], 2),
+            'forwarded_multiplier' => round((float) ($data['forwarded_multiplier'] ?? DB::table('subscription_settings')->where('id', 1)->value('forwarded_multiplier') ?? 1), 4),
+            'usd_to_azn' => round((float) ($data['usd_to_azn'] ?? DB::table('subscription_settings')->where('id', 1)->value('usd_to_azn') ?? 1.7), 6),
             'updated_at' => now(),
         ]);
 
@@ -85,7 +90,7 @@ class SubscriptionController extends Controller
     public function quote(Request $request)
     {
         $user = $request->user();
-        if (!DB::table('user_roles')->where(['user_id' => $user->id, 'role' => 'carrier'])->exists()) {
+        if (!DB::table('user_roles')->where('user_id', $user->id)->whereIn('role', ['shipper', 'forwarder'])->exists()) {
             return response()->json([
                 'error' => ['code' => 'not_carrier', 'message' => 'Daşıyıcı hüququ lazımdır'],
             ], 403);
@@ -111,6 +116,10 @@ class SubscriptionController extends Controller
         $settings = DB::table('subscription_settings')->where('id', 1)->first();
         $basePrice = (float) ($settings->monthly_base_price_usd ?? 0);
         $multiplier = (float) ($country->subscription_multiplier ?? 1);
+        $isForwarder = DB::table('user_roles')->where(['user_id' => $user->id, 'role' => 'forwarder'])->exists();
+        if ($isForwarder) $multiplier *= (float) ($settings->forwarded_multiplier ?? 1);
+        $subtotal = round($basePrice * $multiplier, 2);
+        $discounts = app(SubscriptionDiscountService::class)->calculate($country, $subtotal, $request->query('promo_code'));
 
         if ($basePrice <= 0 || $multiplier <= 0) {
             return response()->json([
@@ -118,7 +127,7 @@ class SubscriptionController extends Controller
             ], 503);
         }
 
-        $total = round($basePrice * $multiplier, 2);
+        $total = $discounts['total'];
 
         return response()->json(['data' => [
             'country_id' => $country->id,
@@ -126,6 +135,12 @@ class SubscriptionController extends Controller
             'country_name' => $country->name,
             'base_monthly_price_usd' => $basePrice,
             'country_multiplier' => $multiplier,
+            'subtotal' => $subtotal,
+            'automatic_discount_percent' => $discounts['automatic_discount_percent'],
+            'promo_discount_percent' => $discounts['promo_discount_percent'],
+            'promo_code' => $discounts['promo_code'],
+            'discount_amount_usd' => $discounts['discount_amount_usd'],
+            'usd_to_azn' => (float) ($settings->usd_to_azn ?? 1.7),
             'total' => $total,
             'currency' => 'USD',
             'billing_period' => 'monthly',
