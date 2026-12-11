@@ -26,3 +26,11 @@
 .route-country-list button img { width:25px; height:18px; object-fit:cover; border-radius:3px; }
 .route-country-list button span { flex:1; }
 @media(max-width:700px) { .route-place-grid { grid-template-columns:1fr; } .route-ad-form .data-form-section { padding:18px 14px; } }
+
+
+.route-any-destination { display:grid; justify-items:start; gap:9px; padding:12px 14px; border:1px solid var(--border,#e5e7eb); border-radius:12px; background:var(--surface,#fff); }
+.route-any-destination .route-ready-choice { padding:0; border:0; background:transparent; }
+.route-any-destination-action { display:flex; align-items:center; gap:5px; padding-left:30px; color:var(--muted,#64748b); font-size:13px; }
+.route-any-destination-action button { padding:0; border:0; background:transparent; color:var(--brand-orange,#f97316); font:inherit; font-weight:600; text-decoration:underline; cursor:pointer; }
+.route-any-destination-toggle { display:flex; align-items:center; gap:8px; margin-top:9px; color:var(--muted,#64748b); font-size:13px; cursor:pointer; }
+.route-any-destination-toggle input { width:16px; height:16px; accent-color:var(--brand-orange,#f97316); }
