@@ -189,7 +189,7 @@ class PaymentController extends Controller
 
                 try {
                     $previousOrder = $bank->getOrderDetails((string) $checkoutContext['existing_provider_order_id']);
-                } catch (\\Throwable $exception) {
+                } catch (\Throwable $exception) {
                     report(new RuntimeException('Previous Kapital Bank order could not be verified before repricing.'));
                     return response()->json([
                         'error' => [
