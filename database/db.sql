@@ -36528,7 +36528,7 @@ INSERT INTO `users` (`id`, `name`, `phone`, `email`, `password`, `google_id`, `c
 
 CREATE TABLE `user_roles` (
   `user_id` bigint(20) UNSIGNED NOT NULL,
-  `role` enum('shipper','carrier','business_owner','admin') NOT NULL
+  `role` enum('shipper','carrier','forwarder','admin') NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 --

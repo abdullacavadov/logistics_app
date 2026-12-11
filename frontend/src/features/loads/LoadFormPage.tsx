@@ -753,7 +753,7 @@ export default function LoadFormPage() {
                                         </div>
                                 </section>
                                 <section className="data-form-section">
-                                    <h3>Yük yeri növü *</h3>
+                                    <h3>Nəqliyyat vasitəsinin növü *</h3>
                                     <button
                                         type="button"
                                         data-validation-field="load_vehicle_type_id"
@@ -776,7 +776,7 @@ export default function LoadFormPage() {
                                             <span className="load-body-type-placeholder">＋</span>
                                         )}
                                         <span>
-                                            {selectedLoadVehicle?.name ?? "Yük yeri növünü seçin"}
+                                            {selectedLoadVehicle?.name ?? "Nəqliyyat vasitəsinin növünü seçin"}
                                         </span>
                                         <ChevronDown size={18} />
                                     </button>

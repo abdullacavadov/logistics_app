@@ -72,22 +72,23 @@ export default function SubscriptionPage() {
     <div className="app-shell" data-theme="light"><MyWorkspaceSidebar /><div className="workspace">
       <UnifiedTopbar page="Tariflər və abunəlik" />
       <main className="content-area"><section className="form-page">
-        <div className="form-page-heading"><div><span className="overline">SUBSCRIPTION</span><h2>Aylıq daşıyıcı abunəliyi</h2><p>Qiymət vahid USD baza məbləğinin profil ölkənizin əmsalına vurulması ilə hesablanır. Nəqliyyat vasitələrinin sayı qiymətə təsir etmir.</p></div></div>
+        <div className="form-page-heading"><div><span className="overline">SUBSCRIPTION</span><h2>Aylıq daşıyıcı abunəliyi</h2><p>Qiymət vahid USD baza məbləğinin profil ölkənizin əmsalına vurulması ilə hesablanır.</p></div></div>
 
         {paymentResult && paymentMessages[paymentResult] && (
-          <div className={paymentResult === 'success' ? 'my-loads-state' : 'my-loads-state'} role="status">
+          <div className={paymentResult === 'success' ? 'my-loads-state-success' : 'my-loads-state-danger'} role="status">
             {paymentMessages[paymentResult]}
+            <a href="/pricing-analytics" className="primary-button">OK</a>
           </div>
         )}
 
         {!isCarrier && !auth.isLoading && (
-          <section className="my-loads-section"><div className="my-loads-state">
+          <small className="my-loads-state">
             Bu abunəlik yalnız daşıyıcı hesabları üçündür.
-          </div></section>
+          </small>
         )}
 
         {isCarrier && <>
-          <section className="my-loads-stats">
+          <section className="my-loads-stats" >
             <article><div><small>Abunəlik statusu</small><strong>{current.isLoading ? '—' : subscription?.status === 'grace' ? 'Ödəniş üçün güzəşt müddəti' : isActive ? 'Aktiv' : subscription?.status === 'payment_failed' ? 'Ödəniş uğursuz' : 'Aktiv deyil'}</strong></div></article>
             <article><div><small>Bitmə tarixi</small><strong>{subscription?.ends_at ? new Date(subscription.ends_at).toLocaleDateString('az-AZ') : '—'}</strong></div></article>
             <article><div><small>Avtomatik yenilənmə</small><strong>{subscription?.auto_renew ? 'Aktiv' : 'Deaktiv'}</strong></div></article>
@@ -101,21 +102,21 @@ export default function SubscriptionPage() {
                   <h4>{quote.data.country_name} ({quote.data.country_iso2})</h4>
                   <div className="my-load-meta"><span>Baza qiyməti: {formatUsdPrice(quote.data.base_monthly_price_usd, 'USD')}</span><span>Ölkə əmsalı: ×{Number(quote.data.country_multiplier).toFixed(4)}</span></div>
                 </div><div className="my-load-card-aside"><small>Aylıq yekun</small><strong>{formatUsdPrice(quote.data.total, 'USD')}</strong></div></article>}
-            {isActive && subscription && <div className="my-loads-state">
+            {isActive && subscription && <div className="my-loads-state" style={{minHeight: '20px'}}>
               <p>Hazırkı kart: {subscription.payment_card_display_name ?? 'Məlumat yoxdur'} {subscription.payment_card_brand ? `· ${subscription.payment_card_brand}` : ''}</p>
-              {subscription.payment_card_expiration && <p>Bitmə tarixi: {subscription.payment_card_expiration}</p>}
+              {subscription.payment_card_expiration && <p>Bitmə tarixi: {new Date(subscription.payment_card_expiration).toLocaleDateString('ru-RU')}</p>}
             </div>}
             {checkoutErrorText && <p className="auth-error" role="alert">{checkoutErrorText}</p>}
             {cancel.isError && <p className="auth-error" role="alert">Avtomatik yenilənməni dayandırmaq mümkün olmadı.</p>}
             {refreshPayment.isError && <p className="auth-error" role="alert">Bank ödəniş statusunu yoxlamaq mümkün olmadı. Bir qədər sonra yenidən cəhd edin.</p>}
             <div className="data-form-actions">
               {!isActive && <button className="primary-button" onClick={() => checkout.mutate()} disabled={checkout.isPending || !quote.data?.payment_available}>
-                {checkout.isPending ? 'Bank səhifəsi hazırlanır…' : 'Abunəliyi al və kartı yadda saxla'}
+                {checkout.isPending ? 'Bank səhifəsi hazırlanır…' : 'Abunəlik al'}
               </button>}
               {isActive && subscription?.status === 'grace' && <button className="primary-button" onClick={() => checkout.mutate()} disabled={checkout.isPending || !quote.data?.payment_available}>
                 {checkout.isPending ? 'Bank səhifəsi hazırlanır…' : 'Kartı yenilə və ödənişi et'}
               </button>}
-              {isActive && subscription?.auto_renew && <button className="outline-action" onClick={() => cancel.mutate()} disabled={cancel.isPending}>
+              {isActive && subscription?.auto_renew && <button className="outline-action-danger" onClick={() => cancel.mutate()} disabled={cancel.isPending}>
                 {cancel.isPending ? 'Dayandırılır…' : 'Avtomatik yenilənməni dayandır'}
               </button>}
             </div>

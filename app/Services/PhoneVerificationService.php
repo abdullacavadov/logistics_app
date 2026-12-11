@@ -20,7 +20,7 @@ class PhoneVerificationService
             throw new RuntimeException('send_limit_reached');
         }
 
-        $code = (string) random_int(100000, 999999);
+        $code = (string) random_int(1000, 9999);
         $verificationId = (string) Str::uuid();
         $now = now();
 
@@ -75,7 +75,7 @@ class PhoneVerificationService
 
     public function resend(string $verificationId): array
     {
-        $code = (string) random_int(100000, 999999);
+        $code = (string) random_int(1000, 9999);
         $challenge = DB::transaction(function () use ($verificationId, $code) {
             $challenge = DB::table('phone_verification_challenges')
                 ->where('verification_id', $verificationId)

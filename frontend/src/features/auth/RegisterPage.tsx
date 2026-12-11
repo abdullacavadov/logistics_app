@@ -159,7 +159,7 @@ export default function RegisterPage() {
               <select name="role" data-validation-field="role" className="auth-select" value={role} onChange={e => { registerMutation.reset(); setClientErrors({}); setRole(e.target.value as RegisterPayload['role']) }}>
                 <option value="shipper">Yük sahibi</option>
                 <option value="carrier">Daşıyıcı</option>
-                <option value="business_owner">Biznes sahibi</option>
+                <option value="forwarder">Ekspeditor</option>
               </select>
               {fieldErrors.role && <small className="auth-error" role="alert">{fieldErrors.role}</small>}
             </label>

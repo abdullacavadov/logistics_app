@@ -138,7 +138,7 @@ export default function RouteFormPage() {
     if (!form.to_country_id) errors.to_country_id = 'Çatdırılma ölkəsini seçin.'
     if (!form.load_vehicle_type_id) errors.load_vehicle_type_id = 'Yük yeri növünü seçin.'
     const weight = Number(form.weight_tons)
-    if (!form.weight_tons || !Number.isFinite(weight) || weight <= 0 || weight > 100000) {
+    if (weight <= 0 || weight > 100000) {
       errors.weight_tons = 'Çəkini düzgün daxil edin.'
     }
     const quantity = Number(form.quantity)
@@ -246,10 +246,10 @@ export default function RouteFormPage() {
                 <section className="data-form-section">
                   <h3>Yük yeri və tutum</h3>
                   <div className="data-field route-body-field">
-                    <span>Yük yeri növü *</span>
+                    <span>Nəqliyyat vasitəsinin növü *</span>
                     <button type="button" data-validation-field="load_vehicle_type_id" className="route-body-trigger" onClick={() => { setBodyModalOpen(true); setBodySearch(''); setActiveCategory(null) }}>
                       {selectedType && getTypeImage(selectedType.image_path) ? <img src={getTypeImage(selectedType.image_path)} alt="" style={{ width: 24, height: 16, objectFit: 'cover', borderRadius: 2, flexShrink: 0 }} /> : <span className="route-body-placeholder">＋</span>}
-                      <span>{selectedType?.name ?? 'Yük yeri növünü seçin'}</span><ChevronDown size={18} />
+                      <span>{selectedType?.name ?? 'Nəqliyyat vasitəsinin növünü seçin'}</span><ChevronDown size={18} />
                     </button>
                     {fieldErrors.load_vehicle_type_id && <small className="auth-error" role="alert">{fieldErrors.load_vehicle_type_id}</small>}
                   </div>

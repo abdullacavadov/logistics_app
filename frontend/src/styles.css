@@ -1204,6 +1204,20 @@ select:focus-visible {
     font-weight: 700;
 }
 
+.outline-action-danger {
+    height: 34px;
+    padding: 0 11px;
+    border: 1px solid color-mix(in srgb, var(--danger) 25%, var(--line));
+    border-radius: 9px;
+    background: var(--danger-soft);
+    color: var(--danger);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 10px;
+    font-weight: 700;
+}
+
 .ready-loading {
     padding: 0 11px;
     border: 1px solid color-mix(in srgb, var(--green) 85%, var(--line));
@@ -2351,6 +2365,33 @@ select:focus-visible {
     text-align: center;
     color: var(--muted);
 }
+
+.my-loads-state-success {
+    padding: 35px 20px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    text-align: center;
+    color: var(--green);
+    border: 1px solid color-mix(in srgb, var(--green) 30%, var(--line));
+    background: color-mix(in srgb, var(--green) 7%, var(--surface));
+}
+
+.my-loads-state-danger {
+    padding: 35px 20px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    text-align: center;
+    color: var(--danger);
+    border: 1px solid color-mix(in srgb, var(--danger) 30%, var(--line));
+    background: color-mix(in srgb, var(--danger) 7%, var(--surface));
+}
+
 .my-loads-state > strong {
     color: var(--text);
     font-size: 14px;
