@@ -512,8 +512,8 @@ class LoadController extends Controller
 
     public function store(Request $r)
     {
-        if (!DB::table('user_roles')->where(['user_id' => $r->user()->id, 'role' => 'shipper'])->exists())
-            return $this->err('not_shipper', 'Yük elanı yaratmaq üçün yük sahibi hüququ lazımdır', 403); // ödəniş tələb olunmur (§2.2)
+        if (!DB::table('user_roles')->where('user_id', $r->user()->id)->whereIn('role', ['shipper', 'carrier', 'forwarder'])->exists())
+            return $this->err('not_shipper', 'Yük elanı yaratmaq üçün hesab növü uyğun deyil', 403); // ödəniş tələb olunmur (§2.2)
         $d = $r->validate($this->rules());
         if (!$this->validLocationSelection($d)) return $this->err('location_country_mismatch', 'Şəhər seçilmiş ölkəyə aid deyil', 422);
         if ($compatibilityError = $this->loadVehicleCompatibilityError($d)) return $this->err('load_vehicle_mismatch', $compatibilityError, 422);

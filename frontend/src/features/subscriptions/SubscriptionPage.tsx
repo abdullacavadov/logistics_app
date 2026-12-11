@@ -12,7 +12,7 @@ export default function SubscriptionPage() {
   const queryClient = useQueryClient()
   const [searchParams] = useSearchParams()
   const roles = auth.data?.data.roles ?? []
-  const isCarrier = roles.includes('shipper') || roles.includes('forwarder')
+  const isCarrier = roles.includes('carrier') || roles.includes('forwarder')
   const [promoCode, setPromoCode] = useState('')
   const paymentResult = searchParams.get('payment')
   const current = useQuery({
@@ -85,7 +85,7 @@ export default function SubscriptionPage() {
 
         {!isCarrier && !auth.isLoading && (
           <small className="my-loads-state">
-            Bu abunəlik yalnız shipper və forwarder hesabları üçündür.
+            Bu abunəlik yalnız carrier və forwarder hesabları üçündür.
           </small>
         )}
 

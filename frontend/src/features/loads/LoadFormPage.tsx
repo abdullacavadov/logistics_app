@@ -175,7 +175,7 @@ export default function LoadFormPage() {
     const loadId = validLoadId ? parsedLoadId : null;
     const navigate = useNavigate();
     const auth = useAuth();
-    const isShipper = auth.data?.data.roles.includes('shipper') ?? false;
+    const canCreateLoad = auth.data?.data.roles.some(role => ['shipper', 'carrier', 'forwarder'].includes(role)) ?? false;
     const qc = useQueryClient();
     const catalogLocale = getCatalogLocale();
     const loadQuery = useLoad(editing && validLoadId ? loadId : null);
@@ -518,7 +518,7 @@ export default function LoadFormPage() {
         ?? (mutation.isError && Object.keys(fieldErrors).length === 0
             ? "Elanı göndərmək mümkün olmadı."
             : "");
-    if (!auth.isLoading && !isShipper) {
+    if (!auth.isLoading && !canCreateLoad) {
         return (
             <div className="app-shell" data-theme="light">
                 <MyWorkspaceSidebar />

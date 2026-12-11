@@ -18,7 +18,7 @@ class PaymentController extends Controller
     {
         $request->validate(['promo_code' => 'nullable|string|max:64']);
         $user = $request->user();
-        if (!DB::table('user_roles')->where('user_id', $user->id)->whereIn('role', ['shipper', 'forwarder'])->exists()) {
+        if (!DB::table('user_roles')->where('user_id', $user->id)->whereIn('role', ['carrier', 'forwarder'])->exists()) {
             return response()->json([
                 'error' => ['code' => 'not_carrier', 'message' => 'Daşıyıcı hüququ lazımdır.'],
             ], 403);
@@ -82,6 +82,7 @@ class PaymentController extends Controller
                     'existing_provider_order_id' => $pendingPayment->provider_order_id,
                     'existing_provider_order_password_encrypted' => $pendingPayment->provider_order_password_encrypted,
                     'existing_amount' => $pendingPayment->amount,
+                    'existing_promo_code' => $pendingPayment->promo_code,
                     'existing_payment_status' => $pendingPayment->provider_status,
                 ];
             }
@@ -170,6 +171,20 @@ class PaymentController extends Controller
         }
 
         if (isset($checkoutContext['existing_payment_id'])) {
+            $requestedPromoCode = strtoupper(trim((string) $request->input('promo_code', '')));
+            $existingPromoCode = strtoupper(trim((string) ($checkoutContext['existing_promo_code'] ?? '')));
+            $samePriceSnapshot = abs((float) $checkoutContext['existing_amount'] - $amount) < 0.005
+                && $existingPromoCode === $requestedPromoCode;
+
+            if (!$samePriceSnapshot) {
+                return response()->json([
+                    'error' => [
+                        'code' => 'payment_pending_price_mismatch',
+                        'message' => 'Əvvəlki bank ödəniş sorğusu fərqli məbləğlə yaradılıb. Təhlükəsizlik üçün yeni endirimli sorğu açılmadı. Əvvəlki ödənişin statusunu yoxlayın və tamamlandıqdan sonra yenidən cəhd edin.',
+                    ],
+                ], 409);
+            }
+
             if (
                 !empty($checkoutContext['existing_checkout_url'])
                 && !empty($checkoutContext['existing_provider_order_id'])
