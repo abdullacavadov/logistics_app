@@ -15,7 +15,7 @@ class CarrierRouteController extends Controller
         $query = DB::table('carrier_routes as r')
             ->join('users as u', 'u.id', '=', 'r.user_id')
             ->join('countries as fc', 'fc.id', '=', 'r.from_country_id')
-            ->join('countries as tc', 'tc.id', '=', 'r.to_country_id')
+            ->leftJoin('countries as tc', 'tc.id', '=', 'r.to_country_id')
             ->leftJoin('locations as fl', 'fl.id', '=', 'r.from_location_id')
             ->leftJoin('locations as tl', 'tl.id', '=', 'r.to_location_id')
             ->join('load_vehicle_types as lvt', 'lvt.id', '=', 'r.load_vehicle_type_id')
@@ -146,7 +146,7 @@ class CarrierRouteController extends Controller
         return [
             'from_country_id' => $p.'required|integer|exists:countries,id',
             'from_location_id' => 'nullable|integer|exists:locations,id',
-            'to_country_id' => $p.'required|integer|exists:countries,id',
+            'to_country_id' => $p.'nullable|integer|exists:countries,id',
             'to_location_id' => 'nullable|integer|exists:locations,id',
             'load_vehicle_type_id' => $p.'required|integer|exists:load_vehicle_types,id',
             'weight_tons' => $p.'required|numeric|gt:0|lte:100000',
