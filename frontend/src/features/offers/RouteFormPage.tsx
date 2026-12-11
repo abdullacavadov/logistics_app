@@ -53,6 +53,7 @@ export default function RouteFormPage() {
   const countries = useQuery({ queryKey: ['catalog', 'countries'], queryFn: catalogApi.countries })
   const types = useQuery({ queryKey: ['catalog', 'load-vehicle-types'], queryFn: catalogApi.loadVehicleTypes })
   const [form, setForm] = useState(initial)
+  const [anyDestination, setAnyDestination] = useState(true)
   const formRef = useRef<HTMLFormElement>(null)
   const [clientErrors, setClientErrors] = useState<Record<string, string>>({})
   const [countryTarget, setCountryTarget] = useState<'from' | 'to' | null>(null)
@@ -123,6 +124,7 @@ export default function RouteFormPage() {
     if (countryTarget === 'from') {
       setForm(current => ({ ...current, from_country_id: String(selectedCountry.id), from_location_id: city ? String(city.id) : '', from_location_name: city?.name ?? '' }))
     } else {
+      setAnyDestination(false)
       setForm(current => ({ ...current, to_country_id: String(selectedCountry.id), to_location_id: city ? String(city.id) : '', to_location_name: city?.name ?? '' }))
     }
     setCountryTarget(null)
@@ -135,7 +137,7 @@ export default function RouteFormPage() {
 
     const errors: Record<string, string> = {}
     if (!form.from_country_id) errors.from_country_id = 'Yükləmə ölkəsini seçin.'
-    if (!form.to_country_id) errors.to_country_id = 'Çatdırılma ölkəsini seçin.'
+    if (!anyDestination && !form.to_country_id) errors.to_country_id = 'Çatdırılma ölkəsini seçin.'
     if (!form.load_vehicle_type_id) errors.load_vehicle_type_id = 'Yük yeri növünü seçin.'
     const weight = Number(form.weight_tons)
     if (weight <= 0 || weight > 100000) {
@@ -162,8 +164,8 @@ export default function RouteFormPage() {
     const payload: CarrierRoutePayload = {
       from_country_id: Number(form.from_country_id),
       from_location_id: form.from_location_id ? Number(form.from_location_id) : null,
-      to_country_id: Number(form.to_country_id),
-      to_location_id: form.to_location_id ? Number(form.to_location_id) : null,
+      to_country_id: anyDestination ? null : Number(form.to_country_id),
+      to_location_id: anyDestination || !form.to_location_id ? null : Number(form.to_location_id),
       load_vehicle_type_id: Number(form.load_vehicle_type_id),
       weight_tons: Number(form.weight_tons),
       quantity: Number(form.quantity),
@@ -233,12 +235,40 @@ export default function RouteFormPage() {
                     </div>
                     <div className="data-field">
                       <span><MapPin size={15} /> Haraya — ölkə *</span>
-                      <button type="button" data-validation-fields="to_country_id to_location_id" className="load-place-trigger route-country-trigger" onClick={() => openPlace('to')}>
-                        <MapPin size={17} />
-                        {selectedToCountry?.iso2 && <img src={`https://flagcdn.com/w40/${selectedToCountry.iso2.toLowerCase()}.png`} alt="" style={{ width: 24, height: 16, objectFit: 'cover', borderRadius: 2, flexShrink: 0 }} />}
-                        <span>{selectedToCountry?.name ?? 'Ölkə seçin'}{form.to_location_name ? `, ${form.to_location_name}` : ''}</span><Search size={16} />
-                      </button>
-                      {(fieldErrors.to_country_id || fieldErrors.to_location_id) && <small className="auth-error" role="alert">{fieldErrors.to_country_id || fieldErrors.to_location_id}</small>}
+                      {anyDestination ? (
+                        <div className="route-any-destination">
+                          <label className="route-ready-choice">
+                            <input type="checkbox" checked={anyDestination} onChange={e => {
+                              if (e.target.checked) {
+                                setAnyDestination(true)
+                                setForm(current => ({ ...current, to_country_id: '', to_location_id: '', to_location_name: '' }))
+                                setClientErrors({})
+                                save.reset()
+                              }
+                            }} />
+                            <span><strong>İstənilən istiqamət</strong></span>
+                          </label>
+                          <div className="route-any-destination-action">və ya <button type="button" onClick={() => { setAnyDestination(false); openPlace('to') }}>istiqamət seç</button></div>
+                        </div>
+                      ) : (
+                        <>
+                          <button type="button" data-validation-fields="to_country_id to_location_id" className="load-place-trigger route-country-trigger" onClick={() => openPlace('to')}>
+                            <MapPin size={17} />
+                            {selectedToCountry?.iso2 && <img src={`https://flagcdn.com/w40/${selectedToCountry.iso2.toLowerCase()}.png`} alt="" style={{ width: 24, height: 16, objectFit: 'cover', borderRadius: 2, flexShrink: 0 }} />}
+                            <span>{selectedToCountry?.name ?? 'Ölkə seçin'}{form.to_location_name ? `, ${form.to_location_name}` : ''}</span><Search size={16} />
+                          </button>
+                          <label className="route-any-destination-toggle">
+                            <input type="checkbox" checked={false} onChange={() => {
+                              setAnyDestination(true)
+                              setForm(current => ({ ...current, to_country_id: '', to_location_id: '', to_location_name: '' }))
+                              setClientErrors({})
+                              save.reset()
+                            }} />
+                            <span>İstənilən istiqamət</span>
+                          </label>
+                        </>
+                      )}
+                      {!anyDestination && (fieldErrors.to_country_id || fieldErrors.to_location_id) && <small className="auth-error" role="alert">{fieldErrors.to_country_id || fieldErrors.to_location_id}</small>}
                     </div>
                   </div>
                 </section>
