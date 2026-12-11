@@ -50,11 +50,13 @@ type State = {
     from_location_name: string;
     from_lat: string;
     from_lng: string;
+    from_customs_location: string;
     to_country_id: string;
     to_location_id: string;
     to_location_name: string;
     to_lat: string;
     to_lng: string;
+    to_customs_location: string;
     weight_ton: string;
     volume_m3: string;
     count: string;
@@ -143,11 +145,13 @@ const initial: State = {
     from_location_name: "",
     from_lat: "",
     from_lng: "",
+    from_customs_location: "",
     to_country_id: "",
     to_location_id: "",
     to_location_name: "",
     to_lat: "",
     to_lng: "",
+    to_customs_location: "",
     weight_ton: "",
     volume_m3: "",
     count: "",
@@ -307,11 +311,13 @@ export default function LoadFormPage() {
             from_location_name: l.from_location_name ?? "",
             from_lat: l.from_lat == null ? "" : String(l.from_lat),
             from_lng: l.from_lng == null ? "" : String(l.from_lng),
+            from_customs_location: l.from_customs_location ?? "",
             to_country_id: String(l.to_country_id),
             to_location_id: String(l.to_location_id ?? ""),
             to_location_name: l.to_location_name ?? "",
             to_lat: l.to_lat == null ? "" : String(l.to_lat),
             to_lng: l.to_lng == null ? "" : String(l.to_lng),
+            to_customs_location: l.to_customs_location ?? "",
             weight_ton: String(Number(l.weight_kg ?? 0) / 1000),
             volume_m3: String(l.volume_m3 ?? ""),
             count: String(l.quantity ?? ""),
@@ -457,10 +463,12 @@ export default function LoadFormPage() {
             from_location_id: Number(form.from_location_id) || null,
             from_lat: form.from_lat !== "" ? Number(form.from_lat) : null,
             from_lng: form.from_lng !== "" ? Number(form.from_lng) : null,
+            from_customs_location: form.from_customs_location.trim() || null,
             to_country_id: Number(form.to_country_id),
             to_location_id: Number(form.to_location_id) || null,
             to_lat: form.to_lat !== "" ? Number(form.to_lat) : null,
             to_lng: form.to_lng !== "" ? Number(form.to_lng) : null,
+            to_customs_location: form.to_customs_location.trim() || null,
             pickup_from:
                 form.date_mode === "ready"
                     ? editing && loadQuery.data?.data.is_ready_for_loading
@@ -658,6 +666,16 @@ export default function LoadFormPage() {
                                                 onClear={() => { setForm((v) => ({ ...v, from_lat: "", from_lng: "" })); setMapSyncHint((h) => ({ ...h, from: "" })); }}
                                                 hint={mapSyncHint.from}
                                             />
+                                            <label className="data-field">
+                                                <span>Gömrüklənmə yeri</span>
+                                                <input
+                                                    type="text"
+                                                    maxLength={255}
+                                                    value={form.from_customs_location}
+                                                    onChange={(e) => set("from_customs_location", e.target.value)}
+                                                    placeholder="Gömrük məntəqəsinin adı"
+                                                />
+                                            </label>
                                         </div>
                                         <div className="data-field">
                                             <span>Haraya *</span>
@@ -686,6 +704,16 @@ export default function LoadFormPage() {
                                                 onClear={() => { setForm((v) => ({ ...v, to_lat: "", to_lng: "" })); setMapSyncHint((h) => ({ ...h, to: "" })); }}
                                                 hint={mapSyncHint.to}
                                             />
+                                            <label className="data-field">
+                                                <span>Gömrüklənmə yeri</span>
+                                                <input
+                                                    type="text"
+                                                    maxLength={255}
+                                                    value={form.to_customs_location}
+                                                    onChange={(e) => set("to_customs_location", e.target.value)}
+                                                    placeholder="Gömrük məntəqəsinin adı"
+                                                />
+                                            </label>
                                         </div>
                                     </div>
 
