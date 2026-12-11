@@ -18,7 +18,9 @@ const statusLabel: Record<CarrierRoute["status"], string> = {
 export default function OffersPage() {
     const navigate = useNavigate();
     const auth = useAuth();
-    const isCarrier = auth.data?.data.roles.includes("carrier") ?? false;
+    const roles = auth.data?.data.roles ?? [];
+    const isCarrier = roles.includes("carrier") || roles.includes("forwarder");
+    const isForwarder = roles.includes("forwarder");
     const client = useQueryClient();
     const routes = useQuery({
         queryKey: ["my-routes"],
@@ -46,6 +48,8 @@ export default function OffersPage() {
         routeError?.message ??
         "Marşrutları əldə etmək mümkün olmadı.";
     const hasActiveSubscription = subscription.data?.is_active ?? false;
+    const activeOrPendingRoutes = (routes.data ?? []).filter(route => ["active", "pending_moderation"].includes(route.status)).length;
+    const canCreateRoute = isForwarder || activeOrPendingRoutes < 1;
 
     return (
         <div className="app-shell" data-theme="light">
@@ -66,7 +70,7 @@ export default function OffersPage() {
                                     tələb olunmur.
                                 </p>
                             </div>
-                            {isCarrier && hasActiveSubscription && (
+                            {isCarrier && hasActiveSubscription && canCreateRoute && (
                                 <button
                                     className="primary-button"
                                     onClick={() => navigate("/my/routes/new")}
@@ -75,6 +79,10 @@ export default function OffersPage() {
                                 </button>
                             )}
                         </div>
+
+                        {isCarrier && hasActiveSubscription && !canCreateRoute && (
+                            <p className="my-loads-state">Daşıyıcı hesabı yalnız 1 aktiv marşrut yarada bilər. Mövcud marşrutu ləğv etdikdən sonra yenisini yarada bilərsiniz.</p>
+                        )}
 
                         {!auth.isLoading && !isCarrier && (
                             <section className="my-loads-section">
