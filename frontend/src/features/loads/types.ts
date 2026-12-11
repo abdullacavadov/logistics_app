@@ -24,6 +24,7 @@ export interface Load {
   from_name?: string | null
   from_lat?: number | string | null
   from_lng?: number | string | null
+  from_customs_location?: string | null
   to_country_id: number
   to_location_id: number | null
   to_location_name?: string | null
@@ -32,6 +33,7 @@ export interface Load {
   to_name?: string | null
   to_lat?: number | string | null
   to_lng?: number | string | null
+  to_customs_location?: string | null
   pickup_from: string
   is_ready_for_loading: boolean
   weight_kg: number | string
@@ -118,10 +120,12 @@ export interface CreateLoadPayload {
   from_location_id?: number | null
   from_lat?: number | null
   from_lng?: number | null
+  from_customs_location?: string | null
   to_country_id: number
   to_location_id?: number | null
   to_lat?: number | null
   to_lng?: number | null
+  to_customs_location?: string | null
   pickup_from: string
   is_ready_for_loading?: boolean
   weight_kg: number

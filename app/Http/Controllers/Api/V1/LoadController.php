@@ -13,7 +13,7 @@ class LoadController extends Controller
     public function __construct(private \App\Services\MatchRunner $matcher) {}
 
     private const PUBLIC_STATUSES = ['published', 'has_applications'];
-    private const CRITICAL = ['from_country_id', 'from_location_id', 'to_country_id', 'to_location_id', 'pickup_from', 'is_ready_for_loading', 'weight_kg', 'volume_m3', 'quantity', 'load_vehicle_type_id', 'is_hazardous'];
+    private const CRITICAL = ['from_country_id', 'from_location_id', 'from_customs_location', 'to_country_id', 'to_location_id', 'to_customs_location', 'pickup_from', 'is_ready_for_loading', 'weight_kg', 'volume_m3', 'quantity', 'load_vehicle_type_id', 'is_hazardous'];
 
     /** Ictimai axtarış (qonaq da görə bilər) — §5.3, səhifələnmiş. */
     public function index(Request $r)
@@ -724,8 +724,10 @@ class LoadController extends Controller
             'cargo_type_id' => $s . 'required|exists:cargo_types,id',
             'from_country_id' => $s . 'required|exists:countries,id',
             'from_location_id' => 'nullable|exists:locations,id',
+            'from_customs_location' => 'nullable|string|max:255',
             'to_country_id' => $s . 'required|exists:countries,id',
             'to_location_id' => 'nullable|exists:locations,id',
+            'to_customs_location' => 'nullable|string|max:255',
             'from_lat' => 'nullable|numeric|between:-90,90',
             'from_lng' => 'nullable|numeric|between:-180,180',
             'to_lat' => 'nullable|numeric|between:-90,90',
@@ -776,8 +778,10 @@ class LoadController extends Controller
             'cargo_type_id',
             'from_country_id',
             'from_location_id',
+            'from_customs_location',
             'to_country_id',
             'to_location_id',
+            'to_customs_location',
             'pickup_from',
             'is_ready_for_loading',
             'weight_kg',
