@@ -18,7 +18,7 @@ class PaymentController extends Controller
     {
         $request->validate(['promo_code' => 'nullable|string|max:64']);
         $user = $request->user();
-        if (!DB::table('user_roles')->where('user_id', $user->id)->whereIn('role', ['shipper', 'forwarder'])->exists()) {
+        if (!DB::table('user_roles')->where('user_id', $user->id)->whereIn('role', ['carrier', 'forwarder'])->exists()) {
             return response()->json([
                 'error' => ['code' => 'not_carrier', 'message' => 'Daşıyıcı hüququ lazımdır.'],
             ], 403);
