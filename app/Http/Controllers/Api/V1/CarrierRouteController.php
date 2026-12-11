@@ -111,6 +111,7 @@ class CarrierRouteController extends Controller
         $data = $request->validate($this->rules());
         $this->validateLocations($data);
         $this->enforceQuantityLimit($request, (int) $data['quantity']);
+        $this->enforceRoleRouteLimit($request);
 
         $id = DB::table('carrier_routes')->insertGetId($this->normalize($data) + [
             'user_id' => $request->user()->id,
@@ -208,9 +209,32 @@ class CarrierRouteController extends Controller
         }
     }
 
+    private function enforceRoleRouteLimit(Request $request): void
+    {
+        $userId = (int) $request->user()->id;
+        $isForwarder = DB::table('user_roles')->where(['user_id' => $userId, 'role' => 'forwarder'])->exists();
+
+        // Forwarders have unlimited routes; carriers may have one active or pending route.
+        if (!$isForwarder) {
+            $routeExists = DB::table('carrier_routes')
+                ->where('user_id', $userId)
+                ->whereIn('status', ['active', 'pending_moderation'])
+                ->exists();
+
+            if ($routeExists) {
+                abort(response()->json([
+                    'error' => [
+                        'code' => 'route_limit_reached',
+                        'message' => 'Daşıyıcı hesabı yalnız 1 aktiv marşrut yarada bilər.',
+                    ],
+                ], 403));
+            }
+        }
+    }
+
     private function ensureCarrier(Request $request, bool $requireActiveSubscription = false): void
     {
-        if (!DB::table('user_roles')->where('user_id', $request->user()->id)->whereIn('role', ['shipper', 'forwarder'])->exists()) {
+        if (!DB::table('user_roles')->where('user_id', $request->user()->id)->whereIn('role', ['carrier', 'forwarder'])->exists()) {
             abort(response()->json(['error' => ['code' => 'not_carrier', 'message' => 'Daşıyıcı hüququ lazımdır']], 403));
         }
 
