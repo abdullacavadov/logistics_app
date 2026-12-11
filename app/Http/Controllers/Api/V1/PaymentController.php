@@ -219,18 +219,12 @@ class PaymentController extends Controller
                     || ($previousStatus === 'Closed' && ($previousOrder['prevStatus'] ?? null) === 'FullyPaid');
 
                 if ($previousOrderPaid) {
-                    DB::table('payments')->where('id', $checkoutContext['existing_payment_id'])->update([
-                        'provider_status' => $previousStatus,
-                        'updated_at' => now(),
-                    ]);
-                    app(SubscriptionService::class)->applySuccessfulPayment((int) $checkoutContext['existing_payment_id']);
+                    // Reuse the normal verified return flow so card-token storage and
+                    // subscription activation are handled exactly as for a bank callback.
+                    $request->query->set('payment', (string) $checkoutContext['existing_payment_id']);
+                    $request->query->set('refresh', '1');
 
-                    return response()->json([
-                        'error' => [
-                            'code' => 'subscription_payment_already_completed',
-                            'message' => 'Əvvəlki ödəniş bank tərəfindən tamamlanıb. Abunəlik statusu yeniləndi.',
-                        ],
-                    ], 409);
+                    return $this->return($request, $bank, app(SubscriptionService::class));
                 }
 
                 $terminalUnpaidStatuses = ['Cancelled', 'Rejected', 'Refused', 'Expired', 'Declined', 'Voided', 'Errors'];
