@@ -341,7 +341,7 @@ export default function MarketplacePage() {
         id: `CR-${route.id}`,
         title: route.carrier_name ?? "Daşıyıcı marşrutu",
         from: route.from_location_name ?? route.from_country_name ?? "—",
-        to: route.to_location_name ?? route.to_country_name ?? "—",
+        to: route.to_country_id == null ? "İstənilən istiqamət" : (route.to_location_name ?? route.to_country_name ?? "—"),
         fromFlag: route.from_country_iso2 ?? "", toFlag: route.to_country_iso2 ?? "",
         cargo: route.load_vehicle_type_name ?? "Yük yeri növü göstərilməyib",
         weight: `${Number(route.weight_tons).toLocaleString("az-AZ", { maximumFractionDigits: 2 })} ton`,
