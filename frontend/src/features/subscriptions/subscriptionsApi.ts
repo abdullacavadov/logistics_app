@@ -6,6 +6,12 @@ export interface SubscriptionQuote {
   country_name: string
   base_monthly_price_usd: number
   country_multiplier: number
+  subtotal: number
+  automatic_discount_percent: number
+  promo_discount_percent: number
+  promo_code: string | null
+  discount_amount_usd: number
+  usd_to_azn: number
   total: number
   currency: 'USD'
   billing_period: 'monthly'
@@ -53,13 +59,13 @@ export const subscriptionsApi = {
     return data.data
   },
 
-  async quote(): Promise<SubscriptionQuote> {
-    const { data } = await api.get<{ data: SubscriptionQuote }>('/subscription/quote')
+  async quote(promoCode?: string): Promise<SubscriptionQuote> {
+    const { data } = await api.get<{ data: SubscriptionQuote }>('/subscription/quote', { params: promoCode ? { promo_code: promoCode } : {} })
     return data.data
   },
 
-  async checkout(): Promise<CheckoutResponse> {
-    const { data } = await api.post<{ data: CheckoutResponse }>('/subscription/checkout')
+  async checkout(promoCode?: string): Promise<CheckoutResponse> {
+    const { data } = await api.post<{ data: CheckoutResponse }>('/subscription/checkout', { promo_code: promoCode || null })
     return data.data
   },
 
