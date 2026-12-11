@@ -15,15 +15,21 @@ class CarrierRouteController extends Controller
         $query = DB::table('carrier_routes as r')
             ->join('users as u', 'u.id', '=', 'r.user_id')
             ->join('countries as fc', 'fc.id', '=', 'r.from_country_id')
-            ->join('countries as tc', 'tc.id', '=', 'r.to_country_id')
+            ->leftJoin('countries as tc', 'tc.id', '=', 'r.to_country_id')
             ->leftJoin('locations as fl', 'fl.id', '=', 'r.from_location_id')
             ->leftJoin('locations as tl', 'tl.id', '=', 'r.to_location_id')
             ->join('load_vehicle_types as lvt', 'lvt.id', '=', 'r.load_vehicle_type_id')
             ->where('r.status', 'active')
             ->where(fn ($q) => $q->whereNull('r.loading_date')->orWhere('r.loading_date', '>=', now()->toDateString()));
 
-        foreach (['from_country_id', 'to_country_id', 'from_location_id', 'to_location_id', 'load_vehicle_type_id'] as $field) {
+        foreach (['from_country_id', 'from_location_id', 'load_vehicle_type_id'] as $field) {
             if ($request->filled($field)) $query->where("r.$field", $request->input($field));
+        }
+        if ($request->filled('to_country_id')) {
+            $query->where(fn ($q) => $q->whereNull('r.to_country_id')->orWhere('r.to_country_id', $request->input('to_country_id')));
+        }
+        if ($request->filled('to_location_id')) {
+            $query->where(fn ($q) => $q->whereNull('r.to_country_id')->orWhere('r.to_location_id', $request->input('to_location_id')));
         }
         if ($request->filled('min_weight')) $query->where('r.weight_tons', '>=', $request->input('min_weight'));
         if ($request->filled('max_weight')) $query->where('r.weight_tons', '<=', $request->input('max_weight'));
@@ -146,7 +152,7 @@ class CarrierRouteController extends Controller
         return [
             'from_country_id' => $p.'required|integer|exists:countries,id',
             'from_location_id' => 'nullable|integer|exists:locations,id',
-            'to_country_id' => $p.'required|integer|exists:countries,id',
+            'to_country_id' => $p.'nullable|integer|exists:countries,id',
             'to_location_id' => 'nullable|integer|exists:locations,id',
             'load_vehicle_type_id' => $p.'required|integer|exists:load_vehicle_types,id',
             'weight_tons' => $p.'required|numeric|gt:0|lte:100000',
