@@ -22,8 +22,14 @@ class CarrierRouteController extends Controller
             ->where('r.status', 'active')
             ->where(fn ($q) => $q->whereNull('r.loading_date')->orWhere('r.loading_date', '>=', now()->toDateString()));
 
-        foreach (['from_country_id', 'to_country_id', 'from_location_id', 'to_location_id', 'load_vehicle_type_id'] as $field) {
+        foreach (['from_country_id', 'from_location_id', 'load_vehicle_type_id'] as $field) {
             if ($request->filled($field)) $query->where("r.$field", $request->input($field));
+        }
+        if ($request->filled('to_country_id')) {
+            $query->where(fn ($q) => $q->whereNull('r.to_country_id')->orWhere('r.to_country_id', $request->input('to_country_id')));
+        }
+        if ($request->filled('to_location_id')) {
+            $query->where(fn ($q) => $q->whereNull('r.to_country_id')->orWhere('r.to_location_id', $request->input('to_location_id')));
         }
         if ($request->filled('min_weight')) $query->where('r.weight_tons', '>=', $request->input('min_weight'));
         if ($request->filled('max_weight')) $query->where('r.weight_tons', '<=', $request->input('max_weight'));
