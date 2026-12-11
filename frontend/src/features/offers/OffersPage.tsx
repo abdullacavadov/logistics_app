@@ -62,7 +62,7 @@ export default function OffersPage() {
               : <div className="my-loads-list">{routes.data.map(route => <article className="my-load-card" key={route.id}>
                   <div className="my-load-card-main">
                     <div className="my-load-card-top"><span className="my-load-id">RTE-{route.id}</span><span className="my-load-status status-published">{statusLabel[route.status]}</span></div>
-                    <h4>{route.from_country_name ?? '—'}{route.from_location_name ? `, ${route.from_location_name}` : ''} → {route.to_country_name ?? '—'}{route.to_location_name ? `, ${route.to_location_name}` : ''}</h4>
+                    <h4>{route.from_country_name ?? '—'}{route.from_location_name ? `, ${route.from_location_name}` : ''} → {route.to_country_id === null ? 'İstənilən istiqamət' : route.to_country_name ?? '—'}{route.to_location_name ? `, ${route.to_location_name}` : ''}</h4>
                     <div className="my-load-meta"><span>{route.is_ready_for_loading ? 'Yüklənməyə hazırdır' : route.loading_date ? new Date(route.loading_date).toLocaleDateString('az-AZ') : 'Tarix göstərilməyib'}</span><span>{Number(route.weight_tons).toLocaleString('az-AZ')} ton · {route.quantity} maşın · {route.load_vehicle_type_name ?? 'Yük yeri növü'}<br />{route.price_negotiable || route.price === null ? 'Qiymət razılaşma ilə' : formatUsdPrice(route.price, route.currency)}{route.additional_info ? <><br />{route.additional_info}</> : null}</span></div>
                   </div>
                   <div className="my-load-actions">{route.status === 'active' && <button className="outline-action is-danger" disabled={cancel.isPending} onClick={() => cancel.mutate(route.id)}><XCircle size={14} /> Ləğv et</button>}</div>
