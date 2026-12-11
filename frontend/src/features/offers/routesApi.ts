@@ -9,7 +9,7 @@ export interface CarrierRoute {
   to_location_id: number | null
   from_country_name?: string
   from_location_name?: string | null
-  to_country_name?: string
+  to_country_name?: string | null
   to_location_name?: string | null
   load_vehicle_type_id: number
   load_vehicle_type_name?: string
