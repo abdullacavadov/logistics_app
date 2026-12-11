@@ -44,7 +44,8 @@ export default function RouteFormPage() {
   const navigate = useNavigate()
   const client = useQueryClient()
   const auth = useAuth()
-  const isCarrier = auth.data?.data.roles.includes('carrier') ?? false
+  const roles = auth.data?.data.roles ?? []
+  const isCarrier = roles.includes('carrier') || roles.includes('forwarder')
   const subscription = useQuery({
     queryKey: ['my-subscription'],
     queryFn: subscriptionsApi.mine,
