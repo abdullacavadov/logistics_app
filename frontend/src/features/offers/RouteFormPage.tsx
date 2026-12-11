@@ -234,7 +234,7 @@ export default function RouteFormPage() {
                       {(fieldErrors.from_country_id || fieldErrors.from_location_id) && <small className="auth-error" role="alert">{fieldErrors.from_country_id || fieldErrors.from_location_id}</small>}
                     </div>
                     <div className="data-field">
-                      <span><MapPin size={15} /> Haraya — ölkə *</span>
+                      <span><MapPin size={15} /> Haraya — ölkə{anyDestination ? '' : ' *'}</span>
                       {anyDestination ? (
                         <div className="route-any-destination">
                           <label className="route-ready-choice">
