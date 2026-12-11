@@ -210,7 +210,7 @@ class CarrierRouteController extends Controller
 
     private function ensureCarrier(Request $request, bool $requireActiveSubscription = false): void
     {
-        if (!DB::table('user_roles')->where(['user_id' => $request->user()->id, 'role' => 'carrier'])->exists()) {
+        if (!DB::table('user_roles')->where('user_id', $request->user()->id)->whereIn('role', ['shipper', 'forwarder'])->exists()) {
             abort(response()->json(['error' => ['code' => 'not_carrier', 'message' => 'Daşıyıcı hüququ lazımdır']], 403));
         }
 
@@ -218,7 +218,7 @@ class CarrierRouteController extends Controller
             abort(response()->json([
                 'error' => [
                     'code' => 'subscription_required',
-                    'message' => 'Marşrut yaratmaq üçün aktiv daşıyıcı abunəliyi tələb olunur.',
+                    'message' => 'Marşrut yaratmaq üçün aktiv abunəlik tələb olunur.',
                 ],
             ], 402));
         }
