@@ -2466,6 +2466,10 @@ select:focus-visible {
     background: color-mix(in srgb, var(--danger) 12%, var(--surface));
     color: var(--danger);
 }
+.status-pending {
+    background: color-mix(in srgb, var(--brand-orange) 12%, var(--surface));
+    color: var(--brand-orange);
+}
 .my-load-date {
     margin-left: auto;
     color: var(--muted);

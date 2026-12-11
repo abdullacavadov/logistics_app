@@ -284,7 +284,7 @@ export default function RouteFormPage() {
                     {fieldErrors.load_vehicle_type_id && <small className="auth-error" role="alert">{fieldErrors.load_vehicle_type_id}</small>}
                   </div>
                   <div className="data-form-grid route-capacity-grid">
-                    <label className="data-field"><span>Çəki (ton) *</span><input data-validation-field="weight_tons" required type="number" min="0.01" max="100000" step="0.01" value={form.weight_tons} onChange={e => set('weight_tons', e.target.value)} placeholder="Məs: 20" />
+                    <label className="data-field"><span>Çəki (ton)</span><input data-validation-field="weight_tons" required type="number" min="0.01" max="100000" step="0.01" value={form.weight_tons} onChange={e => set('weight_tons', e.target.value)} placeholder="Məs: 20" />
                       {fieldErrors.weight_tons && <small className="auth-error" role="alert">{fieldErrors.weight_tons}</small>}</label>
                     <label className="data-field"><span>Maşın sayı *</span><input data-validation-field="quantity" required type="number" min="1" max="1000" step="1" value={form.quantity} onChange={e => set('quantity', e.target.value)} /><small>Adi daşıyıcı üçün maksimum 1-dir.</small>
                       {fieldErrors.quantity && <small className="auth-error" role="alert">{fieldErrors.quantity}</small>}</label>
