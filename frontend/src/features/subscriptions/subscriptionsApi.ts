@@ -35,7 +35,7 @@ export interface SubscriptionRecord {
 }
 
 export interface AdminSubscriptionSettings {
-  settings: { id: number; monthly_base_price_usd: number | string } | null
+  settings: { id: number; monthly_base_price_usd: number | string; forwarded_multiplier: number | string; usd_to_azn: number | string } | null
   countries: Array<{
     id: number
     iso2: string
@@ -117,8 +117,8 @@ export const subscriptionsApi = {
     return data.data
   },
 
-  async updateBasePrice(monthly_base_price_usd: number) {
-    const { data } = await api.put('/admin/subscription-settings', { monthly_base_price_usd })
+  async updateBasePrice(settings: { monthly_base_price_usd: number; forwarded_multiplier: number; usd_to_azn: number }) {
+    const { data } = await api.put('/admin/subscription-settings', settings)
     return data.data
   },
 
