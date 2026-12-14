@@ -351,27 +351,17 @@ class PaymentController extends Controller
                 ],
             ]);
         } catch (\Throwable $exception) {
+            // The request may have reached the bank despite a connection/response error.
+            // Keep the payment pending until reconciliation to prevent duplicate orders.
             DB::table('payments')->where('id', $paymentId)->update([
-                'status' => 'failed',
-                'failure_reason' => 'Kapital Bank order creation failed',
+                'status' => 'processing',
+                'provider_status' => 'CreationUnverified',
+                'failure_reason' => 'Kapital Bank order creation outcome requires verification',
+                'next_retry_at' => null,
                 'updated_at' => now(),
             ]);
-            $subscriptionId = DB::table('payments')->where('id', $paymentId)->value('subscription_id');
-            if ($subscriptionId) {
-                $subscription = DB::table('subscriptions')->where('id', $subscriptionId)->first();
-                $keepGrace = $subscription
-                    && $subscription->status === 'grace'
-                    && $subscription->retry_until
-                    && strtotime($subscription->retry_until) >= now()->timestamp;
-                $nextStatus = $keepGrace ? 'grace' : 'payment_failed';
 
-                DB::table('subscriptions')->where('id', $subscriptionId)->update([
-                    'status' => $nextStatus,
-                    'updated_at' => now(),
-                ]);
-            }
-
-            report(new RuntimeException('Kapital Bank checkout order creation failed.'));
+            report($exception);
 
             return response()->json([
                 'error' => ['code' => 'payment_provider_unavailable', 'message' => 'Bank ödəniş səhifəsini yaratmaq mümkün olmadı.'],
