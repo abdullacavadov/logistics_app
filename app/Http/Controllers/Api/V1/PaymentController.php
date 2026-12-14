@@ -190,6 +190,167 @@ class PaymentController extends Controller
                 try {
                     $previousOrder = $bank->getOrderDetails((string) $checkoutContext['existing_provider_order_id']);
                 } catch (\Throwable $exception) {
+                    report(new RuntimeException('Previous Kapital Bank order could not be verified before repricing.'));
+                    return response()->json([
+                        'error' => [
+                            'code' => 'payment_verification_pending',
+                            'message' => 'Əvvəlki bank sifarişinin statusunu yoxlamaq mümkün olmadı. Bir qədər sonra yenidən cəhd edin.',
+                        ],
+                    ], 409);
+                }
+
+                if (!$this->orderMatchesPayment($previousOrder, (object) [
+                    'amount' => $checkoutContext['existing_amount'],
+                ])) {
+                    DB::table('payments')->where('id', $checkoutContext['existing_payment_id'])->update([
+                        'provider_status' => 'AmountOrCurrencyMismatch',
+                        'updated_at' => now(),
+                    ]);
+                    return response()->json([
+                        'error' => [
+                            'code' => 'payment_reconciliation_required',
+                            'message' => 'Əvvəlki bank sifarişinin məbləğ və ya valyuta məlumatı uyğun gəlmir. Manual yoxlama tələb olunur.',
+                        ],
+                    ], 409);
+                }
+
+                $previousStatus = (string) ($previousOrder['status'] ?? 'Unknown');
+                $previousOrderPaid = $previousStatus === 'FullyPaid'
+                    || ($previousStatus === 'Closed' && ($previousOrder['prevStatus'] ?? null) === 'FullyPaid');
+
+                if ($previousOrderPaid) {
+                    // Reuse the normal verified return flow so card-token storage and
+                    // subscription activation are handled exactly as for a bank callback.
+                    $request->query->set('payment', (string) $checkoutContext['existing_payment_id']);
+                    $request->query->set('refresh', '1');
+
+                    return $this->return($request, $bank, app(SubscriptionService::class));
+                }
+
+                $terminalUnpaidStatuses = ['Cancelled', 'Rejected', 'Refused', 'Expired', 'Declined', 'Voided', 'Errors'];
+                $previousOrderIsClosedUnpaid = $previousStatus === 'Closed'
+                    && ($previousOrder['prevStatus'] ?? null) !== 'FullyPaid';
+
+                if (in_array($previousStatus, $terminalUnpaidStatuses, true) || $previousOrderIsClosedUnpaid) {
+                    DB::transaction(function () use ($checkoutContext, $previousStatus) {
+                        DB::table('payments')->where('id', $checkoutContext['existing_payment_id'])->update([
+                            'status' => 'failed',
+                            'provider_status' => $previousStatus,
+                            'checkout_url' => null,
+                            'failure_reason' => 'Previous Kapital Bank order ended without full payment: ' . $previousStatus,
+                            'updated_at' => now(),
+                        ]);
+
+                        DB::table('subscriptions')
+                            ->where('id', function ($query) use ($checkoutContext) {
+                                $query->select('subscription_id')
+                                    ->from('payments')
+                                    ->where('id', $checkoutContext['existing_payment_id']);
+                            })
+                            ->where('status', 'payment_pending')
+                            ->update([
+                                'status' => 'payment_failed',
+                                'updated_at' => now(),
+                            ]);
+                    });
+
+                    // Re-run checkout now that the old bank order is confirmed terminal.
+                    return $this->checkout($request, $bank);
+                }
+
+                return response()->json([
+                    'error' => [
+                        'code' => 'previous_bank_order_still_open',
+                        'message' => 'Əvvəlki bank sifarişi hələ aktivdir və ödəniş qəbul edə bilər. Təkrar ödənişin qarşısını almaq üçün yeni sifariş yalnız bank əvvəlki sifarişi ləğv etdikdən və ya müddəti bitdikdən sonra açıla bilər.',
+                    ],
+                ], 409);
+            }
+
+            if (
+                !empty($checkoutContext['existing_checkout_url'])
+                && !empty($checkoutContext['existing_provider_order_id'])
+                && !empty($checkoutContext['existing_provider_order_password_encrypted'])
+            ) {
+                try {
+                    $existingCheckoutUrl = $bank->buildHppUrl(
+                        (string) $checkoutContext['existing_checkout_url'],
+                        (string) $checkoutContext['existing_provider_order_id'],
+                        Crypt::decryptString((string) $checkoutContext['existing_provider_order_password_encrypted'])
+                    );
+
+                    return response()->json(['data' => [
+                        'payment_id' => $checkoutContext['existing_payment_id'],
+                        'checkout_url' => $existingCheckoutUrl,
+                        'amount' => (float) $checkoutContext['existing_amount'],
+                        'currency' => 'USD',
+                        'country_multiplier' => $multiplier,
+                    ]]);
+                } catch (\Throwable $exception) {
+                    report(new RuntimeException('Stored Kapital Bank checkout details could not be restored.'));
+                }
+            }
+
+            $needsReconciliation = in_array(
+                $checkoutContext['existing_payment_status'] ?? null,
+                ['PartiallyPaid', 'AmountOrCurrencyMismatch', 'CreationUnverified'],
+                true
+            );
+
+            return response()->json([
+                'error' => [
+                    'code' => $needsReconciliation ? 'payment_reconciliation_required' : 'payment_pending',
+                    'message' => $needsReconciliation
+                        ? 'Bank ödənişində uyğunsuzluq var və manual yoxlama tələb olunur. Dəstək xidməti ilə əlaqə saxlayın.'
+                        : 'Ödəniş sorğusu artıq yaradılır. Bir qədər sonra yenidən yoxlayın.',
+                ],
+            ], 409);
+        }
+
+        $paymentId = (int) $checkoutContext['payment_id'];
+
+        try {
+            $order = $bank->createOrder([
+                'typeRid' => 'Order_SMS',
+                'amount' => number_format($amount, 2, '.', ''),
+                'currency' => 'USD',
+                'language' => 'az',
+                'initiationEnvKind' => 'Browser',
+                'title' => 'LogisticsApp',
+                'description' => 'Carrier monthly subscription',
+                'hppRedirectUrl' => route('kapital.payment.return', ['payment' => $paymentId]),
+                'hppCofCapturePurposes' => ['UnspecifiedMit', 'Cit', 'Recurring'],
+                'aut' => ['purpose' => 'AddCard'],
+            ]);
+
+            if (empty($order['hppUrl']) || empty($order['id']) || empty($order['password'])) {
+                throw new RuntimeException('Kapital Bank HPP response is incomplete.');
+            }
+
+            $checkoutUrl = $bank->buildHppUrl(
+                (string) $order['hppUrl'],
+                (string) $order['id'],
+                (string) $order['password']
+            );
+
+            DB::table('payments')->where('id', $paymentId)->update([
+                'provider_order_id' => (string) $order['id'],
+                'provider_order_password_encrypted' => Crypt::encryptString((string) $order['password']),
+                'provider_status' => $order['status'] ?? 'Preparing',
+                'checkout_url' => $order['hppUrl'],
+                'status' => 'processing',
+                'updated_at' => now(),
+            ]);
+
+            return response()->json([
+                'data' => [
+                    'payment_id' => $paymentId,
+                    'checkout_url' => $checkoutUrl,
+                    'amount' => $amount,
+                    'currency' => 'USD',
+                    'country_multiplier' => $multiplier,
+                ],
+            ]);
+        } catch (\Throwable $exception) {
             // The request may have reached the bank despite a connection/response error.
             // Keep the payment pending until reconciliation to prevent duplicate orders.
             DB::table('payments')->where('id', $paymentId)->update([
