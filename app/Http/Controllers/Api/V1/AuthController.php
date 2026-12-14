@@ -9,15 +9,20 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\RateLimiter;
 use RuntimeException;
 
 class AuthController extends Controller
 {
+    private const LOGIN_IDENTIFIER_MAX_ATTEMPTS = 10;
+    private const LOGIN_IP_MAX_ATTEMPTS = 60;
+    private const LOGIN_DECAY_SECONDS = 600;
+
     public function register(Request $request, PhoneVerificationService $verification)
     {
         $data = $request->validate([
             'name' => 'required|string|max:150',
-            'phone' => ['required', 'string', 'regex:/^\+[1-9][0-9]{7,14}$/', 'unique:users,phone'],
+            'phone' => ['required', 'string', 'regex:/^\\+[1-9][0-9]{7,14}$/', 'unique:users,phone'],
             'email' => 'nullable|email|max:190|unique:users,email',
             'password' => 'required|string|min:8|confirmed',
             'country_id' => 'required|integer|exists:countries,id',
@@ -74,13 +79,36 @@ class AuthController extends Controller
         $field = filter_var($data['login'], FILTER_VALIDATE_EMAIL) ? 'email' : 'phone';
         $loginValue = $field === 'email'
             ? strtolower(trim($data['login']))
-            : '+' . preg_replace('/\D+/', '', $data['login']);
+            : '+' . preg_replace('/\\D+/', '', $data['login']);
+
+        // Scope failed attempts to the IP + account identifier pair. A shared
+        // office/mobile-network IP must not lock every unrelated user out.
+        $identifierKey = 'auth-login:identifier:' . hash('sha256', $request->ip() . '|' . $field . '|' . $loginValue);
+        $ipKey = 'auth-login:ip:' . hash('sha256', (string) $request->ip());
+
+        if (
+            RateLimiter::tooManyAttempts($identifierKey, self::LOGIN_IDENTIFIER_MAX_ATTEMPTS)
+            || RateLimiter::tooManyAttempts($ipKey, self::LOGIN_IP_MAX_ATTEMPTS)
+        ) {
+            $retryAfter = max(
+                RateLimiter::availableIn($identifierKey),
+                RateLimiter::availableIn($ipKey)
+            );
+
+            return response()->json([
+                'error' => [
+                    'code' => 'too_many_attempts',
+                    'message' => 'Çox sayda uğursuz giriş cəhdi qeydə alınıb. Bir neçə dəqiqə sonra yenidən cəhd edin.',
+                    'retry_after' => $retryAfter,
+                ],
+            ], 429)->header('Retry-After', (string) $retryAfter);
+        }
 
         $user = User::where($field, $loginValue)->first();
 
         // Preserve support for older phone values stored with common punctuation.
         if (!$user && $field === 'phone') {
-            $normalizedDigits = preg_replace('/\D+/', '', $data['login']);
+            $normalizedDigits = preg_replace('/\\D+/', '', $data['login']);
             $user = User::whereRaw(
                 "REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(phone, ' ', ''), '-', ''), '(', ''), ')', ''), '+', '') = ?",
                 [$normalizedDigits]
@@ -88,6 +116,9 @@ class AuthController extends Controller
         }
 
         if (!$user || $user->is_blocked || !$user->password || !Hash::check($data['password'], $user->password)) {
+            RateLimiter::hit($identifierKey, self::LOGIN_DECAY_SECONDS);
+            RateLimiter::hit($ipKey, self::LOGIN_DECAY_SECONDS);
+
             return response()->json([
                 'error' => [
                     'code' => 'invalid_credentials',
@@ -95,6 +126,10 @@ class AuthController extends Controller
                 ],
             ], 401);
         }
+
+        // Correct credentials reset this account/IP pair immediately, even if
+        // the account still needs phone verification.
+        RateLimiter::clear($identifierKey);
 
         if (!$user->phone_verified_at) {
             try {
