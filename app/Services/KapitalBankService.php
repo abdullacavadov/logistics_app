@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use RuntimeException;
 
 class KapitalBankService
@@ -42,7 +43,28 @@ class KapitalBankService
         $payload = $response->json();
 
         if (!$response->successful() || !is_array($payload) || empty($payload['order']['id']) || empty($payload['order']['password'])) {
-            throw new RuntimeException('Kapital Bank could not create the payment order.');
+            // Log only non-sensitive diagnostics; never log the full provider response.
+            $errorCode = data_get($payload, 'error.code')
+                ?? data_get($payload, 'errorCode')
+                ?? data_get($payload, 'code');
+            $errorMessage = data_get($payload, 'error.description')
+                ?? data_get($payload, 'error.message')
+                ?? data_get($payload, 'errorDescription')
+                ?? data_get($payload, 'message');
+
+            Log::error('Kapital Bank order creation was rejected or returned an invalid response.', [
+                'http_status' => $response->status(),
+                'error_code' => is_scalar($errorCode) ? (string) $errorCode : null,
+                'error_message' => is_scalar($errorMessage) ? mb_substr((string) $errorMessage, 0, 500) : null,
+                'response_is_json' => is_array($payload),
+                'response_top_level_keys' => is_array($payload) ? array_slice(array_keys($payload), 0, 20) : [],
+            ]);
+
+            $details = 'HTTP ' . $response->status();
+            if (is_scalar($errorCode) && (string) $errorCode !== '') $details .= ', code ' . (string) $errorCode;
+            if (is_scalar($errorMessage) && (string) $errorMessage !== '') $details .= ': ' . mb_substr((string) $errorMessage, 0, 300);
+
+            throw new RuntimeException('Kapital Bank could not create the payment order (' . $details . ').');
         }
 
         return $payload['order'];
