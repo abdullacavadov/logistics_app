@@ -14,7 +14,9 @@ use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->group(function () {
     Route::post('auth/register', [AuthController::class, 'register'])->middleware('throttle:5,1');
-    Route::post('auth/login', [AuthController::class, 'login'])->middleware('throttle:5,1');
+    // Login has its own failed-attempt limiter keyed by IP + normalized identifier.
+    // A route-level IP-only throttle incorrectly blocks every user behind the same NAT.
+    Route::post('auth/login', [AuthController::class, 'login']);
     Route::post('auth/verify-phone', [AuthController::class, 'verifyPhone'])->middleware('throttle:10,1');
     Route::post('auth/resend-phone-code', [AuthController::class, 'resendPhoneCode'])->middleware('throttle:3,1');
     Route::get('catalog/countries', [CatalogController::class, 'countries'])->middleware('throttle:60,1');
