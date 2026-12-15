@@ -92,4 +92,32 @@ class PostaGuverciniSmsServiceTest extends TestCase
             $this->assertStringNotContainsString('public-test-key', $exception->getMessage());
         }
     }
+    public function test_it_uses_the_current_application_name_for_default_sms_branding(): void
+    {
+        $this->configureProvider();
+
+        config([
+            'app.name' => 'New Project Name',
+            'services.posta_guvercini.report_label' => null,
+            'services.posta_guvercini.otp_template' => null,
+        ]);
+
+        Http::fake([
+            'https://sms.example.test/gateway/api/sms/v1/message/send*' => Http::response([
+                'Status' => 200,
+                'Result' => [
+                    'ReceiversAccepted' => [['id' => 'pg365-message-brand']],
+                    'ReceiversRejected' => [],
+                ],
+            ], 200),
+        ]);
+
+        app(PostaGuverciniSmsService::class)->sendOtp('+994501234567', '654321');
+
+        Http::assertSent(fn (Request $request) =>
+            $request['Options']['ReportLabel'] === 'New Project Name phone verification'
+            && $request['Text'] === 'New Project Name tesdiq kodu: 654321. Kod 5 deqiqe erzinde etibarlidir.'
+        );
+    }
+
 }
