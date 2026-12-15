@@ -30,7 +30,7 @@ export default defineConfig(({ mode }) => {
       tailwindcss(),
       {
         name: 'inject-app-name-into-html',
-        transformIndexHtml(html) {
+        transformIndexHtml(html: string) {
           return html.replaceAll('__APP_NAME__', htmlAppName)
         },
       },
