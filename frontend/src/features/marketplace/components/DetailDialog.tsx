@@ -1,3 +1,4 @@
+import { APP_NAME } from '../../../config/app'
 import type { ReactNode } from 'react'
 import { formatUsdPrice } from '../../../lib/money'
 import { AlertTriangle, ArrowRight, Copy, CalendarDays, MapPin, Package, Truck, X } from 'lucide-react'
@@ -28,7 +29,7 @@ const channelLabels: Record<string, ReactNode> = {
             <img style={{ height: '12px' }}
                             className="brand-logo"
                             src={logoLight}
-                            alt="Yoldaş"
+                            alt={APP_NAME}
                         />
         </span>
     ),
