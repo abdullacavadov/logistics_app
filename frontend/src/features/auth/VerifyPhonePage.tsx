@@ -4,7 +4,6 @@ import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-do
 import type { AxiosError } from 'axios'
 import { ArrowRight, LockKeyhole } from 'lucide-react'
 import { useResendPhoneCode, useVerifyPhone } from './hooks/useAuth'
-import logoLight from '../../assets/img/logo-light.png'
 import { extractFieldErrors, focusFirstInvalidField } from '../../lib/formValidation'
 
 type VerificationState = {
@@ -92,7 +91,7 @@ export default function VerifyPhonePage() {
     <main className="auth-page" data-theme="light">
       <div className="auth-visual">
         <Link to="/" className="auth-brand" aria-label={`${APP_NAME} ana səhifə`}>
-          <img src={logoLight} alt={APP_NAME} />
+          <span className="brand-wordmark">{APP_NAME}</span>
         </Link>
         <div className="auth-visual-copy">
           <span className="auth-eyebrow">PHONE VERIFICATION</span>
@@ -102,7 +101,7 @@ export default function VerifyPhonePage() {
         <div className="auth-visual-footer">© {new Date().getFullYear()} {APP_NAME}. Bütün hüquqlar qorunur.</div>
       </div>
       <section className="auth-panel">
-        <div className="auth-mobile-brand"><Link to="/"><img src={logoLight} alt={APP_NAME} /></Link></div>
+        <div className="auth-mobile-brand"><Link to="/"><span className="brand-wordmark">{APP_NAME}</span></Link></div>
         <div className="auth-form-wrap">
           <span className="auth-eyebrow">SMS TƏSDİQİ</span>
           <h2>Telefon nömrənizi təsdiqləyin</h2>
