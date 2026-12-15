@@ -6,7 +6,6 @@ import type { AxiosError } from 'axios'
 import { ArrowRight, Eye, EyeOff, LockKeyhole, Mail, Package, Truck } from 'lucide-react'
 import { useAuth, useLogin } from './hooks/useAuth'
 import type { ApiError } from '../../lib/api'
-import logoLight from '../../assets/img/logo-light.png'
 import { extractFieldErrors, focusFirstInvalidField } from '../../lib/formValidation'
 
 export default function LoginPage() {
@@ -81,7 +80,7 @@ export default function LoginPage() {
     <main className="auth-page" data-theme="light">
       <div className="auth-visual">
         <Link to="/" className="auth-brand" aria-label={`${APP_NAME} ana səhifə`}>
-          <img src={logoLight} alt={APP_NAME} />
+          <span className="brand-wordmark">{APP_NAME}</span>
         </Link>
         <div className="auth-visual-copy">
           <span className="auth-eyebrow">LOGISTICS, CONNECTED</span>
@@ -96,7 +95,7 @@ export default function LoginPage() {
       </div>
       <section className="auth-panel">
         <div className="auth-mobile-brand">
-          <Link to="/"><img src={logoLight} alt={APP_NAME} /></Link>
+          <Link to="/"><span className="brand-wordmark">{APP_NAME}</span></Link>
         </div>
         <div className="auth-form-wrap">
           <span className="auth-eyebrow">XOŞ GƏLMİSİNİZ</span>
