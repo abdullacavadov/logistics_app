@@ -8,7 +8,7 @@ interface MarketplaceSidebarProps {
   onNavigate: (label: string) => void
 }
 
-export function MarketplaceSidebar({ theme, page, onNavigate }: MarketplaceSidebarProps) {
+export function MarketplaceSidebar({ page, onNavigate }: MarketplaceSidebarProps) {
   const location = useLocation()
   const currentPath = location.pathname.replace(/\/+$/, '') || '/'
   let specialActivePage: string | null = null
