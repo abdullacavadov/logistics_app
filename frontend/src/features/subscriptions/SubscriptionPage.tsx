@@ -63,10 +63,10 @@ export default function SubscriptionPage() {
   const isActive = current.data?.is_active ?? false
 
   const paymentMessages: Record<string, string> = {
-    success: 'Ödəniş təsdiqləndi və abunəliyiniz aktivləşdirildi. Kart avtomatik yenilənmə üçün yadda saxlanıldı.',
+    success: 'Ödəniş təsdiqləndi və abunəliyiniz aktivləşdirildi.',
     success_card_not_saved: 'Ödəniş təsdiqləndi. Lakin bank kart tokenini qaytarmadı; avtomatik yenilənmə aktiv deyil.',
     failed: 'Ödəniş tamamlanmadı. Abunəliyi yenidən başlada bilərsiniz.',
-    processing: 'Bank ödənişi hələ emal edir. Bir qədər sonra statusu yeniləyin.',
+    processing: 'Bank ödənişi hələ emal edir. Bir qədər sonra səhifəni yeniləyin.',
     verification_pending: 'Bank ödənişini təhlükəsiz təsdiqləmək mümkün olmadı. Təkrar ödəniş yaratmazdan əvvəl dəstək xidməti ilə əlaqə saxlayın.',
   }
 
@@ -125,7 +125,7 @@ export default function SubscriptionPage() {
               </button>}
             </div>
             {!quote.data?.payment_available && <p className="auth-subtitle">Kapital Bank merchant API məlumatları serverdə konfiqurasiya edilməyib. Ödəniş düyməsi konfiqurasiya tamamlanana qədər deaktivdir.</p>}
-            <p className="auth-subtitle" style={{padding: '0 35px', fontSize: '12px', textAlign: 'right'}}>Kart məlumatları LogisticsApp serverində saxlanmır. Yalnız bankın verdiyi token və maskalanmış kart məlumatları saxlanılır.</p>
+            <p className="auth-subtitle" style={{padding: '0 35px', fontSize: '12px', textAlign: 'right'}}>Kart məlumatları {import.meta.env.VITE_APP_NAME} serverində saxlanmır.</p>
           </section>
           <section className="my-loads-section">
             <div className="my-loads-section-heading"><div><h3>Ödəniş tarixçəsi</h3><p>Hər ödəniş üçün həmin anda tətbiq edilmiş USD baza qiyməti və ölkə əmsalı saxlanılır.</p></div><button className="my-loads-refresh" onClick={() => payments.refetch()} disabled={payments.isFetching}>Yenilə</button></div>
