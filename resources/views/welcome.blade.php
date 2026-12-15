@@ -4,7 +4,7 @@
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
 
-        <title>{{ config('app.name', 'Laravel') }}</title>
+        <title>{{ config('app.name') }}</title>
 
         <!-- Fonts -->
         <link rel="preconnect" href="https://fonts.bunny.net">
@@ -125,8 +125,8 @@
                             <path d="M48 87C51 68 60 49 73 34C79 27 85 21 91 16" stroke="currentColor" stroke-width="13" stroke-linecap="round"/>
                             <path d="M34 69L42 57M51 43L59 33M68 24L76 16" stroke="#F97316" stroke-width="4.5" stroke-linecap="round"/>
                         </svg>
-                        <div class="whitespace-nowrap text-center text-5xl font-bold tracking-tight sm:text-6xl" aria-label="Yoldaş">
-                            <span class="text-[#17365D] dark:text-[#E2E8F0]">Yol</span><span class="text-[#F97316]">daş</span>
+                        <div class="whitespace-nowrap text-center text-5xl font-bold tracking-tight sm:text-6xl" aria-label="{{ config('app.name') }}">
+                            {{ config('app.name') }}
                         </div>
                     </div>
                     <div class="pointer-events-none absolute inset-0 rounded-t-lg shadow-[inset_0_0_0_1px_rgba(23,54,93,0.10)] dark:rounded-t-none dark:rounded-r-lg dark:shadow-[inset_0_0_0_1px_rgba(226,232,240,0.12)]"></div>
