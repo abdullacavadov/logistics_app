@@ -7,7 +7,6 @@ import { ArrowRight, Eye, EyeOff, LockKeyhole, Mail, UserRound } from 'lucide-re
 import type { AxiosError } from 'axios'
 import { useAuth, useRegister } from './hooks/useAuth'
 import type { RegisterPayload } from './api/authApi'
-import logoLight from '../../assets/img/logo-light.png'
 import PhoneNumberField, { normalizePhoneNumber } from './PhoneNumberField'
 import { extractFieldErrors, focusFirstInvalidField } from '../../lib/formValidation'
 
@@ -113,7 +112,7 @@ export default function RegisterPage() {
     <main className="auth-page auth-page-register" data-theme="light">
       <div className="auth-visual">
         <Link to="/" className="auth-brand" aria-label={`${APP_NAME} ana səhifə`}>
-          <img src={logoLight} alt={APP_NAME} />
+          <span className="brand-wordmark">{APP_NAME}</span>
         </Link>
         <div className="auth-visual-copy">
           <span className="auth-eyebrow">YOUR LOGISTICS NETWORK</span>
@@ -123,7 +122,7 @@ export default function RegisterPage() {
         <div className="auth-visual-footer">© {new Date().getFullYear()} {APP_NAME}. Bütün hüquqlar qorunur.</div>
       </div>
       <section className="auth-panel">
-        <div className="auth-mobile-brand"><Link to="/"><img src={logoLight} alt={APP_NAME} /></Link></div>
+        <div className="auth-mobile-brand"><Link to="/"><span className="brand-wordmark">{APP_NAME}</span></Link></div>
         <div className="auth-form-wrap auth-form-wrap-wide">
           <span className="auth-eyebrow">{APP_NAME.toLocaleUpperCase('az-AZ')} PLATFORMASINA QOŞULUN</span>
           <h2>Yeni hesab yaradın</h2>
