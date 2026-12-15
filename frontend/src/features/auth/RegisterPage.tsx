@@ -1,3 +1,4 @@
+import { APP_NAME } from '../../config/app'
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { catalogApi } from '../catalog/catalogApi'
@@ -111,20 +112,20 @@ export default function RegisterPage() {
   return (
     <main className="auth-page auth-page-register" data-theme="light">
       <div className="auth-visual">
-        <Link to="/" className="auth-brand" aria-label="Yoldaş ana səhifə">
-          <img src={logoLight} alt="Yoldaş" />
+        <Link to="/" className="auth-brand" aria-label={`${APP_NAME} ana səhifə`}>
+          <img src={logoLight} alt={APP_NAME} />
         </Link>
         <div className="auth-visual-copy">
           <span className="auth-eyebrow">YOUR LOGISTICS NETWORK</span>
           <h1>Logistika<br /><em>şəbəkəniz</em> bir addımda.</h1>
           <p>Hesab yaradın, elanları idarə edin və yeni tərəfdaşlıqlar qurun.</p>
         </div>
-        <div className="auth-visual-footer">© {new Date().getFullYear()} LogisticsApp. Bütün hüquqlar qorunur.</div>
+        <div className="auth-visual-footer">© {new Date().getFullYear()} {APP_NAME}. Bütün hüquqlar qorunur.</div>
       </div>
       <section className="auth-panel">
-        <div className="auth-mobile-brand"><Link to="/"><img src={logoLight} alt="Yoldaş" /></Link></div>
+        <div className="auth-mobile-brand"><Link to="/"><img src={logoLight} alt={APP_NAME} /></Link></div>
         <div className="auth-form-wrap auth-form-wrap-wide">
-          <span className="auth-eyebrow">LOGISTICSAPP-Ə QOŞULUN</span>
+          <span className="auth-eyebrow">{APP_NAME.toLocaleUpperCase('az-AZ')} PLATFORMASINA QOŞULUN</span>
           <h2>Yeni hesab yaradın</h2>
           <p className="auth-subtitle">Başlamaq üçün məlumatlarınızı daxil edin.</p>
           <form ref={formRef} noValidate className="auth-form" onSubmit={handleSubmit}>
