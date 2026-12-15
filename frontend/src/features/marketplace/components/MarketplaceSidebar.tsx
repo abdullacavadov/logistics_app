@@ -1,7 +1,5 @@
 import { APP_NAME } from '../../../config/app'
 import { useLocation } from 'react-router-dom'
-import logoLight from '../../../assets/img/logo-light.png'
-import logoDark from '../../../assets/img/logo-dark.png'
 import { primaryNav, secondaryNav, pagePaths } from '../config/navigation'
 
 interface MarketplaceSidebarProps {
@@ -36,7 +34,7 @@ export function MarketplaceSidebar({ theme, page, onNavigate }: MarketplaceSideb
   return (
     <aside className="sidebar">
       <button className="brand-lockup" onClick={() => onNavigate('Bütün elanlar')} aria-label={`${APP_NAME} — Bütün elanlar`}>
-        <img className="brand-logo" src={theme === 'dark' ? logoDark : logoLight} alt={APP_NAME} />
+        <span className="brand-wordmark">{APP_NAME}</span>
       </button>
       <div className="sidebar-scroll">
         <div className="nav-group">
