@@ -6,7 +6,6 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faTelegram, faWhatsapp } from '@fortawesome/free-brands-svg-icons'
 import type { Load } from '../../loads/types'
 import { CountryFlag } from './CountryFlag'
-import logoLight from '../../../assets/img/logo-light.png'
 
 
 
@@ -26,11 +25,7 @@ const statusLabels: Record<string, string> = {
 const channelLabels: Record<string, ReactNode> = {
     web: (
         <span className="inline-flex items-center gap-1.5 text-orange-500">
-            <img style={{ height: '12px' }}
-                            className="brand-logo"
-                            src={logoLight}
-                            alt={APP_NAME}
-                        />
+            <span className="brand-wordmark brand-wordmark-small">{APP_NAME}</span>
         </span>
     ),
     whatsapp: (
