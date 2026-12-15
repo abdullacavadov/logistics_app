@@ -6,7 +6,26 @@ import tailwindcss from '@tailwindcss/vite'
 const projectRoot = '..'
 
 export default defineConfig(({ mode }) => {
-  const env = loadEnv(mode, projectRoot, '')
+  // The operating-system environment can contain a stale APP_NAME (for example, Laravel).
+  // Prefer the value from the project's env files when building the frontend.
+  const runtimeEnv = (globalThis as typeof globalThis & {
+    process?: { env?: Record<string, string | undefined> }
+  }).process?.env
+  const inheritedAppName = runtimeEnv?.APP_NAME
+
+  if (runtimeEnv) {
+    delete runtimeEnv.APP_NAME
+  }
+
+  let env: Record<string, string>
+  try {
+    env = loadEnv(mode, projectRoot, '')
+  } finally {
+    if (runtimeEnv && inheritedAppName !== undefined) {
+      runtimeEnv.APP_NAME = inheritedAppName
+    }
+  }
+
   const appName = env.APP_NAME?.trim()
 
   if (!appName || appName.includes('${')) {
