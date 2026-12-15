@@ -1,3 +1,4 @@
+import { APP_NAME } from '../../config/app'
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import PhoneNumberField, { normalizePhoneNumber } from './PhoneNumberField'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
@@ -5,7 +6,6 @@ import type { AxiosError } from 'axios'
 import { ArrowRight, Eye, EyeOff, LockKeyhole, Mail, Package, Truck } from 'lucide-react'
 import { useAuth, useLogin } from './hooks/useAuth'
 import type { ApiError } from '../../lib/api'
-import logoLight from '../../assets/img/logo-light.png'
 import { extractFieldErrors, focusFirstInvalidField } from '../../lib/formValidation'
 
 export default function LoginPage() {
@@ -79,8 +79,8 @@ export default function LoginPage() {
   return (
     <main className="auth-page" data-theme="light">
       <div className="auth-visual">
-        <Link to="/" className="auth-brand" aria-label="Yoldaş ana səhifə">
-          <img src={logoLight} alt="Yoldaş" />
+        <Link to="/" className="auth-brand" aria-label={`${APP_NAME} ana səhifə`}>
+          <span className="brand-wordmark">{APP_NAME}</span>
         </Link>
         <div className="auth-visual-copy">
           <span className="auth-eyebrow">LOGISTICS, CONNECTED</span>
@@ -91,11 +91,11 @@ export default function LoginPage() {
             <span><Truck size={18} /> Etibarlı daşıyıcılarla əlaqə qurun</span>
           </div>
         </div>
-        <div className="auth-visual-footer">© {new Date().getFullYear()} LogisticsApp. Bütün hüquqlar qorunur.</div>
+        <div className="auth-visual-footer">© {new Date().getFullYear()} {APP_NAME}. Bütün hüquqlar qorunur.</div>
       </div>
       <section className="auth-panel">
         <div className="auth-mobile-brand">
-          <Link to="/"><img src={logoLight} alt="Yoldaş" /></Link>
+          <Link to="/"><span className="brand-wordmark">{APP_NAME}</span></Link>
         </div>
         <div className="auth-form-wrap">
           <span className="auth-eyebrow">XOŞ GƏLMİSİNİZ</span>

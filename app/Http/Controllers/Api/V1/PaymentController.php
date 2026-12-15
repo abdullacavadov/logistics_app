@@ -315,7 +315,7 @@ class PaymentController extends Controller
                 'currency' => 'USD',
                 'language' => 'az',
                 'initiationEnvKind' => 'Browser',
-                'title' => 'LogisticsApp',
+                'title' => (string) config('app.name'),
                 'description' => 'Carrier monthly subscription',
                 'hppRedirectUrl' => route('kapital.payment.return', ['payment' => $paymentId]),
                 'hppCofCapturePurposes' => ['UnspecifiedMit', 'Cit', 'Recurring'],

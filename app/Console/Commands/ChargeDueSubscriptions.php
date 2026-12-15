@@ -175,7 +175,7 @@ class ChargeDueSubscriptions extends Command
                 'amount' => number_format($context['amount'], 2, '.', ''),
                 'currency' => 'USD',
                 'language' => 'az',
-                'title' => 'LogisticsApp',
+                'title' => (string) config('app.name'),
                 'description' => 'Carrier monthly subscription renewal',
             ]);
 

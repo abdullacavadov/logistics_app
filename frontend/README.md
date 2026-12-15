@@ -1,4 +1,4 @@
-# LogisticsApp Frontend
+# Frontend
 
 React + TypeScript frontend for the Laravel 12 API.
 
@@ -20,6 +20,10 @@ React + TypeScript frontend for the Laravel 12 API.
    ```
 
 The Vite server runs on port 5173 and proxies `/api` and `/sanctum` to Laravel. In production, serve the built frontend and Laravel API from the same origin.
+
+## Application branding
+
+Set `APP_NAME` once in the Laravel project-root `.env` file. The frontend Vite configuration reads this value directly; do not maintain a separate `VITE_APP_NAME`. Restart the Vite server after changing it and rebuild the frontend for production.
 
 ## Build and checks
 

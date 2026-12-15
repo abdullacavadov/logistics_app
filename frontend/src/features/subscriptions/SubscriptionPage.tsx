@@ -1,3 +1,4 @@
+import { APP_NAME } from '../../config/app'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useSearchParams } from 'react-router-dom'
 import { useAuth } from '../auth/hooks/useAuth'
@@ -125,7 +126,7 @@ export default function SubscriptionPage() {
               </button>}
             </div>
             {!quote.data?.payment_available && <p className="auth-subtitle">Kapital Bank merchant API məlumatları serverdə konfiqurasiya edilməyib. Ödəniş düyməsi konfiqurasiya tamamlanana qədər deaktivdir.</p>}
-            <p className="auth-subtitle" style={{padding: '0 35px', fontSize: '12px', textAlign: 'right'}}>Kart məlumatları {import.meta.env.VITE_APP_NAME} serverində saxlanmır.</p>
+            <p className="auth-subtitle" style={{padding: '0 35px', fontSize: '12px', textAlign: 'right'}}>Kart məlumatları {APP_NAME} serverində saxlanmır.</p>
           </section>
           <section className="my-loads-section">
             <div className="my-loads-section-heading"><div><h3>Ödəniş tarixçəsi</h3><p>Hər ödəniş üçün həmin anda tətbiq edilmiş USD baza qiyməti və ölkə əmsalı saxlanılır.</p></div><button className="my-loads-refresh" onClick={() => payments.refetch()} disabled={payments.isFetching}>Yenilə</button></div>

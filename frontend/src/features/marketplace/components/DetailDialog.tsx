@@ -1,3 +1,4 @@
+import { APP_NAME } from '../../../config/app'
 import type { ReactNode } from 'react'
 import { formatUsdPrice } from '../../../lib/money'
 import { AlertTriangle, ArrowRight, Copy, CalendarDays, MapPin, Package, Truck, X } from 'lucide-react'
@@ -5,7 +6,6 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faTelegram, faWhatsapp } from '@fortawesome/free-brands-svg-icons'
 import type { Load } from '../../loads/types'
 import { CountryFlag } from './CountryFlag'
-import logoLight from '../../../assets/img/logo-light.png'
 
 
 
@@ -25,11 +25,7 @@ const statusLabels: Record<string, string> = {
 const channelLabels: Record<string, ReactNode> = {
     web: (
         <span className="inline-flex items-center gap-1.5 text-orange-500">
-            <img style={{ height: '12px' }}
-                            className="brand-logo"
-                            src={logoLight}
-                            alt="Yoldaş"
-                        />
+            <span className="brand-wordmark brand-wordmark-small">{APP_NAME}</span>
         </span>
     ),
     whatsapp: (

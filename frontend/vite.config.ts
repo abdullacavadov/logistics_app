@@ -1,20 +1,40 @@
 import { defineConfig, loadEnv } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
+import { fileURLToPath } from 'node:url'
+
+const projectRoot = fileURLToPath(new URL('../', import.meta.url))
 
 export default defineConfig(({ mode }) => {
-  const env = loadEnv(mode, '..', '')
-  const configuredAppName = env.VITE_APP_NAME?.trim()
-  const appName = configuredAppName && !configuredAppName.includes('${')
-    ? configuredAppName
-    : env.APP_NAME?.trim() || 'YolDaş'
+  const env = loadEnv(mode, projectRoot, '')
+  const appName = env.APP_NAME?.trim()
+
+  if (!appName || appName.includes('${')) {
+    throw new Error('APP_NAME must be set in the project root .env file.')
+  }
+
+  const htmlAppName = appName
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;')
+    .replaceAll("'", '&#39;')
 
   return {
-    envDir: '..',
+    envDir: projectRoot,
     define: {
-      'import.meta.env.VITE_APP_NAME': JSON.stringify(appName),
+      __APP_NAME__: JSON.stringify(appName),
     },
-    plugins: [react(), tailwindcss()],
+    plugins: [
+      react(),
+      tailwindcss(),
+      {
+        name: 'inject-app-name-into-html',
+        transformIndexHtml(html: string) {
+          return html.replaceAll('__APP_NAME__', htmlAppName)
+        },
+      },
+    ],
     server: {
       port: 5173,
       host: '0.0.0.0',

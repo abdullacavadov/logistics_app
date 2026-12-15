@@ -53,7 +53,7 @@
             <main class="flex max-w-[335px] w-full flex-col-reverse lg:max-w-4xl lg:flex-row">
                 <div class="text-[13px] leading-[20px] flex-1 p-6 pb-12 lg:p-20 bg-white dark:bg-[#161615] dark:text-[#EDEDEC] shadow-[inset_0px_0px_0px_1px_rgba(26,26,0,0.16)] dark:shadow-[inset_0px_0px_0px_1px_#fffaed2d] rounded-bl-lg rounded-br-lg lg:rounded-tl-lg lg:rounded-br-none">
                     <h1 class="mb-1 font-medium">Let's get started</h1>
-                    <p class="mb-2 text-[#706f6c] dark:text-[#A1A09A]">Laravel has an incredibly rich ecosystem. <br>We suggest starting with the following.</p>
+                    <p class="mb-2 text-[#706f6c] dark:text-[#A1A09A]">{{ config('app.name') }} platforması istifadəyə hazırdır. <br>Davam etmək üçün tətbiqin əsas səhifəsinə keçin.</p>
                     <ul class="flex flex-col mb-4 lg:mb-6">
                         <li class="flex items-center gap-4 py-2 relative before:border-l before:border-[#e3e3e0] dark:before:border-[#3E3E3A] before:top-1/2 before:bottom-0 before:left-[0.4rem] before:absolute">
                             <span class="relative py-1 bg-white dark:bg-[#161615]">
@@ -125,8 +125,8 @@
                             <path d="M48 87C51 68 60 49 73 34C79 27 85 21 91 16" stroke="currentColor" stroke-width="13" stroke-linecap="round"/>
                             <path d="M34 69L42 57M51 43L59 33M68 24L76 16" stroke="#F97316" stroke-width="4.5" stroke-linecap="round"/>
                         </svg>
-                        <div class="whitespace-nowrap text-center text-5xl font-bold tracking-tight sm:text-6xl" aria-label="Yoldaş">
-                            <span class="text-[#17365D] dark:text-[#E2E8F0]">Yol</span><span class="text-[#F97316]">daş</span>
+                        <div class="whitespace-nowrap text-center text-5xl font-bold tracking-tight sm:text-6xl" aria-label="{{ config('app.name') }}">
+                            {{ config('app.name') }}
                         </div>
                     </div>
                     <div class="pointer-events-none absolute inset-0 rounded-t-lg shadow-[inset_0_0_0_1px_rgba(23,54,93,0.10)] dark:rounded-t-none dark:rounded-r-lg dark:shadow-[inset_0_0_0_1px_rgba(226,232,240,0.12)]"></div>
