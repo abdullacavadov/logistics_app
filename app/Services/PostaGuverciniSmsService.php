@@ -40,16 +40,18 @@ class PostaGuverciniSmsService
         }
         $url .= (str_contains($url, '?') ? '&' : '?') . 'publicKey=' . urlencode($publicKey);
 
-        $message = str_replace(
-            '{code}',
-            $code,
-            (string) config('services.posta_guvercini.otp_template')
+        $appName = trim((string) config('app.name', 'Application'));
+        $otpTemplate = (string) config(
+            'services.posta_guvercini.otp_template',
+            $appName . ' tesdiq kodu: {code}. Kod 5 deqiqe erzinde etibarlidir.'
         );
+        $otpTemplate = str_replace('{app_name}', $appName, $otpTemplate);
+        $message = str_replace('{code}', $code, $otpTemplate);
 
         $options = [
             'Encoding' => (string) config('services.posta_guvercini.encoding', 'LATIN'),
             'SmsType' => (string) config('services.posta_guvercini.sms_type', 'SMS'),
-            'ReportLabel' => (string) config('services.posta_guvercini.report_label', 'LogisticsApp phone verification'),
+            'ReportLabel' => (string) config('services.posta_guvercini.report_label', $appName . ' phone verification'),
         ];
 
         $originator = trim((string) config('services.posta_guvercini.originator', ''));
