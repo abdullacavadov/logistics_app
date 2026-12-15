@@ -1,4 +1,6 @@
 import { APP_NAME } from '../../config/app'
+import logoDark from '../../assets/img/logo-dark.png'
+import logoLight from '../../assets/img/logo-light.png'
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import type { AxiosError } from 'axios'
@@ -91,7 +93,7 @@ export default function VerifyPhonePage() {
     <main className="auth-page" data-theme="light">
       <div className="auth-visual">
         <Link to="/" className="auth-brand" aria-label={`${APP_NAME} ana səhifə`}>
-          <span className="brand-wordmark">{APP_NAME}</span>
+          <img src={logoLight} alt={APP_NAME} />
         </Link>
         <div className="auth-visual-copy">
           <span className="auth-eyebrow">PHONE VERIFICATION</span>
@@ -101,7 +103,7 @@ export default function VerifyPhonePage() {
         <div className="auth-visual-footer">© {new Date().getFullYear()} {APP_NAME}. Bütün hüquqlar qorunur.</div>
       </div>
       <section className="auth-panel">
-        <div className="auth-mobile-brand"><Link to="/"><span className="brand-wordmark">{APP_NAME}</span></Link></div>
+        <div className="auth-mobile-brand"><Link to="/"><img src={logoDark} alt={APP_NAME} /></Link></div>
         <div className="auth-form-wrap">
           <span className="auth-eyebrow">SMS TƏSDİQİ</span>
           <h2>Telefon nömrənizi təsdiqləyin</h2>
