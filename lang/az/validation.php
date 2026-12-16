@@ -20,6 +20,8 @@ return [
         'string' => ':attribute :min–:max simvol arasında olmalıdır.',
     ],
     'boolean' => ':attribute doğru və ya yanlış dəyəri olmalıdır.',
+    'contains' => ':attribute tələb olunan dəyərlərdən birini ehtiva etməlidir: :values.',
+    'doesnt_contain' => ':attribute aşağıdakı dəyərləri ehtiva edə bilməz: :values.',
     'confirmed' => ':attribute təsdiqi uyğun gəlmir.',
     'current_password' => 'Şifrə yanlışdır.',
     'date' => ':attribute düzgün tarix deyil.',
@@ -62,6 +64,7 @@ return [
     'ipv4' => ':attribute düzgün IPv4 ünvanı deyil.',
     'ipv6' => ':attribute düzgün IPv6 ünvanı deyil.',
     'json' => ':attribute düzgün JSON formatında olmalıdır.',
+    'list' => ':attribute siyahı formatında olmalıdır.',
     'lowercase' => ':attribute kiçik hərflərlə yazılmalıdır.',
     'lt' => [
         'array' => ':attribute :value elementdən az olmalıdır.',
