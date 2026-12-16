@@ -22,19 +22,23 @@ export default function SubscriptionPage() {
         queryFn: subscriptionsApi.mine,
         enabled: isCarrier,
     });
-    const quote = useQuery({
-        queryKey: ["subscription-quote"],
-        queryFn: () => subscriptionsApi.quote(promoCode),
-        enabled: isCarrier,
-    });
     const payments = useQuery({
         queryKey: ["my-subscription-payments"],
         queryFn: subscriptionsApi.payments,
         enabled: isCarrier,
     });
+    const hasPreviousSuccessfulPayment = payments.data?.some(
+        (payment) => payment.status === "success",
+    ) ?? false;
+    const canUsePromoCode = !current.data?.is_active && !hasPreviousSuccessfulPayment;
+    const quote = useQuery({
+        queryKey: ["subscription-quote", canUsePromoCode ? promoCode : ""],
+        queryFn: () => subscriptionsApi.quote(canUsePromoCode ? promoCode : undefined),
+        enabled: isCarrier,
+    });
 
     const checkout = useMutation({
-        mutationFn: () => subscriptionsApi.checkout(promoCode),
+        mutationFn: () => subscriptionsApi.checkout(canUsePromoCode ? promoCode : undefined),
         onSuccess: (result) => {
             window.location.assign(result.checkout_url);
         },
@@ -249,6 +253,11 @@ export default function SubscriptionPage() {
                                                 </div>
                                                 <div className="my-load-card-aside">
                                                     <small>Aylıq yekun</small>
+                                                    {quote.data.discount_amount_usd > 0 && (
+                                                        <del className="my-load-meta">
+                                                            {formatUsdPrice(quote.data.subtotal, "USD")}
+                                                        </del>
+                                                    )}
                                                     <strong>
                                                         {formatUsdPrice(
                                                             quote.data.total,
@@ -302,29 +311,32 @@ export default function SubscriptionPage() {
                                             yenidən cəhd edin.
                                         </p>
                                     )}
-                                    <div className="my-loads-state" style={{ minHeight: "20px", flexDirection: "row", gap: 10, alignItems: "center" }}>
-                                        <label className="data-field" style={{width: "60%"}}>
-                                            <input
-                                                value={promoCode}
-                                                onChange={(event) =>
-                                                    setPromoCode(
-                                                        event.target.value.toUpperCase(),
-                                                    )
-                                                }
-                                                placeholder="Promokodu daxil edin (varsa)"
-                                                maxLength={64}
-                                            />
-                                        </label>
-                                        <button
-                                            type="button"
-                                            className="brand-button"
-                                            onClick={() => quote.refetch()}
-                                            disabled={quote.isFetching}
-                                            style={{height: "43px"}}
-                                        >
-                                            Tətbiq et
-                                        </button>
-                                    </div>
+                                    {canUsePromoCode && (
+                                        <div className="my-loads-state" style={{ minHeight: "20px", flexDirection: "row", gap: 10, alignItems: "center" }}>
+                                            <label className="data-field" style={{width: "60%"}}>
+                                                <input
+                                                    value={promoCode}
+                                                    onChange={(event) =>
+                                                        setPromoCode(
+                                                            event.target.value.toUpperCase(),
+                                                        )
+                                                    }
+                                                    placeholder="Promokodu daxil edin (varsa)"
+                                                    maxLength={64}
+                                                />
+                                            </label>
+                                            <button
+                                                type="button"
+                                                className="brand-button"
+                                                onClick={() => quote.refetch()}
+                                                disabled={quote.isFetching}
+                                                style={{height: "43px"}}
+                                            >
+                                                Tətbiq et
+                                            </button>
+                                        </div>
+    
+                                    )}
                                     {quote.data && (
                                         <div style={{ display: "flex", flexDirection: "column", gap: 5, padding: "0 35px", fontSize: "12px" }}>
                                             <span>
@@ -335,14 +347,11 @@ export default function SubscriptionPage() {
                                                 }
                                                 %
                                             </span>
-                                            <span>
-                                                Promo endirimi:{" "}
-                                                {
-                                                    quote.data
-                                                        .promo_discount_percent
-                                                }
-                                                %
-                                            </span>
+                                            {quote.data.promo_discount_percent > 0 && (
+                                                <span>
+                                                    Promo endirimi: {quote.data.promo_discount_percent}%
+                                                </span>
+                                            )}
                                             <span>
                                                 Endirim:{" "}
                                                 {formatUsdPrice(
