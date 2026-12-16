@@ -14,7 +14,7 @@ type VerificationState = {
 }
 
 type VerificationError = {
-  error?: { message?: string }
+  error?: { message?: string; code?: string; retry_after?: number }
   message?: string
 }
 
@@ -26,6 +26,7 @@ export default function VerifyPhonePage() {
   const verificationId = searchParams.get('verification_id') ?? state.verificationId ?? ''
   const phoneMasked = state.phoneMasked ?? ''
   const [code, setCode] = useState('')
+  const [resendCountdown, setResendCountdown] = useState(60)
   const [clientError, setClientError] = useState('')
   const formRef = useRef<HTMLFormElement>(null)
   const verifyMutation = useVerifyPhone()
@@ -34,6 +35,14 @@ export default function VerifyPhonePage() {
     () => ({ ...extractFieldErrors(verifyMutation.error), ...(clientError ? { code: clientError } : {}) }),
     [verifyMutation.error, clientError],
   )
+  useEffect(() => {
+    if (resendCountdown <= 0) return
+    const interval = window.setInterval(() => {
+      setResendCountdown(current => Math.max(0, current - 1))
+    }, 1000)
+    return () => window.clearInterval(interval)
+  }, [resendCountdown > 0])
+
   useEffect(() => {
     if (verifyMutation.isError && Object.keys(fieldErrors).length > 0) {
       focusFirstInvalidField(formRef.current, fieldErrors)
@@ -70,12 +79,17 @@ export default function VerifyPhonePage() {
     try {
       const response = await resendMutation.mutateAsync({ verification_id: verificationId })
       setCode('')
+      setResendCountdown(60)
       setClientError('')
       verifyMutation.reset()
       if (response.data.verification_id) {
         setSearchParams({ verification_id: response.data.verification_id }, { replace: true })
       }
-    } catch {
+    } catch (caught) {
+      const response = (caught as AxiosError<VerificationError>).response?.data
+      if (typeof response?.error?.retry_after === 'number') {
+        setResendCountdown(Math.max(0, response.error.retry_after))
+      }
       // API errors are displayed below.
     }
   }
@@ -133,7 +147,12 @@ export default function VerifyPhonePage() {
               {verifyMutation.isPending ? 'Təsdiqlənir…' : 'Təsdiqlə və davam et'} <ArrowRight size={18} />
             </button>
           </form>
-          <p className="auth-switch">Kod gəlmədi? <button type="button" className="auth-inline-button" onClick={handleResend} disabled={resendMutation.isPending}>{resendMutation.isPending ? 'Göndərilir…' : 'Yenidən göndər'}</button></p>
+          <p className="auth-switch">Kod gəlmədi? <button type="button" className="auth-inline-button" onClick={handleResend} disabled={resendMutation.isPending || resendCountdown > 0}>{resendMutation.isPending ? 'Göndərilir…' : resendCountdown > 0 ? `Yenidən göndər (${resendCountdown}s)` : 'Yenidən göndər'}</button></p>
+          <p className="auth-error auth-primary-alert" role="status" aria-live="polite">
+            {resendCountdown > 0
+              ? `Yeni kod istəməzdən əvvəl ${resendCountdown} saniyə gözləyin.`
+              : 'Yenidən kod göndərə bilərsiniz'}
+          </p>
           <Link to="/login" className="auth-back-link">Giriş səhifəsinə qayıt</Link>
         </div>
       </section>
