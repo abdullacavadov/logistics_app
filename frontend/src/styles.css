@@ -2157,6 +2157,14 @@ select:focus-visible {
     border-radius: 9px;
     font-size: 12px;
 }
+.auth-primary-alert {
+    margin-top: 12px;
+    color: #b4232d;
+    background: #ffe8e9;
+    border: 1px solid #e9a5aa;
+    font-weight: 700;
+    text-align: center;
+}
 .auth-switch {
     margin: 25px 0 0;
     text-align: center;
