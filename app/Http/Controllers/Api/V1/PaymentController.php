@@ -44,7 +44,7 @@ class PaymentController extends Controller
         $isForwarder = DB::table('user_roles')->where(['user_id' => $user->id, 'role' => 'forwarder'])->exists();
         if ($isForwarder) $multiplier *= (float) ($settings->forwarded_multiplier ?? 1);
         $subtotal = round($basePrice * $multiplier, 2);
-        $discounts = app(SubscriptionDiscountService::class)->calculate($country, $subtotal, $request->input('promo_code'));
+        $discounts = app(SubscriptionDiscountService::class)->calculate($country, $subtotal, $request->input('promo_code'), (int) $user->id);
         $amount = $discounts['total'];
         $usdToAzn = (float) ($settings->usd_to_azn ?? 1.7);
 
