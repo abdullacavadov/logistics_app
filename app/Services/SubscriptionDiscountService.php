@@ -7,9 +7,19 @@ use Illuminate\Validation\ValidationException;
 
 class SubscriptionDiscountService
 {
-    public function calculate(object $country, float $subtotal, ?string $promoCode = null): array
+    public function calculate(object $country, float $subtotal, ?string $promoCode = null, ?int $userId = null): array
     {
         $now = now();
+        $hasPreviousSuccessfulPayment = $userId !== null && DB::table('payments')
+            ->where('user_id', $userId)
+            ->where('period_applied', true)
+            ->whereExists(function ($query) {
+                $query->select(DB::raw(1))
+                    ->from('subscriptions as s')
+                    ->whereColumn('s.id', 'payments.subscription_id')
+                    ->where('s.kind', 'carrier');
+            })
+            ->exists();
         $active = DB::table('discounts')->where('status', 'active')
             ->where(fn ($q) => $q->whereNull('starts_at')->orWhere('starts_at', '<=', $now))
             ->where(fn ($q) => $q->whereNull('ends_at')->orWhere('ends_at', '>=', $now));
@@ -28,6 +38,10 @@ class SubscriptionDiscountService
         $promoPercent = 0.0;
 
         if ($promoCode !== null && trim($promoCode) !== '') {
+            if ($hasPreviousSuccessfulPayment) {
+                throw ValidationException::withMessages(['promo_code' => 'Promokod yalnız ilk abunəlik ödənişində istifadə edilə bilər.']);
+            }
+
             $promo = (clone $active)->where('discount_type', 'promo_code')
                 ->whereRaw('UPPER(promo_code) = ?', [strtoupper(trim($promoCode))])
                 ->where(function ($q) use ($country) {
