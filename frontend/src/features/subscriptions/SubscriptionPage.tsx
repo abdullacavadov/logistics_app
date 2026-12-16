@@ -30,7 +30,7 @@ export default function SubscriptionPage() {
     const hasPreviousSuccessfulPayment = payments.data?.some(
         (payment) => payment.status === "success",
     ) ?? false;
-    const canUsePromoCode = !current.data?.is_active && !hasPreviousSuccessfulPayment;
+    const canUsePromoCode = !current.isLoading && !payments.isLoading && !current.data?.is_active && !hasPreviousSuccessfulPayment;
     const quote = useQuery({
         queryKey: ["subscription-quote", canUsePromoCode ? promoCode : ""],
         queryFn: () => subscriptionsApi.quote(canUsePromoCode ? promoCode : undefined),
