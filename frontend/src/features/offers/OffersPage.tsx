@@ -1,6 +1,7 @@
 import { useNavigate } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Plus, Route, XCircle } from "lucide-react";
+import carrierIcon from '../../assets/img/icons/carrier.svg'
 import { useAuth } from "../auth/hooks/useAuth";
 import { formatUsdPrice } from "../../lib/money";
 import { MyWorkspaceSidebar } from "../marketplace/components/MyWorkspaceSidebar";
@@ -48,7 +49,9 @@ export default function OffersPage() {
         routeError?.message ??
         "Marşrutları əldə etmək mümkün olmadı.";
     const hasActiveSubscription = subscription.data?.is_active ?? false;
-    const activeOrPendingRoutes = (routes.data ?? []).filter(route => ["active", "pending_moderation"].includes(route.status)).length;
+    const activeOrPendingRoutes = (routes.data ?? []).filter((route) =>
+        ["active", "pending_moderation"].includes(route.status),
+    ).length;
     const canCreateRoute = isForwarder || activeOrPendingRoutes < 1;
 
     return (
@@ -64,31 +67,39 @@ export default function OffersPage() {
                                     CARRIER WORKSPACE
                                 </span>
                                 <h2>Marşrutlarım</h2>
-                                <p>
-                                    Daşıma marşrutlarınızı idarə edin. Marşrut
-                                    yaratmaq üçün nəqliyyat vasitəsi əlavə etmək
-                                    tələb olunmur.
-                                </p>
+                                <p>Daşıma marşrutlarınızı idarə edin.</p>
                             </div>
-                            {isCarrier && hasActiveSubscription && canCreateRoute && (
-                                <button
-                                    className="primary-button"
-                                    onClick={() => navigate("/my/routes/new")}
-                                >
-                                    <Plus size={16} /> Marşrut əlavə et
-                                </button>
-                            )}
+                            {isCarrier &&
+                                hasActiveSubscription &&
+                                canCreateRoute && (
+                                    <button
+                                        className="primary-button"
+                                        onClick={() =>
+                                            navigate("/my/routes/new")
+                                        }
+                                    >
+                                        <Plus size={16} /> Marşrut əlavə et
+                                    </button>
+                                )}
                         </div>
 
-                        {isCarrier && hasActiveSubscription && !canCreateRoute && (
-                            <p className="my-loads-state">Daşıyıcı hesabı yalnız 1 aktiv marşrut yarada bilər. Mövcud marşrutu ləğv etdikdən sonra yenisini yarada bilərsiniz.</p>
-                        )}
+                        {isCarrier &&
+                            hasActiveSubscription &&
+                            !canCreateRoute && (
+                                <p className="my-loads-state">
+                                    Daşıyıcı hesabı yalnız 1 aktiv marşrut
+                                    yarada bilər. Mövcud marşrutu ləğv etdikdən
+                                    sonra yenisini yarada bilərsiniz.
+                                </p>
+                            )}
 
                         {!auth.isLoading && !isCarrier && (
                             <section className="my-loads-section">
                                 <div className="my-loads-state">
-                                    <strong>
-                                        Daşıyıcı hesabı tələb olunur
+                                    <img src={carrierIcon} alt="Daşıyıcı" width={120} height={120} style={{ filter: "invert(0.5)" }} />
+                                    <strong style={{ display: "flex", alignItems: "center", gap: 5, color: "#e74c3c" }}>
+                                            <XCircle size={20} /> Daşıyıcı
+                                            hesabı tələb olunur
                                     </strong>
                                     <p>
                                         Marşrut yaratmaq və idarə etmək yalnız

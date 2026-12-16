@@ -52,9 +52,9 @@ export default function VerifyPhonePage() {
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (!/^\d{6}$/.test(code)) {
-      setClientError('6 rəqəmli təsdiq kodunu daxil edin.')
-      focusFirstInvalidField(formRef.current, { code: '6 rəqəmli təsdiq kodunu daxil edin.' })
+    if (!/^\d{4}$/.test(code)) {
+      setClientError('4 rəqəmli təsdiq kodunu daxil edin.')
+      focusFirstInvalidField(formRef.current, { code: '4 rəqəmli təsdiq kodunu daxil edin.' })
       return
     }
     setClientError('')
@@ -107,7 +107,7 @@ export default function VerifyPhonePage() {
         <div className="auth-form-wrap">
           <span className="auth-eyebrow">SMS TƏSDİQİ</span>
           <h2>Telefon nömrənizi təsdiqləyin</h2>
-          <p className="auth-subtitle">{phoneMasked ? <><strong>{phoneMasked}</strong> nömrəsinə göndərilən 6 rəqəmli kodu daxil edin.</> : 'SMS ilə göndərilən 6 rəqəmli kodu daxil edin.'}</p>
+          <p className="auth-subtitle">{phoneMasked ? <><strong>{phoneMasked}</strong> nömrəsinə göndərilən 4 rəqəmli kodu daxil edin.</> : 'SMS ilə göndərilən 4 rəqəmli kodu daxil edin.'}</p>
           <form ref={formRef} noValidate className="auth-form" onSubmit={handleSubmit}>
             <label className="auth-field">
               <span>Təsdiq kodu</span>
@@ -118,12 +118,12 @@ export default function VerifyPhonePage() {
                   data-validation-field="code"
                   autoComplete="one-time-code"
                   inputMode="numeric"
-                  pattern="[0-9]{6}"
-                  maxLength={6}
+                  pattern="[0-9]{4}"
+                  maxLength={4}
                   required
                   value={code}
-                  onChange={event => { verifyMutation.reset(); resendMutation.reset(); setClientError(''); setCode(event.target.value.replace(/\D/g, '').slice(0, 6)) }}
-                  placeholder="000000"
+                  onChange={event => { verifyMutation.reset(); resendMutation.reset(); setClientError(''); setCode(event.target.value.replace(/\D/g, '').slice(0, 4)) }}
+                  placeholder="0000"
                 />
               </div>
               {fieldErrors.code && <small className="auth-error" role="alert">{fieldErrors.code}</small>}
