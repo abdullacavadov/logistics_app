@@ -89,6 +89,9 @@ export default function VerifyPhonePage() {
       const response = (caught as AxiosError<VerificationError>).response?.data
       if (typeof response?.error?.retry_after === 'number') {
         setResendCountdown(Math.max(0, response.error.retry_after))
+      } else if ((caught as AxiosError).response?.status === 503) {
+        // The challenge is created before delivery; its server-side cooldown still applies.
+        setResendCountdown(60)
       }
       // API errors are displayed below.
     }
