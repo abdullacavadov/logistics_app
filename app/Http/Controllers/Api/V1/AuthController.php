@@ -167,7 +167,7 @@ class AuthController extends Controller
     {
         $data = $request->validate([
             'verification_id' => 'required|uuid',
-            'code' => 'required|string|regex:/^[0-9]{6}$/',
+            'code' => 'required|string|regex:/^[0-9]{4}$/',
         ]);
 
         try {
@@ -208,13 +208,26 @@ class AuthController extends Controller
             $messages = [
                 'verification_unavailable' => 'Təsdiq sessiyası tapılmadı və ya vaxtı bitib.',
                 'send_limit_reached' => 'Kod göndərmə limiti bitib.',
-                'resend_too_soon' => 'Yeni kod istəməzdən əvvəl 60 saniyə gözləyin.',
             ];
+            $retryAfter = null;
+
+            if ($code === 'resend_too_soon') {
+                $challenge = DB::table('phone_verification_challenges')
+                    ->where('verification_id', $data['verification_id'])
+                    ->whereNull('consumed_at')
+                    ->first();
+                $retryAfter = $challenge
+                    ? max(1, 60 - (int) now()->diffInSeconds($challenge->last_sent_at))
+                    : 0;
+            }
 
             return response()->json([
                 'error' => [
                     'code' => $code,
-                    'message' => $messages[$code] ?? 'Yeni kod göndərilmədi.',
+                    'message' => $code === 'resend_too_soon'
+                        ? "Yeni kod istəməzdən əvvəl {$retryAfter} saniyə gözləyin."
+                        : ($messages[$code] ?? 'Yeni kod göndərilmədi.'),
+                    'retry_after' => $retryAfter,
                 ],
             ], 429);
         }
