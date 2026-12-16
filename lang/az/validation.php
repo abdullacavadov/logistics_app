@@ -58,9 +58,9 @@ return [
     'in' => 'Seçilmiş :attribute yanlışdır.',
     'in_array' => ':attribute :other sahəsindəki dəyərlərdən biri ilə uyğun gəlmir.',
     'integer' => ':attribute tam ədəd olmalıdır.',
-    ' ip' => ':attribute düzgün IP ünvanı deyil.',
-    ' ipv4' => ':attribute düzgün IPv4 ünvanı deyil.',
-    ' ipv6' => ':attribute düzgün IPv6 ünvanı deyil.',
+    'ip' => ':attribute düzgün IP ünvanı deyil.',
+    'ipv4' => ':attribute düzgün IPv4 ünvanı deyil.',
+    'ipv6' => ':attribute düzgün IPv6 ünvanı deyil.',
     'json' => ':attribute düzgün JSON formatında olmalıdır.',
     'lowercase' => ':attribute kiçik hərflərlə yazılmalıdır.',
     'lt' => [
