@@ -340,7 +340,7 @@ export default function SubscriptionPage() {
                                     {quote.data && (
                                         <div style={{ display: "flex", flexDirection: "column", gap: 5, padding: "0 35px", fontSize: "12px" }}>
                                             <span>
-                                                Əsas endirim:{" "}
+                                                Baza endirimi:{" "}
                                                 {
                                                     quote.data
                                                         .automatic_discount_percent
@@ -352,14 +352,7 @@ export default function SubscriptionPage() {
                                                     Promo endirimi: {quote.data.promo_discount_percent}%
                                                 </span>
                                             )}
-                                            <span>
-                                                Endirim:{" "}
-                                                {formatUsdPrice(
-                                                    quote.data
-                                                        .discount_amount_usd,
-                                                    "USD",
-                                                )}
-                                            </span>
+                                            
                                         </div>
                                     )}
                                     <div className="data-form-actions">

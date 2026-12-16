@@ -1,6 +1,6 @@
 import { useNavigate } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Plus, Route, XCircle } from "lucide-react";
+import { Plus, Route, XCircle, RefreshCw } from "lucide-react";
 import carrierIcon from '../../assets/img/icons/carrier.svg'
 import { useAuth } from "../auth/hooks/useAuth";
 import { formatUsdPrice } from "../../lib/money";
@@ -147,7 +147,7 @@ export default function OffersPage() {
                                         onClick={() => routes.refetch()}
                                         disabled={routes.isFetching}
                                     >
-                                        Yenilə
+                                        <RefreshCw size={16} /> Yenilə
                                     </button>
                                 </div>
                                 {routes.isLoading ? (
