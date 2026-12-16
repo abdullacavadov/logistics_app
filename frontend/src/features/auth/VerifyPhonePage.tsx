@@ -41,7 +41,7 @@ export default function VerifyPhonePage() {
       setResendCountdown(current => Math.max(0, current - 1))
     }, 1000)
     return () => window.clearInterval(interval)
-  }, [resendCountdown > 0])
+  }, [resendCountdown])
 
   useEffect(() => {
     if (verifyMutation.isError && Object.keys(fieldErrors).length > 0) {
