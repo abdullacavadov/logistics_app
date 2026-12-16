@@ -120,7 +120,7 @@ class SubscriptionController extends Controller
         $isForwarder = DB::table('user_roles')->where(['user_id' => $user->id, 'role' => 'forwarder'])->exists();
         if ($isForwarder) $multiplier *= (float) ($settings->forwarded_multiplier ?? 1);
         $subtotal = round($basePrice * $multiplier, 2);
-        $discounts = app(SubscriptionDiscountService::class)->calculate($country, $subtotal, $request->query('promo_code'));
+        $discounts = app(SubscriptionDiscountService::class)->calculate($country, $subtotal, $request->query('promo_code'), (int) $user->id);
 
         if ($basePrice <= 0 || $multiplier <= 0) {
             return response()->json([
