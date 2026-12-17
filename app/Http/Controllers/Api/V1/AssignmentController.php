@@ -276,7 +276,7 @@ class AssignmentController extends Controller
         ]);
         $a = DB::table('load_assignments')->where('id', $id)->first();
         if (!$a || (int) $a->driver_user_id !== (int) $request->user()->id) return $this->error('not_found', 'Aktiv sifariş tapılmadı', 404);
-        if (!in_array($a->status, ['assigned', 'loading', 'in_transit', 'delivered'])) return $this->error('tracking_not_started', 'GPS yalnız sifariş təyin edildikdən sonra aktivdir', 409);
+        if (!in_array($a->status, ['accepted', 'assigned', 'loading', 'in_transit', 'delivered'])) return $this->error('tracking_not_started', 'GPS yalnız təsdiqlənmiş sifarişlərdə aktivdir', 409);
         DB::table('driver_locations')->updateOrInsert(['assignment_id' => $id], [
             'latitude' => $data['latitude'], 'longitude' => $data['longitude'],
             'accuracy_m' => $data['accuracy_m'] ?? null, 'recorded_at' => $data['recorded_at'] ?? now(),
@@ -290,7 +290,7 @@ class AssignmentController extends Controller
         $row = DB::table('load_assignments as a')->join('loads as l', 'l.id', '=', 'a.load_id')
             ->join('driver_locations as p', 'p.assignment_id', '=', 'a.id')
             ->where('a.id', $id)->where('l.user_id', $request->user()->id)
-            ->whereIn('a.status', ['assigned', 'loading', 'in_transit', 'delivered'])
+            ->whereIn('a.status', ['accepted', 'assigned', 'loading', 'in_transit', 'delivered'])
             ->select('p.latitude', 'p.longitude', 'p.accuracy_m', 'p.recorded_at')->first();
         if (!$row) return $this->error('location_unavailable', 'Məkan məlumatı mövcud deyil', 404);
         return response()->json(['data' => $row]);
