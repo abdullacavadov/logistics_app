@@ -30,6 +30,16 @@ type Application = {
     load_title: string;
     carrier_name: string;
     carrier_phone: string | null;
+    load_vehicle_type_name: string | null;
+    weight_kg: number | string;
+    from_name: string | null;
+    to_name: string | null;
+    from_customs_location: string | null;
+    to_customs_location: string | null;
+    pickup_from: string;
+    load_price: number | null;
+    price_negotiable: boolean;
+    quantity: number | null;
     viewer_role: "driver" | "shipper";
 };
 type Location = {
@@ -539,6 +549,15 @@ export default function AssignmentsPage() {
                                                     </span>
                                                 </div>
                                                 <h4>{app.load_title}</h4>
+                                                <div className="application-load-details">
+                                                    <div><span>Maşın</span><strong>{app.load_vehicle_type_name || "Göstərilməyib"}</strong></div>
+                                                    <div><span>Çəki</span><strong>{Number(app.weight_kg).toLocaleString("az-AZ")} kq</strong></div>
+                                                    <div><span>Rota</span><strong>{app.from_name || "—"}{app.from_customs_location ? " (" + app.from_customs_location + ")" : ""} → {app.to_name || "—"}{app.to_customs_location ? " (" + app.to_customs_location + ")" : ""}</strong></div>
+                                                    <div><span>Yükləmə tarixi</span><strong>{app.pickup_from ? new Date(app.pickup_from + "T00:00:00").toLocaleDateString("az-AZ") : "—"}</strong></div>
+                                                    <div><span>Elan qiyməti</span><strong>{app.load_price == null ? (app.price_negotiable ? "Razılaşma ilə" : "Göstərilməyib") : formatUsdPrice(app.load_price, "USD")}</strong></div>
+                                                    <div><span>Daşıyıcı təklifi</span><strong>{app.price == null ? "Qiymət təklif edilməyib" : formatUsdPrice(app.price, "USD")}</strong></div>
+                                                    <div><span>Yük sayı</span><strong>{app.quantity ?? 1}</strong></div>
+                                                </div>
                                                 <div className="my-load-meta">
                                                     <span>
                                                         {app.viewer_role ===

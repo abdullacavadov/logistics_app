@@ -14,7 +14,7 @@ interface MarketplaceSidebarProps {
 
 export function MarketplaceSidebar({ page, onNavigate }: MarketplaceSidebarProps) {
   const location = useLocation()
-  const notifications = useQuery({ queryKey: ['notifications'], queryFn: async () => (await api.get('/notifications')).data, refetchInterval: 15000 })
+  const notifications = useQuery({ queryKey: ['notifications'], queryFn: async () => (await api.get('/notifications')).data, refetchInterval: 5000, refetchOnWindowFocus: true })
   const hasUnreadApplications = Number(notifications.data?.application_unread_count ?? 0) > 0
   const currentPath = location.pathname.replace(/\/+$/, '') || '/'
   let specialActivePage: string | null = null

@@ -25,7 +25,7 @@ export function MarketplaceTopbar({
   const [profileOpen, setProfileOpen] = useState(false)
   const [languageOpen, setLanguageOpen] = useState(false)
   const queryClient = useQueryClient()
-  const notifications = useQuery({ queryKey: ['notifications'], queryFn: async () => (await api.get('/notifications')).data, enabled: Boolean(userName), refetchInterval: 15000 })
+  const notifications = useQuery({ queryKey: ['notifications'], queryFn: async () => (await api.get('/notifications')).data, enabled: Boolean(userName), refetchInterval: 5000, refetchOnWindowFocus: true })
   const languageRef = useRef<HTMLDivElement>(null)
   const languages = [
     { value: 'AZ Azərbaycanca', label: 'Azərbaycanca', flag: 'https://flagcdn.com/w40/az.png', code: 'AZ' },
@@ -92,7 +92,7 @@ export function MarketplaceTopbar({
         </div>
         <button className="icon-button desktop-only" aria-label="Saxlanılmışlar" onClick={() => onNavigate('Yadda saxlanılanlar')}><Bookmark /></button>
         <div className="notice-wrap">
-          <button className="icon-button notification-bell" aria-label="Bildirişlər" onClick={onToggleNotices}><Bell />{Boolean(notifications.data?.unread_count) && <span className="notification-count-badge">{notifications.data.unread_count > 99 ? '99+' : notifications.data.unread_count}</span>}</button>
+          <button className="icon-button notification-bell" aria-label={notifications.data?.unread_count ? `Bildirişlər, ${notifications.data.unread_count} oxunmamış` : "Bildirişlər"} onClick={onToggleNotices}><Bell />{Number(notifications.data?.unread_count ?? 0) > 0 && <span className="notification-count-badge">{notifications.data.unread_count > 99 ? '99+' : notifications.data.unread_count}</span>}</button>
           {showNotices && <div className="notice-popover notification-popover"><strong>Bildirişlər</strong>
             {!userName ? <p>Bildirişlərə baxmaq üçün daxil olun.</p> : notifications.isLoading ? <p>Yüklənir…</p> : notifications.data?.data?.length ? notifications.data.data.map((notice: any) => <button key={notice.id} className={'notification-item' + (notice.read_at ? '' : ' is-unread')} onClick={async () => { await api.post(`/notifications/${notice.id}/read`, {}); await queryClient.invalidateQueries({ queryKey: ['notifications'] }); if (notice.data?.application_id) window.location.href = `/my/assignments?applicationId=${notice.data.application_id}`; else if (notice.data?.load_id) window.location.href = `/loads/${notice.data.load_id}` }}>
               <span>{notice.data?.message || 'Yeni bildiriş'}</span><small>{notice.data?.load_title || ''}</small>
