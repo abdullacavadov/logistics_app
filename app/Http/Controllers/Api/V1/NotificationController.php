@@ -14,6 +14,10 @@ class NotificationController extends Controller
             ->where('notifiable_type', 'App\\Models\\User')
             ->where('notifiable_id', $request->user()->id)
             ->orderByDesc('created_at')->limit(30)->get();
+        $unreadCount = DB::table('notifications')
+            ->where('notifiable_type', 'App\\Models\\User')
+            ->where('notifiable_id', $request->user()->id)
+            ->whereNull('read_at')->count();
         $applicationUnreadCount = DB::table('notifications')
             ->where('notifiable_type', 'App\\Models\\User')
             ->where('notifiable_id', $request->user()->id)
@@ -23,7 +27,7 @@ class NotificationController extends Controller
         return response()->json(['data' => $rows->map(function ($row) {
             $row->data = json_decode($row->data, true);
             return $row;
-        }), 'unread_count' => $rows->whereNull('read_at')->count(), 'application_unread_count' => $applicationUnreadCount]);
+        }), 'unread_count' => $unreadCount, 'application_unread_count' => $applicationUnreadCount]);
     }
 
     public function markRead(Request $request, string $id)
