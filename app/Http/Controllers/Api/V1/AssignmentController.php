@@ -162,6 +162,7 @@ class AssignmentController extends Controller
 
             if ($data['decision'] === 'reject') {
                 DB::table('applications')->where('id', $applicationId)->update(['status' => 'rejected', 'updated_at' => now()]);
+                $this->notifyApplicationDecision($application, $load, 'rejected');
                 return response()->json(['data' => ['application_id' => $applicationId, 'status' => 'rejected']]);
             }
             DB::table('users')->where('id', $application->carrier_id)->lockForUpdate()->first();
@@ -198,8 +199,33 @@ class AssignmentController extends Controller
             if ($application->vehicle_offer_id) DB::table('vehicle_offers')->where('id', $application->vehicle_offer_id)->update(['status' => 'agreed', 'updated_at' => now()]);
             DB::table('applications')->where('id', $applicationId)->update(['status' => 'accepted', 'updated_at' => now()]);
             DB::table('loads')->where('id', $load->id)->update(['status' => 'agreed', 'updated_at' => now()]);
+            $this->notifyApplicationDecision($application, $load, 'accepted');
             return response()->json(['data' => DB::table('load_assignments')->find($id)], 201);
         });
+    }
+
+    private function notifyApplicationDecision(object $application, object $load, string $status): void
+    {
+        $accepted = $status === 'accepted';
+        DB::table('notifications')->insert([
+            'id' => (string) \Illuminate\Support\Str::uuid(),
+            'type' => 'App\\Notifications\\LoadApplicationStatusChanged',
+            'notifiable_type' => 'App\\Models\\User',
+            'notifiable_id' => $application->carrier_id,
+            'data' => json_encode([
+                'type' => 'application_status',
+                'application_id' => $application->id,
+                'load_id' => $load->id,
+                'load_title' => $load->title,
+                'status' => $status,
+                'message' => $accepted
+                    ? 'Yük sahibi müraciətinizi qəbul etdi.'
+                    : 'Yük sahibi müraciətinizi rədd etdi.',
+            ], JSON_UNESCAPED_UNICODE),
+            'read_at' => null,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
     }
 
     public function updateStatus(Request $request, int $id)
