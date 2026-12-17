@@ -76,6 +76,7 @@ Route::prefix('v1')->group(function () {
         Route::post('loads/{load}/applications', [ApplicationController::class, 'store'])->whereNumber('load');
         Route::get('my/assignments', [AssignmentController::class, 'mine']);
         Route::get('my/applications', [AssignmentController::class, 'applications']);
+        Route::post('applications/{id}/viewed', [AssignmentController::class, 'markApplicationViewed'])->whereNumber('id');
         Route::post('loads/{load}/driver-offers', [AssignmentController::class, 'sendDriverOffer'])->whereNumber('load');
         Route::post('assignments/{id}/respond', [AssignmentController::class, 'respond'])->whereNumber('id');
         Route::post('applications/{id}/decision', [AssignmentController::class, 'decideApplication'])->whereNumber('id');
