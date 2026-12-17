@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Bell, Bookmark, ChevronDown, LogOut, Menu, Moon, Sun, UserRound, User } from 'lucide-react'
+import { useQuery } from '@tanstack/react-query'
+import { api } from '../../../lib/api'
 
 interface MarketplaceTopbarProps {
   page: string
@@ -22,6 +24,7 @@ export function MarketplaceTopbar({
 }: MarketplaceTopbarProps) {
   const [profileOpen, setProfileOpen] = useState(false)
   const [languageOpen, setLanguageOpen] = useState(false)
+  const notifications = useQuery({ queryKey: ['notifications'], queryFn: async () => (await api.get('/notifications')).data, enabled: showNotices && Boolean(userName) })
   const languageRef = useRef<HTMLDivElement>(null)
   const languages = [
     { value: 'AZ Azərbaycanca', label: 'Azərbaycanca', flag: 'https://flagcdn.com/w40/az.png', code: 'AZ' },
@@ -88,8 +91,12 @@ export function MarketplaceTopbar({
         </div>
         <button className="icon-button desktop-only" aria-label="Saxlanılmışlar" onClick={() => onNavigate('Yadda saxlanılanlar')}><Bookmark /></button>
         <div className="notice-wrap">
-          <button className="icon-button" aria-label="Bildirişlər" onClick={onToggleNotices}><Bell /><i className="notification-dot" /></button>
-          {showNotices && <div className="notice-popover"><strong>Bildirişlər</strong><p>Yeni elanlar və müraciət yenilikləri burada görünəcək.</p></div>}
+          <button className="icon-button" aria-label="Bildirişlər" onClick={onToggleNotices}><Bell />{Boolean(notifications.data?.unread_count) && <i className="notification-dot" />}</button>
+          {showNotices && <div className="notice-popover notification-popover"><strong>Bildirişlər</strong>
+            {!userName ? <p>Bildirişlərə baxmaq üçün daxil olun.</p> : notifications.isLoading ? <p>Yüklənir…</p> : notifications.data?.data?.length ? notifications.data.data.map((notice: any) => <button key={notice.id} className="notification-item" onClick={() => { if (notice.data?.load_id) window.location.href = `/loads/${notice.data.load_id}`; void api.post(`/notifications/${notice.id}/read`, {}) }}>
+              <span>{notice.data?.message || 'Yeni bildiriş'}</span><small>{notice.data?.load_title || ''}</small>
+            </button>) : <p>Yeni bildiriş yoxdur.</p>}
+          </div>}
         </div>
         <button className="theme-toggle" onClick={onToggleTheme} aria-label="Mövzunu dəyiş">{theme === 'light' ? <Moon size={17} /> : <Sun size={17} />}</button>
         <div className="notice-wrap profile-wrap">
