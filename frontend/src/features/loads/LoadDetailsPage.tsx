@@ -533,12 +533,14 @@ export default function LoadDetailsPage() {
                     </header>
                     {apply.isError && (
                         <p className="auth-error" role="alert">
-                            Müraciət göndərilmədi. Daşıyıcı abunəliyinizi və
-                            aktiv nəqliyyat vasitənizi yoxlayın.
+                            {(apply.error as any)?.response?.data?.error
+                                ?.message ||
+                                (apply.error as any)?.response?.data?.message ||
+                                "Müraciət göndərilmədi. Yenidən cəhd edin."}
                         </p>
                     )}
                     {apply.isSuccess && (
-                        <p className="form-hint" role="status">
+                        <p className="auth-success" role="alert">
                             Müraciətiniz yük sahibinə göndərildi.
                         </p>
                     )}

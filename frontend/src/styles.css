@@ -2173,6 +2173,17 @@ select:focus-visible {
     border-radius: 9px;
     font-size: 12px;
 }
+.auth-success {
+    margin: 0;
+    color: #2f893a;
+    background: #f0fdf4;
+    border: 1px solid #9ae6b4;
+    padding: 11px 13px;
+    border-radius: 9px;
+    font-size: 12px;
+    margin-bottom: 12px;
+}
+    
 .auth-primary-alert {
     margin-top: 12px;
     color: #b4232d;
