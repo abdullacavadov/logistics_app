@@ -207,8 +207,7 @@ const loadLocation = useCallback(async (id: number) => {
                                 </span>
                                 <h2>Sifarişlərim</h2>
                                 <p>
-                                    Sürücü sifarişləri, yük müraciətləri və GPS
-                                    izləmə.
+                                    Sürücü sifarişləri, yük müraciətləri və avtomatik GPS izləmə.
                                 </p>
                             </div>
                         </div>
@@ -548,9 +547,7 @@ const loadLocation = useCallback(async (id: number) => {
                             </p>
                         )}
                         <small className="form-hint">
-                            GPS paylaşımı üçün brauzer
-                            icazəsi tələb olunur. Brauzer arxa planda olduqda və ya sürücü icazə vermədikdə GPS məlumatının
-                            daimi izlənməsi zəmanətli deyil.
+                            Sürücü təsdiqlənmiş sifarişdə olarkən GPS brauzer icazəsi ilə avtomatik paylaşılır. İzləmə brauzer və cihazın aktivlik qaydalarından asılıdır.
                         </small>
                     </section>
                 </main>
