@@ -298,12 +298,16 @@ const loadLocation = useCallback(async (id: number) => {
                                             {item.viewer_role === "driver" &&
                                                 ["accepted", "assigned", "loading", "in_transit", "delivered"].includes(item.status) && (
                                                     <div className="assignment-navigation-actions">
-                                                        <a className="primary-button" href={`geo:0,0?q=${encodeURIComponent([item.from_address, item.from_name].filter(Boolean).join(", "))}`}>
-                                                            Yük ünvanına get
-                                                        </a>
-                                                        <a className="outline-action" href={`geo:0,0?q=${encodeURIComponent([item.to_address, item.to_name].filter(Boolean).join(", "))}`}>
-                                                            Çatdırılma ünvanına get
-                                                        </a>
+                                                        {(item.from_lat != null && item.from_lng != null || item.from_address || item.from_name) && (
+                                                            <a className="primary-button" href={`geo:0,0?q=${encodeURIComponent(item.from_lat != null && item.from_lng != null ? `${item.from_lat},${item.from_lng}` : [item.from_address, item.from_name].filter(Boolean).join(", "))}`}>
+                                                                Yük ünvanına get
+                                                            </a>
+                                                        )}
+                                                        {(item.to_lat != null && item.to_lng != null || item.to_address || item.to_name) && (
+                                                            <a className="outline-action" href={`geo:0,0?q=${encodeURIComponent(item.to_lat != null && item.to_lng != null ? `${item.to_lat},${item.to_lng}` : [item.to_address, item.to_name].filter(Boolean).join(", "))}`}>
+                                                                Çatdırılma ünvanına get
+                                                            </a>
+                                                        )}
                                                     </div>
                                                 )}
 
