@@ -27,6 +27,29 @@ export function MarketplaceTopbar({
   const queryClient = useQueryClient()
   const notifications = useQuery({ queryKey: ['notifications'], queryFn: async () => (await api.get('/notifications')).data, enabled: Boolean(userName), refetchInterval: 5000, refetchOnWindowFocus: true })
   const languageRef = useRef<HTMLDivElement>(null)
+  const seenNotificationIds = useRef<Set<string> | null>(null)
+  useEffect(() => {
+    const items = notifications.data?.data
+    if (!userName || !items || typeof Notification === 'undefined' || Notification.permission !== 'granted') return
+    const ids = new Set<string>(items.map((item: any) => String(item.id)))
+    if (seenNotificationIds.current === null) {
+      seenNotificationIds.current = ids
+      return
+    }
+    const fresh = items.filter((item: any) => !seenNotificationIds.current?.has(String(item.id)))
+    ids.forEach(id => seenNotificationIds.current?.add(id))
+    fresh.forEach((notice: any) => {
+      const browserNotice = new Notification('YolDaş', {
+        body: notice.data?.message || notice.data?.load_title || 'Yeni bildirişiniz var.',
+        icon: '/favicon.ico',
+      })
+      browserNotice.onclick = () => {
+        window.focus()
+        if (notice.data?.application_id) window.location.href = `/my/assignments?applicationId=${notice.data.application_id}`
+        else if (notice.data?.load_id) window.location.href = `/loads/${notice.data.load_id}`
+      }
+    })
+  }, [notifications.data, userName])
   const languages = [
     { value: 'AZ Azərbaycanca', label: 'Azərbaycanca', flag: 'https://flagcdn.com/w40/az.png', code: 'AZ' },
     { value: 'RU Русский', label: 'Русский', flag: 'https://flagcdn.com/w40/ru.png', code: 'RU' },
