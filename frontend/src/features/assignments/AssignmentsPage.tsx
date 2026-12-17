@@ -5,7 +5,7 @@ import { MyWorkspaceSidebar } from "../marketplace/components/MyWorkspaceSidebar
 import { UnifiedTopbar } from "../marketplace/components/UnifiedTopbar";
 import { api } from "../../lib/api";
 import { formatUsdPrice } from "../../lib/money";
-import { Eye, EyeOff } from "lucide-react"
+import { Eye, EyeOff, MapPin } from "lucide-react"
 
 type Assignment = {
     id: number;
@@ -17,6 +17,14 @@ type Assignment = {
     driver_name: string;
     shipper_name: string;
     vehicle_name: string | null;
+    from_name: string | null;
+    to_name: string | null;
+    from_address: string | null;
+    to_address: string | null;
+    from_lat: number | string | null;
+    from_lng: number | string | null;
+    to_lat: number | string | null;
+    to_lng: number | string | null;
     viewer_role: "driver" | "shipper";
 };
 type Application = {
@@ -157,17 +165,19 @@ const loadLocation = useCallback(async (id: number) => {
     }, []);
 
     useEffect(() => {
-        assignments.data
-            ?.filter(
-                (item) =>
-                    item.viewer_role === "shipper" &&
-                    ["accepted", "assigned", "loading", "in_transit", "delivered"].includes(
-                        item.status,
-                    ),
-            )
-            .forEach((item) => {
-                void loadLocation(item.id);
-            });
+        const trackable = assignments.data?.filter(
+            (item) =>
+                item.viewer_role === "shipper" &&
+                ["accepted", "assigned", "loading", "in_transit", "delivered"].includes(item.status),
+        ) ?? [];
+        if (!trackable.length) return;
+
+        // Poll the driver's latest coordinates while the shipper is viewing assignments.
+        trackable.forEach((item) => void loadLocation(item.id));
+        const interval = window.setInterval(() => {
+            trackable.forEach((item) => void loadLocation(item.id));
+        }, 10000);
+        return () => window.clearInterval(interval);
     }, [assignments.data, loadLocation]);
 
     return (
@@ -247,54 +257,56 @@ const loadLocation = useCallback(async (id: number) => {
                                                     "in_transit",
                                                     "delivered",
                                                 ].includes(item.status) && (
-                                                    <div className="my-load-meta">
-                                                        <button
-                                                            className="outline-action"
-                                                            onClick={() =>
-                                                                loadLocation(
-                                                                    item.id,
-                                                                )
-                                                            }
-                                                        >
-                                                            GPS məlumatını
-                                                            yenilə
-                                                        </button>
-                                                        {locations[item.id] && (
+                                                    <div className="assignment-gps-tracking">
+                                                        <div className="assignment-gps-heading">
+                                                            <strong><MapPin size={16} /> Sürücünün canlı GPS mövqeyi</strong>
+                                                            <button className="outline-action" onClick={() => loadLocation(item.id)}>
+                                                                Yenilə
+                                                            </button>
+                                                        </div>
+                                                        {locations[item.id] ? (
                                                             <>
-                                                                <span>
-                                                                    {Number(
-                                                                        locations[
-                                                                            item
-                                                                                .id
-                                                                        ]
-                                                                            ?.latitude,
-                                                                    ).toFixed(
-                                                                        5,
-                                                                    )}
-                                                                    ,{" "}
-                                                                    {Number(
-                                                                        locations[
-                                                                            item
-                                                                                .id
-                                                                        ]
-                                                                            ?.longitude,
-                                                                    ).toFixed(
-                                                                        5,
-                                                                    )}
-                                                                </span>
-                                                                <a
-                                                                    href={`https://www.google.com/maps?q=${locations[item.id]?.latitude},${locations[item.id]?.longitude}`}
-                                                                    target="_blank"
-                                                                    rel="noreferrer"
-                                                                >
-                                                                    Xəritədə aç
+                                                                <p className="assignment-gps-coordinates">
+                                                                    {Number(locations[item.id]?.latitude).toFixed(5)}, {Number(locations[item.id]?.longitude).toFixed(5)}
+                                                                    <span>Son yenilənmə: {new Date(locations[item.id]!.recorded_at).toLocaleString()}</span>
+                                                                </p>
+                                                                <iframe
+                                                                    className="assignment-gps-map"
+                                                                    title={`ORD-${item.id} sürücünün GPS mövqeyi`}
+                                                                    loading="lazy"
+                                                                    referrerPolicy="no-referrer-when-downgrade"
+                                                                    src={(() => {
+                                                                        const lat = Number(locations[item.id]!.latitude);
+                                                                        const lng = Number(locations[item.id]!.longitude);
+                                                                        const pad = 0.012;
+                                                                        return `https://www.openstreetmap.org/export/embed.html?bbox=${lng - pad}%2C${lat - pad}%2C${lng + pad}%2C${lat + pad}&layer=mapnik&marker=${lat}%2C${lng}`;
+                                                                    })()}
+                                                                />
+                                                                <a className="outline-action" href={`https://www.openstreetmap.org/?mlat=${locations[item.id]?.latitude}&mlon=${locations[item.id]?.longitude}#map=15/${locations[item.id]?.latitude}/${locations[item.id]?.longitude}`} target="_blank" rel="noreferrer">
+                                                                    Xəritəni böyük aç
                                                                 </a>
                                                             </>
+                                                        ) : (
+                                                            <p className="assignment-gps-empty">
+                                                                Sürücüdən GPS məlumatı hələ alınmayıb. Məkan icazəsi və internet bağlantısını yoxlayın.
+                                                            </p>
                                                         )}
                                                     </div>
                                                 )}
                                         </div>
                                         <div className="my-load-actions">
+                                            {item.viewer_role === "driver" &&
+                                                ["accepted", "assigned", "loading", "in_transit", "delivered"].includes(item.status) && (
+                                                    <div className="assignment-navigation-actions">
+                                                        <a className="primary-button" href={`geo:0,0?q=${encodeURIComponent([item.from_address, item.from_name].filter(Boolean).join(", "))}`}>
+                                                            Yük ünvanına get
+                                                        </a>
+                                                        <a className="outline-action" href={`geo:0,0?q=${encodeURIComponent([item.to_address, item.to_name].filter(Boolean).join(", "))}`}>
+                                                            Çatdırılma ünvanına get
+                                                        </a>
+                                                    </div>
+                                                )}
+
                                             {item.viewer_role === "driver" &&
                                                 item.initiated_by ===
                                                     "shipper" &&
