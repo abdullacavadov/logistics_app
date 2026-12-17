@@ -250,7 +250,7 @@ export default function AssignmentsPage() {
                             </div>
                         ) : !assignments.data?.length ? (
                             <div className="my-loads-state">
-                                Hələ sifariş yoxdur.
+                                Təsdiqlənmiş sifariş yoxdur.
                             </div>
                         ) : (
                             <div className="my-loads-list">
@@ -551,11 +551,10 @@ export default function AssignmentsPage() {
                                                 <h4>{app.load_title}</h4>
                                                 <div className="application-load-details">
                                                     <div><span>Maşın</span><strong>{app.load_vehicle_type_name || "Göstərilməyib"}</strong></div>
-                                                    <div><span>Çəki</span><strong>{Number(app.weight_kg).toLocaleString("az-AZ")} kq</strong></div>
+                                                    <div><span>Çəki</span><strong>{(Number(app.weight_kg)/1000).toLocaleString("ru-ru")} ton</strong></div>
                                                     <div><span>Rota</span><strong>{app.from_name || "—"}{app.from_customs_location ? " (" + app.from_customs_location + ")" : ""} → {app.to_name || "—"}{app.to_customs_location ? " (" + app.to_customs_location + ")" : ""}</strong></div>
-                                                    <div><span>Yükləmə tarixi</span><strong>{app.pickup_from ? new Date(app.pickup_from + "T00:00:00").toLocaleDateString("az-AZ") : "—"}</strong></div>
+                                                    <div><span>Yükləmə tarixi</span><strong>{app.pickup_from ? new Date(app.pickup_from + "T00:00:00").toLocaleDateString("ru-ru") : "—"}</strong></div>
                                                     <div><span>Elan qiyməti</span><strong>{app.load_price == null ? (app.price_negotiable ? "Razılaşma ilə" : "Göstərilməyib") : formatUsdPrice(app.load_price, "USD")}</strong></div>
-                                                    <div><span>Daşıyıcı təklifi</span><strong>{app.price == null ? "Qiymət təklif edilməyib" : formatUsdPrice(app.price, "USD")}</strong></div>
                                                     <div><span>Yük sayı</span><strong>{app.quantity ?? 1}</strong></div>
                                                 </div>
                                                 <div className="my-load-meta">
@@ -566,14 +565,7 @@ export default function AssignmentsPage() {
                                                               app.carrier_name
                                                             : "Müraciətiniz"}
                                                     </span>
-                                                    <span>
-                                                        {app.price == null
-                                                            ? "Qiymət razılaşma ilə"
-                                                            : formatUsdPrice(
-                                                                  app.price,
-                                                                  app.currency,
-                                                              )}
-                                                    </span>
+                                                    
                                                 </div>
                                                 {app.message && (
                                                     <p>{app.message}</p>
@@ -591,8 +583,8 @@ export default function AssignmentsPage() {
                                                     >
                                                         {expandedApplication ===
                                                         app.id
-                                                            ? <><EyeOff size={16} /> Sürücü məlumatlarını gizlət</>
-                                                            : <><Eye size={16} /> Sürücü məlumatları</>}
+                                                            ? <><EyeOff size={16} /> Sürücü kontaktını gizlət</>
+                                                            : <><Eye size={16} /> Sürücü kontaktına bax</>}
                                                     </button>
                                                 )}
                                                 {expandedApplication ===
@@ -614,18 +606,7 @@ export default function AssignmentsPage() {
                                                                     }
                                                                 </a>
                                                             )}
-                                                            <hr></hr>
-                                                            <span>
-                                                                <strong>Elan:</strong> {" "}
-                                                                {app.load_title}
-                                                            </span>
-                                                            {app.message && (
-                                                                <p>
-                                                                    {
-                                                                        app.message
-                                                                    }
-                                                                </p>
-                                                            )}
+                                                            
                                                         </div>
                                                     )}
                                             </div>
@@ -676,11 +657,11 @@ export default function AssignmentsPage() {
                                     "Əməliyyat tamamlanmadı. Sifariş statusunu və icazələri yoxlayın."}
                             </p>
                         )}
-                        <p className="form-hint">
-                            GPS paylaşımı üçün HTTPS bağlantısı və brauzer
-                            icazəsi tələb olunur. Brauzer arxa planda olduqda
-                            daimi izləmə zəmanətli deyil.
-                        </p>
+                        <small className="form-hint">
+                            GPS paylaşımı üçün brauzer
+                            icazəsi tələb olunur. Brauzer arxa planda olduqda və ya sürücü icazə vermədikdə GPS məlumatının
+                            daimi izlənməsi zəmanətli deyil.
+                        </small>
                     </section>
                 </main>
             </div>
