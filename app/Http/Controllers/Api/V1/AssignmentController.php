@@ -18,9 +18,16 @@ class AssignmentController extends Controller
             ->join('users as d', 'd.id', '=', 'a.driver_user_id')
             ->join('users as s', 's.id', '=', 'l.user_id')
             ->leftJoin('vehicles as v', 'v.id', '=', 'a.vehicle_id')
+            ->leftJoin('countries as fc', 'fc.id', '=', 'l.from_country_id')
+            ->leftJoin('locations as fl', 'fl.id', '=', 'l.from_location_id')
+            ->leftJoin('countries as tc', 'tc.id', '=', 'l.to_country_id')
+            ->leftJoin('locations as tl', 'tl.id', '=', 'l.to_location_id')
             ->where(fn ($q) => $q->where('a.driver_user_id', $userId)->orWhere('l.user_id', $userId))
             ->orderByDesc('a.id')
             ->select('a.*', 'l.title as load_title', 'l.user_id as shipper_user_id',
+                'l.from_address', 'l.to_address', 'l.from_lat', 'l.from_lng', 'l.to_lat', 'l.to_lng',
+                DB::raw('COALESCE(fl.name, fc.name) as from_name'),
+                DB::raw('COALESCE(tl.name, tc.name) as to_name'),
                 'd.name as driver_name', 's.name as shipper_name', 'v.name as vehicle_name')
             ->paginate(20);
 
