@@ -1,10 +1,10 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { BellRing, MapPin, ShieldCheck } from 'lucide-react'
 import { useAuth } from './hooks/useAuth'
 
 type GeoPermission = 'granted' | 'denied' | 'prompt' | 'unsupported'
 
-export default function BrowserPermissionGate({ children }: { children: React.ReactNode }) {
+export default function BrowserPermissionGate({ children }: { children: ReactNode }) {
   const auth = useAuth()
   const roles = auth.data?.data.roles ?? []
   const isDriver = roles.includes('carrier')
