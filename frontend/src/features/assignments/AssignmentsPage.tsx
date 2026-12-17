@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { MyWorkspaceSidebar } from "../marketplace/components/MyWorkspaceSidebar";
@@ -63,12 +63,10 @@ const statusLabels: Record<string, string> = {
 
 export default function AssignmentsPage() {
     const client = useQueryClient();
-    const [gpsAssignment, setGpsAssignment] = useState<number | null>(null);
     const [expandedApplication, setExpandedApplication] = useState<
         number | null
     >(null);
     const [searchParams] = useSearchParams();
-    const watchId = useRef<number | null>(null);
     const assignments = useQuery({
         queryKey: ["my-assignments"],
         queryFn: async () =>
@@ -144,15 +142,7 @@ export default function AssignmentsPage() {
         {},
     );
 
-    useEffect(
-        () => () => {
-            if (watchId.current !== null)
-                navigator.geolocation.clearWatch(watchId.current);
-        },
-        [],
-    );
-
-    const loadLocation = useCallback(async (id: number) => {
+const loadLocation = useCallback(async (id: number) => {
         try {
             const response = await api.get<{ data: Location }>(
                 `/assignments/${id}/location`,
@@ -171,7 +161,7 @@ export default function AssignmentsPage() {
             ?.filter(
                 (item) =>
                     item.viewer_role === "shipper" &&
-                    ["assigned", "loading", "in_transit", "delivered"].includes(
+                    ["accepted", "assigned", "loading", "in_transit", "delivered"].includes(
                         item.status,
                     ),
             )
@@ -179,47 +169,6 @@ export default function AssignmentsPage() {
                 void loadLocation(item.id);
             });
     }, [assignments.data, loadLocation]);
-    function toggleGps(id: number) {
-        if (gpsAssignment === id) {
-            if (watchId.current !== null)
-                navigator.geolocation.clearWatch(watchId.current);
-            watchId.current = null;
-            setGpsAssignment(null);
-            return;
-        }
-        if (!navigator.geolocation) {
-            window.alert("Bu brauzer geolokasiyanı dəstəkləmir.");
-            return;
-        }
-        if (watchId.current !== null)
-            navigator.geolocation.clearWatch(watchId.current);
-        const idRef = id;
-        watchId.current = navigator.geolocation.watchPosition(
-            async (position) => {
-                try {
-                    await api.post(`/assignments/${idRef}/location`, {
-                        latitude: position.coords.latitude,
-                        longitude: position.coords.longitude,
-                        accuracy_m: position.coords.accuracy,
-                        recorded_at: new Date(position.timestamp).toISOString(),
-                    });
-                } catch {
-                    // Permission, network and assignment-state errors are shown by the next user action.
-                }
-            },
-            (error) => {
-                window.alert(
-                    error.message || "GPS koordinatını almaq mümkün olmadı.",
-                );
-                if (watchId.current !== null)
-                    navigator.geolocation.clearWatch(watchId.current);
-                watchId.current = null;
-                setGpsAssignment(null);
-            },
-            { enableHighAccuracy: true, maximumAge: 10000, timeout: 20000 },
-        );
-        setGpsAssignment(id);
-    }
 
     return (
         <div className="app-shell" data-theme="light">
@@ -235,8 +184,7 @@ export default function AssignmentsPage() {
                                 </span>
                                 <h2>Sifarişlərim</h2>
                                 <p>
-                                    Sürücü sifarişləri, yük müraciətləri və GPS
-                                    izləmə.
+                                    Sürücü sifarişləri, yük müraciətləri və avtomatik GPS izləmə.
                                 </p>
                             </div>
                         </div>
@@ -293,6 +241,7 @@ export default function AssignmentsPage() {
                                             </div>
                                             {item.viewer_role === "shipper" &&
                                                 [
+                                                    "accepted",
                                                     "assigned",
                                                     "loading",
                                                     "in_transit",
@@ -393,89 +342,6 @@ export default function AssignmentsPage() {
                                                         }
                                                     >
                                                         Sifarişi geri götür
-                                                    </button>
-                                                )}
-                                            {item.viewer_role === "driver" &&
-                                                item.status === "accepted" && (
-                                                    <button
-                                                        className="primary-button"
-                                                        onClick={() =>
-                                                            changeStatus.mutate(
-                                                                {
-                                                                    id: item.id,
-                                                                    status: "assigned",
-                                                                },
-                                                            )
-                                                        }
-                                                    >
-                                                        Sifarişi təyin et
-                                                    </button>
-                                                )}
-                                            {item.viewer_role === "driver" &&
-                                                item.status === "assigned" && (
-                                                    <button
-                                                        className="primary-button"
-                                                        onClick={() =>
-                                                            changeStatus.mutate(
-                                                                {
-                                                                    id: item.id,
-                                                                    status: "loading",
-                                                                },
-                                                            )
-                                                        }
-                                                    >
-                                                        Yükləməyə başla
-                                                    </button>
-                                                )}
-                                            {item.viewer_role === "driver" &&
-                                                [
-                                                    "assigned",
-                                                    "loading",
-                                                    "in_transit",
-                                                ].includes(item.status) && (
-                                                    <button
-                                                        className="outline-action"
-                                                        onClick={() =>
-                                                            toggleGps(item.id)
-                                                        }
-                                                    >
-                                                        {gpsAssignment ===
-                                                        item.id
-                                                            ? "GPS-i dayandır"
-                                                            : "GPS paylaş"}
-                                                    </button>
-                                                )}
-                                            {item.viewer_role === "driver" &&
-                                                item.status === "loading" && (
-                                                    <button
-                                                        className="primary-button"
-                                                        onClick={() =>
-                                                            changeStatus.mutate(
-                                                                {
-                                                                    id: item.id,
-                                                                    status: "in_transit",
-                                                                },
-                                                            )
-                                                        }
-                                                    >
-                                                        Yola çıxdım
-                                                    </button>
-                                                )}
-                                            {item.viewer_role === "driver" &&
-                                                item.status ===
-                                                    "in_transit" && (
-                                                    <button
-                                                        className="primary-button"
-                                                        onClick={() =>
-                                                            changeStatus.mutate(
-                                                                {
-                                                                    id: item.id,
-                                                                    status: "delivered",
-                                                                },
-                                                            )
-                                                        }
-                                                    >
-                                                        Çatdırıldı
                                                     </button>
                                                 )}
                                             {item.viewer_role === "shipper" &&
@@ -658,9 +524,7 @@ export default function AssignmentsPage() {
                             </p>
                         )}
                         <small className="form-hint">
-                            GPS paylaşımı üçün brauzer
-                            icazəsi tələb olunur. Brauzer arxa planda olduqda və ya sürücü icazə vermədikdə GPS məlumatının
-                            daimi izlənməsi zəmanətli deyil.
+                            Sürücü təsdiqlənmiş sifarişdə olarkən GPS brauzer icazəsi ilə avtomatik paylaşılır. İzləmə brauzer və cihazın aktivlik qaydalarından asılıdır.
                         </small>
                     </section>
                 </main>
