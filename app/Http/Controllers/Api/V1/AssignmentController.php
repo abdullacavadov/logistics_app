@@ -39,7 +39,15 @@ class AssignmentController extends Controller
             ->join('users as c', 'c.id', '=', 'ap.carrier_id')
             ->where(fn ($q) => $q->where('ap.carrier_id', $userId)->orWhere('l.user_id', $userId))
             ->orderByDesc('ap.id')
-            ->select('ap.*', 'l.title as load_title', 'l.user_id as shipper_user_id', 'c.name as carrier_name', 'c.phone as carrier_phone')
+            ->leftJoin('countries as fc', 'fc.id', '=', 'l.from_country_id')
+            ->leftJoin('locations as fl', 'fl.id', '=', 'l.from_location_id')
+            ->leftJoin('countries as tc', 'tc.id', '=', 'l.to_country_id')
+            ->leftJoin('locations as tl', 'tl.id', '=', 'l.to_location_id')
+            ->leftJoin('load_vehicle_types as lvt', 'lvt.id', '=', 'l.load_vehicle_type_id')
+            ->select('ap.*', 'l.title as load_title', 'l.user_id as shipper_user_id', 'c.name as carrier_name', 'c.phone as carrier_phone',
+                'l.weight_kg', 'l.from_customs_location', 'l.to_customs_location', 'l.pickup_from', 'l.price as load_price',
+                'l.price_negotiable', 'l.quantity', 'lvt.name as load_vehicle_type_name',
+                DB::raw('COALESCE(fl.name, fc.name) as from_name'), DB::raw('COALESCE(tl.name, tc.name) as to_name'))
             ->get()
             ->map(function ($row) use ($userId) {
                 $row->viewer_role = (int) $row->carrier_id === (int) $userId ? 'driver' : 'shipper';
