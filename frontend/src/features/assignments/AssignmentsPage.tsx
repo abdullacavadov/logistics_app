@@ -299,12 +299,12 @@ const loadLocation = useCallback(async (id: number) => {
                                                 ["accepted", "assigned", "loading", "in_transit", "delivered"].includes(item.status) && (
                                                     <div className="assignment-navigation-actions">
                                                         {(item.from_lat != null && item.from_lng != null || item.from_address || item.from_name) && (
-                                                            <a className="primary-button" href={`geo:0,0?q=${encodeURIComponent(item.from_lat != null && item.from_lng != null ? `${item.from_lat},${item.from_lng}` : [item.from_address, item.from_name].filter(Boolean).join(", "))}`}>
+                                                            <a className="primary-button" href={`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(item.from_lat != null && item.from_lng != null ? `${item.from_lat},${item.from_lng}` : [item.from_address, item.from_name].filter(Boolean).join(", "))}&travelmode=driving`} target="_blank" rel="noreferrer">
                                                                 Yük ünvanına get
                                                             </a>
                                                         )}
                                                         {(item.to_lat != null && item.to_lng != null || item.to_address || item.to_name) && (
-                                                            <a className="outline-action" href={`geo:0,0?q=${encodeURIComponent(item.to_lat != null && item.to_lng != null ? `${item.to_lat},${item.to_lng}` : [item.to_address, item.to_name].filter(Boolean).join(", "))}`}>
+                                                            <a className="outline-action" href={`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(item.to_lat != null && item.to_lng != null ? `${item.to_lat},${item.to_lng}` : [item.to_address, item.to_name].filter(Boolean).join(", "))}&travelmode=driving`} target="_blank" rel="noreferrer">
                                                                 Çatdırılma ünvanına get
                                                             </a>
                                                         )}
