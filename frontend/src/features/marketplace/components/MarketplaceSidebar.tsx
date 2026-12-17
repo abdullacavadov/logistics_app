@@ -2,6 +2,8 @@ import { APP_NAME } from '../../../config/app'
 import logoDark from '../../../assets/img/logo-dark.png'
 import logoLight from '../../../assets/img/logo-light.png'
 import { useLocation } from 'react-router-dom'
+import { useQuery } from '@tanstack/react-query'
+import { api } from '../../../lib/api'
 import { primaryNav, secondaryNav, pagePaths } from '../config/navigation'
 
 interface MarketplaceSidebarProps {
@@ -12,6 +14,8 @@ interface MarketplaceSidebarProps {
 
 export function MarketplaceSidebar({ page, onNavigate }: MarketplaceSidebarProps) {
   const location = useLocation()
+  const notifications = useQuery({ queryKey: ['notifications'], queryFn: async () => (await api.get('/notifications')).data, refetchInterval: 15000 })
+  const hasUnreadApplications = Number(notifications.data?.application_unread_count ?? 0) > 0
   const currentPath = location.pathname.replace(/\/+$/, '') || '/'
   let specialActivePage: string | null = null
 
@@ -47,6 +51,7 @@ export function MarketplaceSidebar({ page, onNavigate }: MarketplaceSidebarProps
             <button key={label} className={'side-link ' + (activePage === label ? 'selected' : '')} onClick={() => onNavigate(label)} aria-current={activePage === label ? 'page' : undefined}>
               <Icon size={19} /><span>{label}</span>
               {label === 'Bütün elanlar' && <i className="nav-indicator" />}
+              {label === 'Sifarişlərim' && hasUnreadApplications && <i className="application-nav-alert" aria-label="Oxunmamış müraciət" />}
             </button>
           ))}
         </div>

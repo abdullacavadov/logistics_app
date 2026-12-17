@@ -4046,3 +4046,13 @@ button.load-contact-action {
 .notification-item { display: grid; gap: 5px; width: 100%; padding: 12px 10px; border: 0; border-bottom: 1px solid var(--border-color, #e5e7eb); background: transparent; color: inherit; text-align: left; cursor: pointer; }
 .notification-item:hover { background: var(--surface-bg, #f8fafc); }
 .notification-item small { color: var(--muted-text, #6b7280); }
+
+
+.notification-count-badge { position: absolute; top: -2px; right: -2px; min-width: 17px; height: 17px; padding: 0 4px; display: inline-flex; align-items: center; justify-content: center; border: 1px solid var(--surface); border-radius: 999px; background: #e53935; color: #fff; font-size: 10px; line-height: 1; font-weight: 800; }
+.application-nav-alert { margin-left: auto; width: 8px; height: 8px; flex: 0 0 8px; border-radius: 50%; background: #e53935; box-shadow: 0 0 0 2px color-mix(in srgb, #e53935 18%, transparent); }
+.notification-item.is-unread { background: color-mix(in srgb, #e53935 6%, var(--surface)); }
+.notification-item.is-unread > span::before { content: ''; display: inline-block; width: 6px; height: 6px; margin: 0 6px 1px 0; border-radius: 50%; background: #e53935; }
+
+.application-driver-details { display: grid; gap: 7px; margin: 12px 0; padding: 13px; border: 1px solid var(--line); border-radius: 11px; background: var(--surface-soft); font-size: 12px; }
+.application-driver-details a { color: var(--primary); font-weight: 700; text-decoration: none; }
+.application-driver-details p { margin: 3px 0 0; color: var(--text-soft); white-space: pre-wrap; }
