@@ -4029,3 +4029,8 @@ button.load-contact-action {
     .load-application-modal { padding: 22px 18px; }
     .load-application-actions > button { flex: 1; }
 }
+
+.notification-popover { min-width: 280px; max-width: min(360px, calc(100vw - 24px)); }
+.notification-item { display: grid; gap: 5px; width: 100%; padding: 12px 10px; border: 0; border-bottom: 1px solid var(--border-color, #e5e7eb); background: transparent; color: inherit; text-align: left; cursor: pointer; }
+.notification-item:hover { background: var(--surface-bg, #f8fafc); }
+.notification-item small { color: var(--muted-text, #6b7280); }
