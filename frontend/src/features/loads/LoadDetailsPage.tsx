@@ -260,6 +260,9 @@ export default function LoadDetailsPage() {
   const auth = useAuth()
   const apply = useMutation({ mutationFn: () => api.post(`/loads/${loadId}/applications`, {}) })
   const [mapOpen, setMapOpen] = useState(false)
+  const [applicationModalOpen, setApplicationModalOpen] = useState(false)
+  const load = query.data?.data
+  const canApply = Boolean(load && load.applications === 'web' && Number(load.owner_user_id) > 0 && auth.data?.data.roles?.includes('carrier') && Number(load.owner_user_id) !== Number(auth.data?.data.user.id) && ['published', 'has_applications'].includes(load.status))
 
   return (
     <div className="app-shell load-details-shell" data-theme="light">
@@ -272,10 +275,10 @@ export default function LoadDetailsPage() {
             <ArrowLeft size={17} /> Geri
           </button>
           {query.data?.data && Number(query.data.data.owner_user_id) === Number(auth.data?.data.user.id) && ['published', 'has_applications'].includes(query.data.data.status) && <button type="button" className="load-details-market" onClick={() => navigate(`/drivers/offers?load_id=${loadId}`)}>Sürücü axtar və sifariş göndər</button>}
-          {query.data?.data && auth.data?.data.roles?.includes('carrier') && Number(query.data.data.owner_user_id) !== Number(auth.data?.data.user.id) && ['published', 'has_applications'].includes(query.data.data.status) && <button type="button" className="load-details-market" disabled={apply.isPending} onClick={() => apply.mutate()}>{apply.isPending ? 'Göndərilir…' : 'Bu yükə müraciət et'}</button>}
+          {canApply && <button type="button" className="load-details-market" onClick={() => setApplicationModalOpen(true)}>Bu yükə müraciət et</button>}
           <button type="button" className="load-details-market" onClick={() => navigate('/')}>Bütün elanlar</button>
         </header>
-        {apply.isError && <p className="auth-error" role="alert">Müraciət göndərilmədi. Daşıyıcı abunəliyinizi və aktiv nəqliyyat vasitənizi yoxlayın.</p>}
+        {apply.isError && <p className="auth-error" role="alert">Müraciət göndərilmədi. Elanın aktivliyini və abunəliyinizi yoxlayın.</p>}
         {apply.isSuccess && <p className="form-hint" role="status">Müraciətiniz yük sahibinə göndərildi.</p>}
         {query.isLoading ? (
           <div className="load-detail-card load-detail-state">Yük məlumatları yüklənir…</div>
@@ -290,6 +293,29 @@ export default function LoadDetailsPage() {
         )}
       </main>
       </div>
+      {applicationModalOpen && load && (
+        <div className="load-application-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) setApplicationModalOpen(false) }}>
+          <section className="load-application-modal" role="dialog" aria-modal="true" aria-labelledby="load-application-title">
+            <button type="button" className="load-contact-access-close" aria-label="Bağla" onClick={() => setApplicationModalOpen(false)}>×</button>
+            <h2 id="load-application-title">Yükə müraciət</h2>
+            <p className="load-application-intro">Müraciət etməzdən əvvəl yükün əsas təfərrüatlarını yoxlayın.</p>
+            <div className="load-application-summary">
+              <div><small>Yük</small><strong>{load.title}</strong></div>
+              <div><small>İstiqamət</small><strong>{[load.from_location_name, load.from_country_name, load.from_name].filter(Boolean).join(', ') || '—'} → {[load.to_location_name, load.to_country_name, load.to_name].filter(Boolean).join(', ') || '—'}</strong></div>
+              {hasValue(load.cargo_type_name) && <div><small>Yükün növü</small><strong>{load.cargo_type_name}</strong></div>}
+              {hasValue(load.weight_kg) && <div><small>Çəki</small><strong>{weightLabel(load.weight_kg) || '—'}</strong></div>}
+              {hasValue(load.pickup_from) && <div><small>Yükləmə tarixi</small><strong>{dateLabel(load.pickup_from)}</strong></div>}
+              <div><small>Daşıma qiyməti</small><strong>{load.price == null ? (load.price_negotiable ? 'Razılaşma ilə' : '—') : formatUsdPrice(load.price, load.currency)}</strong></div>
+            </div>
+            <p className="load-application-question">Bu yük detalları sizə uyğundur?</p>
+            {apply.isError && <p className="auth-error" role="alert">Müraciət göndərilmədi. Yenidən cəhd edin.</p>}
+            <div className="load-application-actions">
+              <button type="button" className="load-details-market" disabled={apply.isPending} onClick={() => setApplicationModalOpen(false)}>İmtina et</button>
+              <button type="button" className="brand-button" disabled={apply.isPending} onClick={() => apply.mutate(undefined, { onSuccess: () => setApplicationModalOpen(false) })}>{apply.isPending ? 'Göndərilir…' : 'Müraciət et'}</button>
+            </div>
+          </section>
+        </div>
+      )}
       <LoadOriginMap open={mapOpen} onClose={() => setMapOpen(false)} focusLoadId={loadId ?? undefined} />
     </div>
   )
