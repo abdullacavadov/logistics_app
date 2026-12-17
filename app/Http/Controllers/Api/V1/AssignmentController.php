@@ -25,7 +25,7 @@ class AssignmentController extends Controller
             ->where(fn ($q) => $q->where('a.driver_user_id', $userId)->orWhere('l.user_id', $userId))
             ->orderByDesc('a.id')
             ->select('a.*', 'l.title as load_title', 'l.user_id as shipper_user_id',
-                'l.from_address', 'l.to_address', 'l.from_lat', 'l.from_lng', 'l.to_lat', 'l.to_lng',
+                'l.from_customs_location as from_address', 'l.to_customs_location as to_address', 'l.from_lat', 'l.from_lng', 'l.to_lat', 'l.to_lng',
                 DB::raw('COALESCE(fl.name, fc.name) as from_name'),
                 DB::raw('COALESCE(tl.name, tc.name) as to_name'),
                 'd.name as driver_name', 's.name as shipper_name', 'v.name as vehicle_name')
