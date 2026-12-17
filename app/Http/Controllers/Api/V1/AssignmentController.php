@@ -39,13 +39,32 @@ class AssignmentController extends Controller
             ->join('users as c', 'c.id', '=', 'ap.carrier_id')
             ->where(fn ($q) => $q->where('ap.carrier_id', $userId)->orWhere('l.user_id', $userId))
             ->orderByDesc('ap.id')
-            ->select('ap.*', 'l.title as load_title', 'l.user_id as shipper_user_id', 'c.name as carrier_name')
+            ->select('ap.*', 'l.title as load_title', 'l.user_id as shipper_user_id', 'c.name as carrier_name', 'c.phone as carrier_phone')
             ->get()
             ->map(function ($row) use ($userId) {
                 $row->viewer_role = (int) $row->carrier_id === (int) $userId ? 'driver' : 'shipper';
                 return $row;
             });
         return response()->json(['data' => $rows]);
+    }
+
+    public function markApplicationViewed(Request $request, int $applicationId)
+    {
+        $application = DB::table('applications as ap')
+            ->join('loads as l', 'l.id', '=', 'ap.load_id')
+            ->where('ap.id', $applicationId)
+            ->where('l.user_id', $request->user()->id)
+            ->select('ap.id')->first();
+        if (!$application) return $this->error('not_found', 'Müraciət tapılmadı', 404);
+
+        DB::table('notifications')
+            ->where('notifiable_type', 'App\\Models\\User')
+            ->where('notifiable_id', $request->user()->id)
+            ->whereRaw("JSON_UNQUOTE(JSON_EXTRACT(data, '$.application_id')) = ?", [(string) $applicationId])
+            ->whereNull('read_at')
+            ->update(['read_at' => now(), 'updated_at' => now()]);
+
+        return response()->json(['data' => ['application_id' => $applicationId, 'read' => true]]);
     }
 
     /** Shipper creates a direct order for a carrier's active vehicle offer. */
@@ -145,18 +164,21 @@ class AssignmentController extends Controller
 
             $vehicleOffer = $application->vehicle_offer_id
                 ? DB::table('vehicle_offers')->where('id', $application->vehicle_offer_id)->first()
-                : DB::table('vehicles')->where('user_id', $application->carrier_id)->where('is_active', 1)->first();
-            if (!$vehicleOffer) return $this->error('vehicle_required', 'Sürücünün aktiv nəqliyyat vasitəsi yoxdur', 422);
-            if ($application->vehicle_offer_id && $vehicleOffer->status !== 'active') return $this->error('offer_inactive', 'Sürücü təklifi artıq aktiv deyil', 422);
-            $vehicleId = $application->vehicle_offer_id ? $vehicleOffer->vehicle_id : $vehicleOffer->id;
-            $vehicle = DB::table('vehicles')->where('id', $vehicleId)->where('user_id', $application->carrier_id)->where('is_active', 1)->first();
-            if (!$vehicle || (float) $vehicle->capacity_kg < (float) $load->weight_kg
-                || ($load->volume_m3 !== null && $vehicle->capacity_m3 !== null && (float) $vehicle->capacity_m3 < (float) $load->volume_m3)
-                || ((bool) $load->needs_refrigeration && !(bool) $vehicle->is_refrigerated)) {
-                return $this->error('vehicle_incompatible', 'Sürücünün nəqliyyat vasitəsi yükün tələblərinə uyğun deyil', 422);
+                : null;
+            if ($application->vehicle_offer_id && (!$vehicleOffer || $vehicleOffer->status !== 'active')) {
+                return $this->error('offer_inactive', 'Sürücü təklifi artıq aktiv deyil', 422);
             }
-            if ($application->vehicle_offer_id && ($vehicleOffer->available_from > $load->pickup_from || $vehicleOffer->available_to < $load->pickup_from)) {
-                return $this->error('availability_mismatch', 'Sürücünün mövcudluq tarixi yükləmə tarixinə uyğun deyil', 422);
+            $vehicleId = $vehicleOffer?->vehicle_id;
+            if ($vehicleId) {
+                $vehicle = DB::table('vehicles')->where('id', $vehicleId)->where('user_id', $application->carrier_id)->where('is_active', 1)->first();
+                if (!$vehicle || (float) $vehicle->capacity_kg < (float) $load->weight_kg
+                    || ($load->volume_m3 !== null && $vehicle->capacity_m3 !== null && (float) $vehicle->capacity_m3 < (float) $load->volume_m3)
+                    || ((bool) $load->needs_refrigeration && !(bool) $vehicle->is_refrigerated)) {
+                    return $this->error('vehicle_incompatible', 'Sürücünün nəqliyyat vasitəsi yükün tələblərinə uyğun deyil', 422);
+                }
+                if ($vehicleOffer->available_from > $load->pickup_from || $vehicleOffer->available_to < $load->pickup_from) {
+                    return $this->error('availability_mismatch', 'Sürücünün mövcudluq tarixi yükləmə tarixinə uyğun deyil', 422);
+                }
             }
             $id = DB::table('load_assignments')->insertGetId([
                 'load_id' => $load->id, 'driver_user_id' => $application->carrier_id, 'vehicle_id' => $vehicleId,
