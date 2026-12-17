@@ -2172,6 +2172,7 @@ select:focus-visible {
     padding: 11px 13px;
     border-radius: 9px;
     font-size: 12px;
+    margin-bottom: 12px;
 }
 .auth-success {
     margin: 0;
