@@ -48,6 +48,25 @@ class AssignmentController extends Controller
         return response()->json(['data' => $rows]);
     }
 
+    public function markApplicationViewed(Request $request, int $applicationId)
+    {
+        $application = DB::table('applications as ap')
+            ->join('loads as l', 'l.id', '=', 'ap.load_id')
+            ->where('ap.id', $applicationId)
+            ->where('l.user_id', $request->user()->id)
+            ->select('ap.id')->first();
+        if (!$application) return $this->error('not_found', 'Müraciət tapılmadı', 404);
+
+        DB::table('notifications')
+            ->where('notifiable_type', 'App\\Models\\User')
+            ->where('notifiable_id', $request->user()->id)
+            ->whereRaw("JSON_UNQUOTE(JSON_EXTRACT(data, '$.application_id')) = ?", [(string) $applicationId])
+            ->whereNull('read_at')
+            ->update(['read_at' => now(), 'updated_at' => now()]);
+
+        return response()->json(['data' => ['application_id' => $applicationId, 'read' => true]]);
+    }
+
     /** Shipper creates a direct order for a carrier's active vehicle offer. */
     public function sendDriverOffer(Request $request, int $loadId)
     {
