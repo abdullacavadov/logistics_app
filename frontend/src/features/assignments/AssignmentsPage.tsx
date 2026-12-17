@@ -169,29 +169,6 @@ const loadLocation = useCallback(async (id: number) => {
                 void loadLocation(item.id);
             });
     }, [assignments.data, loadLocation]);
-    useEffect(() => {
-        if (!navigator.geolocation) return;
-        const activeDriverAssignments = assignments.data?.filter(
-            (item) => item.viewer_role === "driver" && item.status === "accepted",
-        ) ?? [];
-        const watchIds = activeDriverAssignments.map((item) =>
-            navigator.geolocation.watchPosition(
-                async (position) => {
-                    try {
-                        await api.post(`/assignments/${item.id}/location`, {
-                            latitude: position.coords.latitude,
-                            longitude: position.coords.longitude,
-                            accuracy_m: position.coords.accuracy,
-                            recorded_at: new Date(position.timestamp).toISOString(),
-                        });
-                    } catch { /* next GPS update retries automatically */ }
-                },
-                () => undefined,
-                { enableHighAccuracy: true, maximumAge: 10000, timeout: 20000 },
-            ),
-        );
-        return () => watchIds.forEach((watchId) => navigator.geolocation.clearWatch(watchId));
-    }, [assignments.data]);
 
     return (
         <div className="app-shell" data-theme="light">
