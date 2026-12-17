@@ -27,18 +27,23 @@ export default function SubscriptionPage() {
         queryFn: subscriptionsApi.payments,
         enabled: isCarrier,
     });
-    const hasPreviousSuccessfulPayment = payments.data?.some(
-        (payment) => payment.status === "success",
-    ) ?? false;
-    const canUsePromoCode = !current.isLoading && !payments.isLoading && !current.data?.is_active && !hasPreviousSuccessfulPayment;
+    const hasPreviousSuccessfulPayment =
+        payments.data?.some((payment) => payment.status === "success") ?? false;
+    const canUsePromoCode =
+        !current.isLoading &&
+        !payments.isLoading &&
+        !current.data?.is_active &&
+        !hasPreviousSuccessfulPayment;
     const quote = useQuery({
         queryKey: ["subscription-quote", canUsePromoCode ? promoCode : ""],
-        queryFn: () => subscriptionsApi.quote(canUsePromoCode ? promoCode : undefined),
+        queryFn: () =>
+            subscriptionsApi.quote(canUsePromoCode ? promoCode : undefined),
         enabled: isCarrier,
     });
 
     const checkout = useMutation({
-        mutationFn: () => subscriptionsApi.checkout(canUsePromoCode ? promoCode : undefined),
+        mutationFn: () =>
+            subscriptionsApi.checkout(canUsePromoCode ? promoCode : undefined),
         onSuccess: (result) => {
             window.location.assign(result.checkout_url);
         },
@@ -108,10 +113,6 @@ export default function SubscriptionPage() {
                             <div>
                                 <span className="overline">SUBSCRIPTION</span>
                                 <h2>Aylıq daşıyıcı abunəliyi</h2>
-                                <p>
-                                    Qiymət vahid USD baza məbləğinin profil
-                                    ölkənizin əmsalına vurulması ilə hesablanır.
-                                </p>
                             </div>
                         </div>
 
@@ -135,10 +136,14 @@ export default function SubscriptionPage() {
                         )}
 
                         {!isCarrier && !auth.isLoading && (
-                            <small className="my-loads-state">
-                                Bu abunəlik yalnız carrier və forwarder
+                            <p className="my-loads-state">
+                                Bu abunəlik yalnız sürücü və ekspeditor
                                 hesabları üçündür.
-                            </small>
+                                <small>
+                                    Qiymət vahid USD baza məbləğinin profil
+                                    ölkənizin əmsalına vurulması ilə hesablanır.
+                                </small>
+                            </p>
                         )}
 
                         {isCarrier && (
@@ -253,9 +258,15 @@ export default function SubscriptionPage() {
                                                 </div>
                                                 <div className="my-load-card-aside">
                                                     <small>Aylıq yekun</small>
-                                                    {quote.data.discount_amount_usd > 0 && (
+                                                    {quote.data
+                                                        .discount_amount_usd >
+                                                        0 && (
                                                         <del className="my-load-meta">
-                                                            {formatUsdPrice(quote.data.subtotal, "USD")}
+                                                            {formatUsdPrice(
+                                                                quote.data
+                                                                    .subtotal,
+                                                                "USD",
+                                                            )}
                                                         </del>
                                                     )}
                                                     <strong>
@@ -312,8 +323,19 @@ export default function SubscriptionPage() {
                                         </p>
                                     )}
                                     {canUsePromoCode && (
-                                        <div className="my-loads-state" style={{ minHeight: "20px", flexDirection: "row", gap: 10, alignItems: "center" }}>
-                                            <label className="data-field" style={{width: "60%"}}>
+                                        <div
+                                            className="my-loads-state"
+                                            style={{
+                                                minHeight: "20px",
+                                                flexDirection: "row",
+                                                gap: 10,
+                                                alignItems: "center",
+                                            }}
+                                        >
+                                            <label
+                                                className="data-field"
+                                                style={{ width: "60%" }}
+                                            >
                                                 <input
                                                     value={promoCode}
                                                     onChange={(event) =>
@@ -330,15 +352,22 @@ export default function SubscriptionPage() {
                                                 className="brand-button"
                                                 onClick={() => quote.refetch()}
                                                 disabled={quote.isFetching}
-                                                style={{height: "43px"}}
+                                                style={{ height: "43px" }}
                                             >
                                                 Tətbiq et
                                             </button>
                                         </div>
-    
                                     )}
                                     {quote.data && (
-                                        <div style={{ display: "flex", flexDirection: "column", gap: 5, padding: "0 35px", fontSize: "12px" }}>
+                                        <div
+                                            style={{
+                                                display: "flex",
+                                                flexDirection: "column",
+                                                gap: 5,
+                                                padding: "0 35px",
+                                                fontSize: "12px",
+                                            }}
+                                        >
                                             <span>
                                                 Baza endirimi:{" "}
                                                 {
@@ -347,12 +376,17 @@ export default function SubscriptionPage() {
                                                 }
                                                 %
                                             </span>
-                                            {quote.data.promo_discount_percent > 0 && (
+                                            {quote.data.promo_discount_percent >
+                                                0 && (
                                                 <span>
-                                                    Promo endirimi: {quote.data.promo_discount_percent}%
+                                                    Promo endirimi:{" "}
+                                                    {
+                                                        quote.data
+                                                            .promo_discount_percent
+                                                    }
+                                                    %
                                                 </span>
                                             )}
-                                            
                                         </div>
                                     )}
                                     <div className="data-form-actions">
@@ -428,7 +462,10 @@ export default function SubscriptionPage() {
                                         saxlanmır.
                                     </p>
                                 </section>
-                                <section className="my-loads-section" style={{ marginTop: "30px" }}>
+                                <section
+                                    className="my-loads-section"
+                                    style={{ marginTop: "30px" }}
+                                >
                                     <div className="my-loads-section-heading">
                                         <div>
                                             <h3>Ödəniş tarixçəsi</h3>
