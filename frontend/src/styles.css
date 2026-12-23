@@ -2802,6 +2802,13 @@ select:focus-visible {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 16px;
 }
+
+.data-form-flex {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 16px;
+}
+
 .data-field {
     min-width: 0;
     display: grid;

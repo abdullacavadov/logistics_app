@@ -1,56 +1,709 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Plus, Trash2, CreditCard } from 'lucide-react'
-import { Link, useSearchParams } from 'react-router-dom'
-import { api } from '../../lib/api'
-import { useAuth } from '../auth/hooks/useAuth'
-import { MyWorkspaceSidebar } from '../marketplace/components/MyWorkspaceSidebar'
-import { UnifiedTopbar } from '../marketplace/components/UnifiedTopbar'
-import { businessPlacesApi, type PlaceSocial, type PlacePayload } from './businessPlacesApi'
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Plus, Trash2, CreditCard } from "lucide-react";
+import { Link, useSearchParams } from "react-router-dom";
+import { api } from "../../lib/api";
+import { useAuth } from "../auth/hooks/useAuth";
+import { MyWorkspaceSidebar } from "../marketplace/components/MyWorkspaceSidebar";
+import { UnifiedTopbar } from "../marketplace/components/UnifiedTopbar";
+import {
+    businessPlacesApi,
+    type PlaceSocial,
+    type PlacePayload,
+} from "./businessPlacesApi";
 
-type CatalogItem = {id:number;name:string;iso2?:string}
-type LeafletMap = { setView:(p:[number,number],z:number)=>LeafletMap; on:(e:string,cb:(event:{latlng:{lat:number;lng:number}})=>void)=>LeafletMap; remove:()=>void }
-type Leaflet = { map:(el:HTMLElement,opts?:Record<string,unknown>)=>LeafletMap; tileLayer:(url:string,opts:Record<string,unknown>)=>{addTo:(m:LeafletMap)=>void}; marker:(p:[number,number])=>{addTo:(m:LeafletMap)=>{setLatLng:(p:[number,number])=>void;remove:()=>void}} }
-function getLeaflet():Promise<Leaflet>{const w=window as unknown as {L?:Leaflet};if(w.L)return Promise.resolve(w.L);return new Promise((resolve,reject)=>{let s=document.getElementById('place-map-script') as HTMLScriptElement|null;if(!s){s=document.createElement('script');s.id='place-map-script';s.src='https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';document.body.appendChild(s)}s.addEventListener('load',()=>w.L?resolve(w.L):reject(),{once:true});s.addEventListener('error',reject,{once:true});if(!document.getElementById('place-map-css')){const l=document.createElement('link');l.id='place-map-css';l.rel='stylesheet';l.href='https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';document.head.appendChild(l)}})}
+type CatalogItem = { id: number; name: string; iso2?: string };
+type LeafletMap = {
+    setView: (p: [number, number], z: number) => LeafletMap;
+    on: (
+        e: string,
+        cb: (event: { latlng: { lat: number; lng: number } }) => void,
+    ) => LeafletMap;
+    remove: () => void;
+};
+type Leaflet = {
+    map: (el: HTMLElement, opts?: Record<string, unknown>) => LeafletMap;
+    tileLayer: (
+        url: string,
+        opts: Record<string, unknown>,
+    ) => { addTo: (m: LeafletMap) => void };
+    marker: (p: [number, number]) => {
+        addTo: (m: LeafletMap) => {
+            setLatLng: (p: [number, number]) => void;
+            remove: () => void;
+        };
+    };
+};
+function getLeaflet(): Promise<Leaflet> {
+    const w = window as unknown as { L?: Leaflet };
+    if (w.L) return Promise.resolve(w.L);
+    return new Promise((resolve, reject) => {
+        let s = document.getElementById(
+            "place-map-script",
+        ) as HTMLScriptElement | null;
+        if (!s) {
+            s = document.createElement("script");
+            s.id = "place-map-script";
+            s.src = "https://unpkg.com/leaflet@1.9.4/dist/leaflet.js";
+            document.body.appendChild(s);
+        }
+        s.addEventListener("load", () => (w.L ? resolve(w.L) : reject()), {
+            once: true,
+        });
+        s.addEventListener("error", reject, { once: true });
+        if (!document.getElementById("place-map-css")) {
+            const l = document.createElement("link");
+            l.id = "place-map-css";
+            l.rel = "stylesheet";
+            l.href = "https://unpkg.com/leaflet@1.9.4/dist/leaflet.css";
+            document.head.appendChild(l);
+        }
+    });
+}
 
-export default function BusinessPlacesPage(){
- const auth=useAuth(); const client=useQueryClient(); const [searchParams]=useSearchParams(); const paymentResult=searchParams.get('payment'); const owner=auth.data?.data.roles.includes('business_owner')??false
- const places=useQuery({queryKey:['business-places'],queryFn:businessPlacesApi.mine,enabled:owner})
- useEffect(()=>{if(paymentResult)client.invalidateQueries({queryKey:['business-places']})},[paymentResult,client])
- const categories=useQuery({queryKey:['business-place-categories'],queryFn:businessPlacesApi.categories})
- const countries=useQuery({queryKey:['catalog','countries'],queryFn:async()=>(await api.get<{data:CatalogItem[]}>('/catalog/countries')).data.data})
- const [countryId,setCountryId]=useState('');const [cityId,setCityId]=useState('');const [name,setName]=useState('');const [categoryId,setCategoryId]=useState('');const [description,setDescription]=useState('');const [address,setAddress]=useState('');const [lat,setLat]=useState('40.4093');const [lng,setLng]=useState('49.8671');const [phone,setPhone]=useState('');const [email,setEmail]=useState('');const [website,setWebsite]=useState('');const [socials,setSocials]=useState<PlaceSocial[]>([])
- const [editingId,setEditingId]=useState<number|null>(null);const [promo,setPromo]=useState('');const [mapError,setMapError]=useState('');const mapEl=useRef<HTMLDivElement>(null);const mapRef=useRef<LeafletMap|null>(null);const markerRef=useRef<{setLatLng:(p:[number,number])=>void;remove:()=>void}|null>(null)
- const cities=useQuery({queryKey:['catalog','locations',countryId],queryFn:async()=>(await api.get<{data:CatalogItem[]}>('/catalog/locations',{params:{country_id:countryId,per_page:100}})).data.data,enabled:!!countryId})
- useEffect(()=>{if(!mapEl.current||mapRef.current)return;let cancelled=false;getLeaflet().then(L=>{if(cancelled||!mapEl.current)return;const map=L.map(mapEl.current!).setView([Number(lat)||40.4093,Number(lng)||49.8671],6);L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:18,attribution:'© OpenStreetMap'}).addTo(map);mapRef.current=map;markerRef.current=L.marker([Number(lat)||40.4093,Number(lng)||49.8671]).addTo(map);map.on('click',e=>{setLat(e.latlng.lat.toFixed(7));setLng(e.latlng.lng.toFixed(7));markerRef.current?.setLatLng([e.latlng.lat,e.latlng.lng])})}).catch(()=>setMapError('Xəritə yüklənmədi. Koordinatları əl ilə daxil edin.'));return()=>{cancelled=true;mapRef.current?.remove();mapRef.current=null}},[])
- const resetForm=()=>{setEditingId(null);setName('');setAddress('');setPhone('');setEmail('');setWebsite('');setDescription('');setSocials([])}
- const create=useMutation({mutationFn:(p:PlacePayload)=>businessPlacesApi.create(p),onSuccess:async()=>{await client.invalidateQueries({queryKey:['business-places']});resetForm()}})
- const update=useMutation({mutationFn:({id,payload}:{id:number;payload:Partial<PlacePayload>})=>businessPlacesApi.update(id,payload),onSuccess:async()=>{await client.invalidateQueries({queryKey:['business-places']});resetForm()}})
- const deactivate=useMutation({mutationFn:businessPlacesApi.deactivate,onSuccess:()=>client.invalidateQueries({queryKey:['business-places']})})
- const checkout=useMutation({mutationFn:({id,promo}:{id:number;promo:string})=>businessPlacesApi.checkout(id,promo||undefined),onSuccess:r=>window.location.assign(r.checkout_url)})
- const submit=(e:FormEvent)=>{e.preventDefault();const payload:PlacePayload={category_id:Number(categoryId),name,description,country_id:Number(countryId),location_id:cityId?Number(cityId):null,address,lat:Number(lat),lng:Number(lng),phone,email:email||null,website:website||null,socials:socials.length?socials:null};if(editingId)update.mutate({id:editingId,payload});else create.mutate(payload)}
- const startEdit=(p:any)=>{setEditingId(p.id);setCategoryId(String(p.category_id));setName(p.name);setDescription(p.description??'');setCountryId(String(p.country_id));setCityId(p.location_id?String(p.location_id):'');setAddress(p.address);setLat(String(p.lat));setLng(String(p.lng));setPhone(p.phone);setEmail(p.email??'');setWebsite(p.website??'');setSocials(Array.isArray(p.socials)?p.socials:[]);window.scrollTo({top:0,behavior:'smooth'})}
- if(auth.isLoading)return <div className="app-shell" data-theme="light"><MyWorkspaceSidebar/><div className="workspace"><UnifiedTopbar page="Məkanlarım"/><main className="content-area">Yüklənir…</main></div></div>
- if(!owner)return <div className="app-shell" data-theme="light"><MyWorkspaceSidebar/><div className="workspace"><UnifiedTopbar page="Məkanlarım"/><main className="content-area"><section className="form-page"><h2>Bu bölmə məkan sahibi hesabı üçündür</h2><p>Qeydiyyatdan keçərkən hesab növü olaraq “Məkan sahibi” seçin.</p><Link to="/register" className="primary-button">Məkan sahibi kimi qeydiyyat</Link></section></main></div></div>
- return <div className="app-shell" data-theme="light"><MyWorkspaceSidebar/><div className="workspace"><UnifiedTopbar page="Məkanlarım"/><main className="content-area"><section className="form-page">
- <div className="form-page-heading"><div><span className="overline">BUSINESS PLACES</span><h2>Məkanlarım</h2><p>Limitsiz sayda obyekt əlavə edin. Hər obyekt üçün ayrıca aylıq USD abunəliyi tələb olunur.</p></div></div>
- {paymentResult&&<div className={paymentResult==='success'?'my-loads-state-success':'my-loads-state-danger'} role="status">{paymentResult==='success'?'Ödəniş təsdiqləndi. Məkan abunəliyi aktivləşdirildi.':paymentResult==='success_card_not_saved'?'Ödəniş alındı, lakin avtomatik yenilənmə üçün kart tokeni saxlanmadı.':paymentResult==='verification_pending'?'Bank statusu yoxlanılır. Təkrar ödəniş yaratmayın, bir qədər sonra yeniləyin.':paymentResult==='processing'?'Bank ödənişi emal edir.': 'Ödəniş tamamlanmadı. Yenidən cəhd edə bilərsiniz.'}</div>}
- <form className="data-form" onSubmit={submit}><h3>{editingId?'Məkanı redaktə et':'Yeni məkan əlavə et'}</h3><div className="data-form-grid">
- <label className="data-field"><span>Obyekt növü *</span><select required value={categoryId} onChange={e=>setCategoryId(e.target.value)}><option value="">Növ seçin</option>{(categories.data??[]).map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select></label>
- <label className="data-field"><span>Məkan adı *</span><input required maxLength={200} value={name} onChange={e=>setName(e.target.value)} /></label>
- <label className="data-field"><span>Ölkə *</span><select required value={countryId} onChange={e=>{setCountryId(e.target.value);setCityId('')}}><option value="">Ölkə seçin</option>{(countries.data??[]).map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select></label>
- <label className="data-field"><span>Şəhər</span><select value={cityId} onChange={e=>setCityId(e.target.value)} disabled={!countryId}><option value="">Şəhər seçin</option>{(cities.data??[]).map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select></label>
- <label className="data-field"><span>Ünvan *</span><input required maxLength={255} value={address} onChange={e=>setAddress(e.target.value)} /></label>
- <label className="data-field"><span>Telefon *</span><input required type="tel" placeholder="+994501234567" value={phone} onChange={e=>setPhone(e.target.value)} /></label>
- <label className="data-field"><span>E-poçt</span><input type="email" value={email} onChange={e=>setEmail(e.target.value)} /></label>
- <label className="data-field"><span>Sayt</span><input type="url" placeholder="https://example.com" value={website} onChange={e=>setWebsite(e.target.value)} /></label>
- <label className="data-field"><span>Enlik (lat) *</span><input required type="number" step="any" min="-90" max="90" value={lat} onChange={e=>{setLat(e.target.value);markerRef.current?.setLatLng([Number(e.target.value),Number(lng)])}} /></label>
- <label className="data-field"><span>Uzunluq (lng) *</span><input required type="number" step="any" min="-180" max="180" value={lng} onChange={e=>{setLng(e.target.value);markerRef.current?.setLatLng([Number(lat),Number(e.target.value)])}} /></label>
- </div><label className="data-field"><span>Təsvir</span><textarea value={description} onChange={e=>setDescription(e.target.value)} /></label>
- <div className="data-field"><span>Sosial şəbəkələr</span>{socials.map((s,i)=><div className="data-form-grid" key={i}><input aria-label="Platforma" placeholder="Instagram, Facebook…" value={s.platform} onChange={e=>setSocials(v=>v.map((x,j)=>j===i?{...x,platform:e.target.value}:x))}/><input aria-label="Sosial link" type="url" placeholder="https://…" value={s.url} onChange={e=>setSocials(v=>v.map((x,j)=>j===i?{...x,url:e.target.value}:x))}/><button type="button" className="outline-action" onClick={()=>setSocials(v=>v.filter((_,j)=>j!==i))}><Trash2 size={15}/> Sil</button></div>)}<button type="button" className="outline-action" onClick={()=>setSocials(v=>[...v,{platform:'',url:''}])}><Plus size={15}/> Sosial əlavə et</button></div>
- <div className="data-field"><span>Xəritədə dəqiq yeri seçin (markerə klik edin)</span><div ref={mapEl} style={{height:320,borderRadius:12,overflow:'hidden'}} />{mapError&&<small>{mapError}</small>}</div>
- {create.isError&&<p className="auth-error">Məkan yaradılmadı. Sahələri və telefon formatını yoxlayın.</p>}<button type="submit" className="primary-button" disabled={create.isPending||update.isPending}>{create.isPending||update.isPending?'Yadda saxlanılır…':editingId?'Dəyişiklikləri yadda saxla':'Məkanı yarat'}</button>{editingId&&<button type='button' className='outline-action' onClick={resetForm}>Redaktədən imtina</button>}</form>
- <section className="my-loads-section"><h3>Əlavə etdiyim məkanlar</h3>{places.isLoading?<p>Yüklənir…</p>:places.isError?<p>Məkanları yükləmək mümkün olmadı.</p>:!(places.data??[]).length?<p>Hələ məkan əlavə etməmisiniz.</p>:(places.data??[]).map(p=><article className="my-load-card" key={p.id}><div className="my-load-card-main"><div className="my-load-card-top"><span className="my-load-id">#{p.id}</span><span className="my-load-status">{p.subscription?.status==='active'?'Abunəlik aktiv':p.status==='published'?'Dərc olunub':'Ödəniş gözləyir'}</span></div><h4>{p.name}</h4><p>{p.category_name} · {p.country_name} · {p.city_name??p.address}</p><small>{p.phone} {p.email? ' · '+p.email:''}</small><div className="my-load-meta"><span>Aylıq qiymət: {Number(p.monthly_price_usd??0).toFixed(2)} USD</span><span>{p.subscription?.ends_at?new Date(p.subscription.ends_at).toLocaleDateString('az-AZ'):''}</span></div></div><div className="my-load-card-aside"><button className="outline-action" type="button" onClick={()=>startEdit(p)}>Redaktə et</button><button className="primary-button" type="button" onClick={()=>checkout.mutate({id:p.id,promo})} disabled={checkout.isPending||p.subscription?.status==='active'}><CreditCard size={16}/> Abunəlik ödə / Yenilə</button><button className="outline-action" type="button" onClick={()=>deactivate.mutate(p.id)} disabled={deactivate.isPending}><Trash2 size={15}/> Deaktiv et</button></div></article>)}
- <label className="data-field"><span>Promokod (ilk ödənişdə)</span><input value={promo} onChange={e=>setPromo(e.target.value)} maxLength={64}/></label>{checkout.isError&&<p className="auth-error">Ödəniş başlatmaq mümkün olmadı. Aktiv bank sifarişini yoxlayın.</p>}
- </section></section></main></div></div>
+export default function BusinessPlacesPage() {
+    const auth = useAuth();
+    const client = useQueryClient();
+    const [searchParams] = useSearchParams();
+    const paymentResult = searchParams.get("payment");
+    const owner = auth.data?.data.roles.includes("business_owner") ?? false;
+    const places = useQuery({
+        queryKey: ["business-places"],
+        queryFn: businessPlacesApi.mine,
+        enabled: owner,
+    });
+    useEffect(() => {
+        if (paymentResult)
+            client.invalidateQueries({ queryKey: ["business-places"] });
+    }, [paymentResult, client]);
+    const categories = useQuery({
+        queryKey: ["business-place-categories"],
+        queryFn: businessPlacesApi.categories,
+    });
+    const countries = useQuery({
+        queryKey: ["catalog", "countries"],
+        queryFn: async () =>
+            (await api.get<{ data: CatalogItem[] }>("/catalog/countries")).data
+                .data,
+    });
+    const [countryId, setCountryId] = useState("");
+    const [cityId, setCityId] = useState("");
+    const [name, setName] = useState("");
+    const [categoryId, setCategoryId] = useState("");
+    const [description, setDescription] = useState("");
+    const [address, setAddress] = useState("");
+    const [lat, setLat] = useState("40.4093");
+    const [lng, setLng] = useState("49.8671");
+    const [phone, setPhone] = useState("");
+    const [email, setEmail] = useState("");
+    const [website, setWebsite] = useState("");
+    const [socials, setSocials] = useState<PlaceSocial[]>([]);
+    const [editingId, setEditingId] = useState<number | null>(null);
+    const [promo, setPromo] = useState("");
+    const [mapError, setMapError] = useState("");
+    const mapEl = useRef<HTMLDivElement>(null);
+    const mapRef = useRef<LeafletMap | null>(null);
+    const markerRef = useRef<{
+        setLatLng: (p: [number, number]) => void;
+        remove: () => void;
+    } | null>(null);
+    const cities = useQuery({
+        queryKey: ["catalog", "locations", countryId],
+        queryFn: async () =>
+            (
+                await api.get<{ data: CatalogItem[] }>("/catalog/locations", {
+                    params: { country_id: countryId, per_page: 100 },
+                })
+            ).data.data,
+        enabled: !!countryId,
+    });
+    useEffect(() => {
+        if (!mapEl.current || mapRef.current) return;
+        let cancelled = false;
+        getLeaflet()
+            .then((L) => {
+                if (cancelled || !mapEl.current) return;
+                const map = L.map(mapEl.current!).setView(
+                    [Number(lat) || 40.4093, Number(lng) || 49.8671],
+                    6,
+                );
+                L.tileLayer(
+                    "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
+                    { maxZoom: 18, attribution: "© OpenStreetMap" },
+                ).addTo(map);
+                mapRef.current = map;
+                markerRef.current = L.marker([
+                    Number(lat) || 40.4093,
+                    Number(lng) || 49.8671,
+                ]).addTo(map);
+                map.on("click", (e) => {
+                    setLat(e.latlng.lat.toFixed(7));
+                    setLng(e.latlng.lng.toFixed(7));
+                    markerRef.current?.setLatLng([e.latlng.lat, e.latlng.lng]);
+                });
+            })
+            .catch(() =>
+                setMapError(
+                    "Xəritə yüklənmədi. Koordinatları əl ilə daxil edin.",
+                ),
+            );
+        return () => {
+            cancelled = true;
+            mapRef.current?.remove();
+            mapRef.current = null;
+        };
+    }, []);
+    const resetForm = () => {
+        setEditingId(null);
+        setName("");
+        setAddress("");
+        setPhone("");
+        setEmail("");
+        setWebsite("");
+        setDescription("");
+        setSocials([]);
+    };
+    const create = useMutation({
+        mutationFn: (p: PlacePayload) => businessPlacesApi.create(p),
+        onSuccess: async () => {
+            await client.invalidateQueries({ queryKey: ["business-places"] });
+            resetForm();
+        },
+    });
+    const update = useMutation({
+        mutationFn: ({
+            id,
+            payload,
+        }: {
+            id: number;
+            payload: Partial<PlacePayload>;
+        }) => businessPlacesApi.update(id, payload),
+        onSuccess: async () => {
+            await client.invalidateQueries({ queryKey: ["business-places"] });
+            resetForm();
+        },
+    });
+    const deactivate = useMutation({
+        mutationFn: businessPlacesApi.deactivate,
+        onSuccess: () =>
+            client.invalidateQueries({ queryKey: ["business-places"] }),
+    });
+    const checkout = useMutation({
+        mutationFn: ({ id, promo }: { id: number; promo: string }) =>
+            businessPlacesApi.checkout(id, promo || undefined),
+        onSuccess: (r) => window.location.assign(r.checkout_url),
+    });
+    const submit = (e: FormEvent) => {
+        e.preventDefault();
+        const payload: PlacePayload = {
+            category_id: Number(categoryId),
+            name,
+            description,
+            country_id: Number(countryId),
+            location_id: cityId ? Number(cityId) : null,
+            address,
+            lat: Number(lat),
+            lng: Number(lng),
+            phone,
+            email: email || null,
+            website: website || null,
+            socials: socials.length ? socials : null,
+        };
+        if (editingId) update.mutate({ id: editingId, payload });
+        else create.mutate(payload);
+    };
+    const startEdit = (p: any) => {
+        setEditingId(p.id);
+        setCategoryId(String(p.category_id));
+        setName(p.name);
+        setDescription(p.description ?? "");
+        setCountryId(String(p.country_id));
+        setCityId(p.location_id ? String(p.location_id) : "");
+        setAddress(p.address);
+        setLat(String(p.lat));
+        setLng(String(p.lng));
+        setPhone(p.phone);
+        setEmail(p.email ?? "");
+        setWebsite(p.website ?? "");
+        setSocials(Array.isArray(p.socials) ? p.socials : []);
+        window.scrollTo({ top: 0, behavior: "smooth" });
+    };
+    if (auth.isLoading)
+        return (
+            <div className="app-shell" data-theme="light">
+                <MyWorkspaceSidebar />
+                <div className="workspace">
+                    <UnifiedTopbar page="Məkanlarım" />
+                    <main className="content-area">Yüklənir…</main>
+                </div>
+            </div>
+        );
+    if (!owner)
+        return (
+            <div className="app-shell" data-theme="light">
+                <MyWorkspaceSidebar />
+                <div className="workspace">
+                    <UnifiedTopbar page="Məkanlarım" />
+                    <main className="content-area">
+                        <section className="form-page">
+                            <h2>Bu bölmə məkan sahibi hesabı üçündür</h2>
+                            <p>
+                                Qeydiyyatdan keçərkən hesab növü olaraq “Məkan
+                                sahibi” seçin.
+                            </p>
+                            <Link to="/register" className="primary-button">
+                                Məkan sahibi kimi qeydiyyat
+                            </Link>
+                        </section>
+                    </main>
+                </div>
+            </div>
+        );
+    return (
+        <div className="app-shell" data-theme="light">
+            <MyWorkspaceSidebar />
+            <div className="workspace">
+                <UnifiedTopbar page="Məkanlarım" />
+                <main className="content-area">
+                    <section className="form-page">
+                        <div className="form-page-heading">
+                            <div>
+                                <span className="overline">
+                                    BUSINESS PLACES
+                                </span>
+                                <h2>Məkanlarım</h2>
+                                <p>
+                                    Limitsiz sayda obyekt əlavə edin. Hər obyekt
+                                    üçün ayrıca aylıq USD abunəliyi tələb
+                                    olunur.
+                                </p>
+                            </div>
+                        </div>
+                        {paymentResult && (
+                            <div
+                                className={
+                                    paymentResult === "success"
+                                        ? "my-loads-state-success"
+                                        : "my-loads-state-danger"
+                                }
+                                role="status"
+                            >
+                                {paymentResult === "success"
+                                    ? "Ödəniş təsdiqləndi. Məkan abunəliyi aktivləşdirildi."
+                                    : paymentResult === "success_card_not_saved"
+                                      ? "Ödəniş alındı, lakin avtomatik yenilənmə üçün kart tokeni saxlanmadı."
+                                      : paymentResult === "verification_pending"
+                                        ? "Bank statusu yoxlanılır. Təkrar ödəniş yaratmayın, bir qədər sonra yeniləyin."
+                                        : paymentResult === "processing"
+                                          ? "Bank ödənişi emal edir."
+                                          : "Ödəniş tamamlanmadı. Yenidən cəhd edə bilərsiniz."}
+                            </div>
+                        )}
+                        <form className="data-form" onSubmit={submit} style={{ padding: 18 }}>
+                            <h3 style={{ marginBottom: 18 }}>
+                                {editingId
+                                    ? "Məkanı redaktə et"
+                                    : "Yeni məkan əlavə et"}
+                            </h3>
+                            <div className="data-form-grid">
+                                <label className="data-field">
+                                    <span>Obyekt növü *</span>
+                                    <select
+                                        required
+                                        value={categoryId}
+                                        onChange={(e) =>
+                                            setCategoryId(e.target.value)
+                                        }
+                                    >
+                                        <option value="">Növ seçin</option>
+                                        {(categories.data ?? []).map((x) => (
+                                            <option key={x.id} value={x.id}>
+                                                {x.name}
+                                            </option>
+                                        ))}
+                                    </select>
+                                </label>
+                                <label className="data-field">
+                                    <span>Məkan adı *</span>
+                                    <input
+                                        required
+                                        maxLength={200}
+                                        value={name}
+                                        onChange={(e) =>
+                                            setName(e.target.value)
+                                        }
+                                    />
+                                </label>
+                                <label className="data-field">
+                                    <span>Ölkə *</span>
+                                    <select
+                                        required
+                                        value={countryId}
+                                        onChange={(e) => {
+                                            setCountryId(e.target.value);
+                                            setCityId("");
+                                        }}
+                                    >
+                                        <option value="">Ölkə seçin</option>
+                                        {(countries.data ?? []).map((x) => (
+                                            <option key={x.id} value={x.id}>
+                                                {x.name}
+                                            </option>
+                                        ))}
+                                    </select>
+                                </label>
+                                <label className="data-field">
+                                    <span>Şəhər</span>
+                                    <select
+                                        value={cityId}
+                                        onChange={(e) =>
+                                            setCityId(e.target.value)
+                                        }
+                                        disabled={!countryId}
+                                    >
+                                        <option value="">Şəhər seçin</option>
+                                        {(cities.data ?? []).map((x) => (
+                                            <option key={x.id} value={x.id}>
+                                                {x.name}
+                                            </option>
+                                        ))}
+                                    </select>
+                                </label>
+                                <label className="data-field">
+                                    <span>Ünvan *</span>
+                                    <input
+                                        required
+                                        maxLength={255}
+                                        value={address}
+                                        onChange={(e) =>
+                                            setAddress(e.target.value)
+                                        }
+                                    />
+                                </label>
+                                <label className="data-field">
+                                    <span>Telefon *</span>
+                                    <input
+                                        required
+                                        type="tel"
+                                        placeholder="+994501234567"
+                                        value={phone}
+                                        onChange={(e) =>
+                                            setPhone(e.target.value)
+                                        }
+                                    />
+                                </label>
+                                <label className="data-field">
+                                    <span>E-poçt</span>
+                                    <input
+                                        type="email"
+                                        value={email}
+                                        onChange={(e) =>
+                                            setEmail(e.target.value)
+                                        }
+                                    />
+                                </label>
+                                <label className="data-field">
+                                    <span>Sayt</span>
+                                    <input
+                                        type="url"
+                                        placeholder="https://example.com"
+                                        value={website}
+                                        onChange={(e) =>
+                                            setWebsite(e.target.value)
+                                        }
+                                    />
+                                </label>
+                                
+                            </div>
+                            <label className="data-field">
+                                <span>Təsvir</span>
+                                <textarea
+                                    value={description}
+                                    onChange={(e) =>
+                                        setDescription(e.target.value)
+                                    }
+                                />
+                            </label>
+                            <div className="data-field" style={{ marginTop: 18, marginBottom: 18 }}>
+                                <span>Sosial şəbəkələr</span>
+                                {socials.map((s, i) => (
+                                    <div className="data-form-flex" key={i}>
+                                        <select
+                                            aria-label="Platforma"
+                                            value={s.platform}
+                                            onChange={(e) =>
+                                                setSocials((v) =>
+                                                    v.map((x, j) =>
+                                                        j === i
+                                                            ? {
+                                                                  ...x,
+                                                                  platform:
+                                                                      e.target
+                                                                          .value,
+                                                              }
+                                                            : x,
+                                                    ),
+                                                )
+                                            }
+                                        >
+                                            <option value="instagram">Instagram</option>
+                                            <option value="facebook">Facebook</option>
+                                            <option value="linkedin">LinkedIn</option>
+                                            <option value="youtube">YouTube</option>
+                                            <option value="tiktok">TikTok</option>
+                                            <option value="twitter">Twitter</option>
+                                            <option value="telegram">Telegram</option>
+                                        </select>
+                                        <input
+                                            aria-label="Sosial link"
+                                            type="url"
+                                            placeholder="https://…"
+                                            value={s.url}
+                                            onChange={(e) =>
+                                                setSocials((v) =>
+                                                    v.map((x, j) =>
+                                                        j === i
+                                                            ? {
+                                                                  ...x,
+                                                                  url: e.target
+                                                                      .value,
+                                                              }
+                                                            : x,
+                                                    ),
+                                                )
+                                            }
+                                        />
+                                        <button
+                                            type="button"
+                                            className="outline-action-danger"
+                                            style={{ minHeight: 43 }}
+                                            onClick={() =>
+                                                setSocials((v) =>
+                                                    v.filter((_, j) => j !== i),
+                                                )
+                                            }
+                                        >
+                                            <Trash2 size={15} /> Sil
+                                        </button>
+                                    </div>
+                                ))}
+                                <button
+                                    type="button"
+                                    className="outline-action"
+                                    style={{ marginTop: 8 }}
+                                    onClick={() =>
+                                        setSocials((v) => [
+                                            ...v,
+                                            { platform: "", url: "" },
+                                        ])
+                                    }
+                                >
+                                    <Plus size={15} /> Sosial şəbəkə əlavə et
+                                </button>
+                            </div>
+                            <div className="data-field">
+                                <small>
+                                    Xəritədə dəqiq yeri seçin (markerə klik
+                                    edin)
+                                </small>
+                                <div
+                                    ref={mapEl}
+                                    style={{
+                                        height: 320,
+                                        borderRadius: 12,
+                                        overflow: "hidden",
+                                    }}
+                                />
+                                {mapError && <small>{mapError}</small>}
+
+                                <div className="data-form-grid">
+
+                                <label className="data-field">
+                                    <span>Enlik (lat) *</span>
+                                    <input
+                                        required
+                                        type="number"
+                                        step="any"
+                                        min="-90"
+                                        max="90"
+                                        value={lat}
+                                        onChange={(e) => {
+                                            setLat(e.target.value);
+                                            markerRef.current?.setLatLng([
+                                                Number(e.target.value),
+                                                Number(lng),
+                                            ]);
+                                        }}
+                                        readOnly
+                                    />
+                                </label>
+                                <label className="data-field">
+                                    <span>Uzunluq (lng) *</span>
+                                    <input
+                                        required
+                                        type="number"
+                                        step="any"
+                                        min="-180"
+                                        max="180"
+                                        value={lng}
+                                        onChange={(e) => {
+                                            setLng(e.target.value);
+                                            markerRef.current?.setLatLng([
+                                                Number(lat),
+                                                Number(e.target.value),
+                                            ]);
+                                        }}
+                                        disabled
+                                    />
+                                </label>
+                                </div>
+                            </div>
+                            {create.isError && (
+                                <p className="auth-error">
+                                    Məkan yaradılmadı. Sahələri və telefon
+                                    formatını yoxlayın.
+                                </p>
+                            )}
+                            <button
+                                style={{ marginTop: 18 }}
+                                type="submit"
+                                className="primary-button"
+                                disabled={create.isPending || update.isPending}
+                            >
+                                {create.isPending || update.isPending
+                                    ? "Yadda saxlanılır…"
+                                    : editingId
+                                      ? "Dəyişiklikləri yadda saxla"
+                                      : "Məkanı yarat"}
+                            </button>
+                            {editingId && (
+                                <button
+                                    type="button"
+                                    className="outline-action"
+                                    onClick={resetForm}
+                                >
+                                    Redaktədən imtina
+                                </button>
+                            )}
+                        </form>
+                        <section className="my-loads-section">
+                            <h3>Əlavə etdiyim məkanlar</h3>
+                            {places.isLoading ? (
+                                <p>Yüklənir…</p>
+                            ) : places.isError ? (
+                                <p>Məkanları yükləmək mümkün olmadı.</p>
+                            ) : !(places.data ?? []).length ? (
+                                <p>Hələ məkan əlavə etməmisiniz.</p>
+                            ) : (
+                                (places.data ?? []).map((p) => (
+                                    <article
+                                        className="my-load-card"
+                                        key={p.id}
+                                    >
+                                        <div className="my-load-card-main">
+                                            <div className="my-load-card-top">
+                                                <span className="my-load-id">
+                                                    #{p.id}
+                                                </span>
+                                                <span className="my-load-status">
+                                                    {p.subscription?.status ===
+                                                    "active"
+                                                        ? "Abunəlik aktiv"
+                                                        : p.status ===
+                                                            "published"
+                                                          ? "Dərc olunub"
+                                                          : "Ödəniş gözləyir"}
+                                                </span>
+                                            </div>
+                                            <h4>{p.name}</h4>
+                                            <p>
+                                                {p.category_name} ·{" "}
+                                                {p.country_name} ·{" "}
+                                                {p.city_name ?? p.address}
+                                            </p>
+                                            <small>
+                                                {p.phone}{" "}
+                                                {p.email ? " · " + p.email : ""}
+                                            </small>
+                                            <div className="my-load-meta">
+                                                <span>
+                                                    Aylıq qiymət:{" "}
+                                                    {Number(
+                                                        p.monthly_price_usd ??
+                                                            0,
+                                                    ).toFixed(2)}{" "}
+                                                    USD
+                                                </span>
+                                                <span>
+                                                    {p.subscription?.ends_at
+                                                        ? new Date(
+                                                              p.subscription
+                                                                  .ends_at,
+                                                          ).toLocaleDateString(
+                                                              "az-AZ",
+                                                          )
+                                                        : ""}
+                                                </span>
+                                            </div>
+                                        </div>
+                                        <div className="my-load-card-aside">
+                                            <button
+                                                className="outline-action"
+                                                type="button"
+                                                onClick={() => startEdit(p)}
+                                            >
+                                                Redaktə et
+                                            </button>
+                                            <button
+                                                className="primary-button"
+                                                type="button"
+                                                onClick={() =>
+                                                    checkout.mutate({
+                                                        id: p.id,
+                                                        promo,
+                                                    })
+                                                }
+                                                disabled={
+                                                    checkout.isPending ||
+                                                    p.subscription?.status ===
+                                                        "active"
+                                                }
+                                            >
+                                                <CreditCard size={16} />{" "}
+                                                Abunəlik ödə / Yenilə
+                                            </button>
+                                            <button
+                                                className="outline-action"
+                                                type="button"
+                                                onClick={() =>
+                                                    deactivate.mutate(p.id)
+                                                }
+                                                disabled={deactivate.isPending}
+                                            >
+                                                <Trash2 size={15} /> Deaktiv et
+                                            </button>
+                                        </div>
+                                    </article>
+                                ))
+                            )}
+                            <label className="data-field">
+                                <span>Promokod (ilk ödənişdə)</span>
+                                <input
+                                    value={promo}
+                                    onChange={(e) => setPromo(e.target.value)}
+                                    maxLength={64}
+                                />
+                            </label>
+                            {checkout.isError && (
+                                <p className="auth-error">
+                                    Ödəniş başlatmaq mümkün olmadı. Aktiv bank
+                                    sifarişini yoxlayın.
+                                </p>
+                            )}
+                        </section>
+                    </section>
+                </main>
+            </div>
+        </div>
+    );
 }
