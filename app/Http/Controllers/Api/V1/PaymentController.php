@@ -369,6 +369,77 @@ class PaymentController extends Controller
         }
     }
 
+    public function checkoutPlace(Request $request, int $placeId, KapitalBankService $bank)
+    {
+        $request->validate(['promo_code' => 'nullable|string|max:64']);
+        $user = $request->user();
+        if (!DB::table('user_roles')->where(['user_id' => $user->id, 'role' => 'business_owner'])->exists()) {
+            return response()->json(['error' => ['code' => 'business_owner_required', 'message' => 'Məkan sahibi hesabı tələb olunur.']], 403);
+        }
+        $place = DB::table('business_places')->where('id', $placeId)->where('owner_id', $user->id)->first();
+        if (!$place || $place->status === 'deactivated') {
+            return response()->json(['error' => ['code' => 'place_not_found', 'message' => 'Məkan tapılmadı.']], 404);
+        }
+        $country = DB::table('countries')->where('id', $place->country_id)->where('is_active', true)->first();
+        $settings = DB::table('subscription_settings')->where('id', 1)->first();
+        $basePrice = (float) ($settings->monthly_place_price ?? 0);
+        if (!$country || $basePrice <= 0) {
+            return response()->json(['error' => ['code' => 'price_not_configured', 'message' => 'Məkan abunəliyinin aylıq qiyməti administrator tərəfindən təyin edilməyib.']], 503);
+        }
+        $discounts = app(SubscriptionDiscountService::class)->calculate($country, $basePrice, $request->input('promo_code'), (int) $user->id);
+        $amount = $discounts['total'];
+        $context = DB::transaction(function () use ($user, $place, $country, $basePrice, $amount, $discounts, $settings) {
+            DB::table('users')->where('id', $user->id)->lockForUpdate()->first();
+            $paid = DB::table('subscriptions')->where('user_id', $user->id)->where('kind', 'business_place')->where('place_id', $place->id)->whereIn('status', ['active','cancelled'])->where('ends_at', '>=', now())->exists();
+            if ($paid) return ['error' => 'active'];
+            $pending = DB::table('payments')->where('user_id', $user->id)->whereIn('status', ['initiated','processing'])
+                ->whereExists(fn ($q) => $q->select(DB::raw(1))->from('subscriptions as s')->whereColumn('s.id', 'payments.subscription_id')->where('s.kind', 'business_place')->where('s.place_id', $place->id))
+                ->orderByDesc('id')->lockForUpdate()->first();
+            if ($pending) return ['error' => 'pending'];
+            $subscriptionId = DB::table('subscriptions')->insertGetId([
+                'user_id' => $user->id, 'kind' => 'business_place', 'place_id' => $place->id,
+                'country_id' => $country->id, 'plan_id' => null, 'status' => 'payment_pending',
+                'auto_renew' => false, 'base_monthly_price_usd' => $basePrice, 'country_multiplier' => 1,
+                'monthly_price_usd' => $amount, 'failed_payment_attempts' => 0,
+                'created_at' => now(), 'updated_at' => now(),
+            ]);
+            $paymentId = DB::table('payments')->insertGetId([
+                'subscription_id' => $subscriptionId, 'user_id' => $user->id, 'order_id' => (string) Str::uuid(),
+                'amount' => $amount, 'currency' => 'USD', 'status' => 'initiated', 'period_applied' => false,
+                'base_amount_usd' => $basePrice, 'country_multiplier' => 1, 'subtotal_amount_usd' => $basePrice,
+                'automatic_discount_percent' => $discounts['automatic_discount_percent'], 'promo_discount_percent' => $discounts['promo_discount_percent'],
+                'discount_amount_usd' => $discounts['discount_amount_usd'], 'promo_code' => $discounts['promo_code'],
+                'usd_to_azn' => (float) ($settings->usd_to_azn ?? 1.7), 'country_id' => $country->id,
+                'country_iso2' => $country->iso2, 'country_name' => $country->name, 'attempt_number' => 1,
+                'created_at' => now(), 'updated_at' => now(),
+            ]);
+            return ['payment_id' => $paymentId];
+        });
+        if (($context['error'] ?? null) === 'active') return response()->json(['error' => ['code' => 'subscription_active', 'message' => 'Bu məkanın aktiv abunəliyi var.']], 409);
+        if (($context['error'] ?? null) === 'pending') return response()->json(['error' => ['code' => 'payment_pending', 'message' => 'Bu məkan üçün əvvəlki ödəniş sorğusu hələ yekunlaşmayıb.']], 409);
+        $paymentId = (int) $context['payment_id'];
+        try {
+            $order = $bank->createOrder([
+                'typeRid' => 'Order_SMS', 'amount' => number_format($amount, 2, '.', ''), 'currency' => 'USD',
+                'language' => 'az', 'initiationEnvKind' => 'Browser', 'title' => (string) config('app.name'),
+                'description' => 'Business place monthly subscription: ' . $place->name,
+                'hppRedirectUrl' => route('kapital.payment.return', ['payment' => $paymentId]),
+                'hppCofCapturePurposes' => ['UnspecifiedMit', 'Cit', 'Recurring'], 'aut' => ['purpose' => 'AddCard'],
+            ]);
+            if (empty($order['hppUrl']) || empty($order['id']) || empty($order['password'])) throw new RuntimeException('Kapital Bank HPP response is incomplete.');
+            $checkoutUrl = $bank->buildHppUrl((string) $order['hppUrl'], (string) $order['id'], (string) $order['password']);
+            DB::table('payments')->where('id', $paymentId)->update([
+                'provider_order_id' => (string) $order['id'], 'provider_order_password_encrypted' => Crypt::encryptString((string) $order['password']),
+                'provider_status' => $order['status'] ?? 'Preparing', 'checkout_url' => $order['hppUrl'], 'status' => 'processing', 'updated_at' => now(),
+            ]);
+            return response()->json(['data' => ['payment_id' => $paymentId, 'checkout_url' => $checkoutUrl, 'amount' => $amount, 'currency' => 'USD']]);
+        } catch (\\Throwable $exception) {
+            DB::table('payments')->where('id', $paymentId)->update(['status' => 'processing', 'provider_status' => 'CreationUnverified', 'failure_reason' => 'Kapital Bank order creation outcome requires verification', 'next_retry_at' => null, 'updated_at' => now()]);
+            report($exception);
+            return response()->json(['error' => ['code' => 'payment_provider_unavailable', 'message' => 'Bank ödəniş səhifəsini yaratmaq mümkün olmadı.']], 502);
+        }
+    }
+
     public function refresh(Request $request, int $paymentId, KapitalBankService $bank, SubscriptionService $subscriptions)
     {
         $payment = DB::table('payments')
