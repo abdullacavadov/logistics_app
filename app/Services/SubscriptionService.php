@@ -60,6 +60,13 @@ class SubscriptionService
                 'updated_at' => now(),
             ]);
 
+            if ($subscription->kind === 'business_place' && $subscription->place_id) {
+                DB::table('business_places')->where('id', $subscription->place_id)->where('owner_id', $subscription->user_id)->update([
+                    'status' => 'published',
+                    'updated_at' => now(),
+                ]);
+            }
+
             DB::table('payments')->where('id', $payment->id)->update([
                 'status' => 'success',
                 'period_applied' => true,
