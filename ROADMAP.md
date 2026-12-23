@@ -14,11 +14,16 @@
 ## İş planı
 
 ### 1. Məkan yaratmaq və aylıq abunəlik — `IN_PROGRESS`
-- [ ] Məkan yaratma funksiyasının mövcud backend/frontend vəziyyətini yoxlamaq
-- [ ] Məkan üçün məlumat modeli, CRUD və validasiyanı tamamlamaq
-- [ ] Məkan abunəliyinin aylıq planını və ödəniş/aktivlik məntiqini tətbiq etmək
-- [ ] UI, icazələr və abunəlik statuslarını uyğunlaşdırmaq
-- [ ] Lokal yoxlama və nəticəni qeyd etmək
+- [x] Məkan yaratma funksiyasının mövcud backend/frontend vəziyyətini yoxlamaq
+- [x] Məkan üçün ilkin məlumat modeli, sahibə bağlı CRUD API və validasiyanı əlavə etmək
+- [x] `business_owner` qeydiyyat rolunu və məkan idarəetmə səhifəsini əlavə etmək
+- [x] `subscription_settings.monthly_place_price` aylıq USD qiymətini və admin UI idarəsini əlavə etmək
+- [x] Məkan üçün Kapital Bank checkout, promo/avtomatik endirim və ödəniş təsdiqindən sonra aktivləşmə axınını əlavə etmək
+- [x] Məkan abunəliyinin təkrar aylıq charge mexanizminə qoşulması
+- [ ] Məkan redaktə UI-sı, ödəniş xətaları və son UX yoxlamaları
+- [ ] Lokal migration, backend və frontend build/test yoxlamaları
+
+**Cari texniki vəziyyət (2026-12-23):** İlk implementasiya GitHub `main` branch-ə commit olunub. Məkan sahibi qeydiyyatı, obyekt kateqoriyaları, ölkə/şəhər, ünvan, xəritə markerindən lat/lng, telefon, optional email/social/website, sahibə məxsus CRUD, aylıq qiymət admin parametri, ilk ödəniş checkout-u və təkrar charge flow əlavə edilib. Lokal test/build aparılmayıb; mərhələ `IN_PROGRESS` saxlanılır.
 
 ### 2. OTP kodunu yenidən göndərmək problemi — `TODO`
 - [ ] OTP resend endpoint və frontend axınını yoxlamaq
