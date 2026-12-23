@@ -107,12 +107,17 @@ class ChargeDueSubscriptions extends Command
             }
 
             $basePrice = $configuredPrice;
-            $multiplier = $subscription->kind === 'business_place' ? 1.0 : (float) $country->subscription_multiplier;
+            $multiplier = (float) $country->subscription_multiplier;
             if ($multiplier <= 0) {
                 return ['subscription' => $subscription, 'error' => 'Country subscription multiplier is invalid.'];
             }
 
-            $amount = round($basePrice * $multiplier, 2);
+            $subtotal = round($basePrice * $multiplier, 2);
+            $discounts = app(\App\Services\SubscriptionDiscountService::class)->calculate(
+                $country, $subtotal, null, (int) $subscription->user_id,
+                (string) $subscription->kind, $subscription->kind === 'business_place' ? (int) $subscription->place_id : null
+            );
+            $amount = $discounts['total'];
             $paymentId = DB::table('payments')->insertGetId([
                 'subscription_id' => $subscription->id,
                 'user_id' => $subscription->user_id,
@@ -123,6 +128,10 @@ class ChargeDueSubscriptions extends Command
                 'period_applied' => false,
                 'base_amount_usd' => $basePrice,
                 'country_multiplier' => $multiplier,
+                'subtotal_amount_usd' => $subtotal,
+                'automatic_discount_percent' => $discounts['automatic_discount_percent'],
+                'promo_discount_percent' => 0,
+                'discount_amount_usd' => $discounts['discount_amount_usd'],
                 'country_id' => $country->id,
                 'country_iso2' => $country->iso2,
                 'country_name' => $country->name,
