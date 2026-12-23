@@ -46,7 +46,7 @@ class BusinessPlaceController extends Controller
         $country = DB::table('countries')->where('id', $place->country_id)->where('is_active', true)->first();
         $basePrice = (float) (DB::table('subscription_settings')->where('id', 1)->value('monthly_place_price') ?? 0);
         if (!$country || $basePrice <= 0) return response()->json(['error' => ['code' => 'price_not_configured', 'message' => 'Məkan abunəliyinin aylıq qiyməti administrator tərəfindən təyin edilməyib.']], 503);
-        $discounts = app(\\App\\Services\\SubscriptionDiscountService::class)->calculate($country, $basePrice, $request->input('promo_code'), (int) $request->user()->id, 'business_place', $id);
+        $discounts = app(\App\Services\SubscriptionDiscountService::class)->calculate($country, $basePrice, $request->input('promo_code'), (int) $request->user()->id, 'business_place', $id);
         return response()->json(['data' => ['place_id' => $id, 'base_price_usd' => $basePrice, ...$discounts, 'currency' => 'USD']]);
     }
 
