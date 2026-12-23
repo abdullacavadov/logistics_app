@@ -14,6 +14,13 @@ return new class extends Migration {
             });
         }
 
+        if (Schema::hasColumn('user_roles', 'role')) {
+            $roleColumn = DB::selectOne("SELECT COLUMN_TYPE FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'user_roles' AND COLUMN_NAME = 'role'");
+            if ($roleColumn && str_starts_with(strtolower($roleColumn->COLUMN_TYPE), 'enum(') && !str_contains($roleColumn->COLUMN_TYPE, 'business_owner')) {
+                DB::statement("ALTER TABLE user_roles MODIFY role ENUM('shipper','carrier','forwarder','admin','business_owner') NOT NULL");
+            }
+        }
+
         if (!Schema::hasTable('business_categories')) {
             Schema::create('business_categories', function (Blueprint $table) {
                 $table->id();
