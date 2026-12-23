@@ -45,12 +45,14 @@ class SubscriptionController extends Controller
 
         $data = $request->validate([
             'monthly_base_price_usd' => 'required|numeric|gt:0|max:999999999',
+            'monthly_place_price' => 'sometimes|numeric|gt:0|max:999999999',
             'forwarded_multiplier' => 'sometimes|numeric|gt:0|max:100',
             'usd_to_azn' => 'sometimes|numeric|gt:0|max:100000',
         ]);
 
         DB::table('subscription_settings')->where('id', 1)->update([
             'monthly_base_price_usd' => round((float) $data['monthly_base_price_usd'], 2),
+            'monthly_place_price' => round((float) ($data['monthly_place_price'] ?? DB::table('subscription_settings')->where('id', 1)->value('monthly_place_price') ?? 0), 2),
             'forwarded_multiplier' => round((float) ($data['forwarded_multiplier'] ?? DB::table('subscription_settings')->where('id', 1)->value('forwarded_multiplier') ?? 1), 4),
             'usd_to_azn' => round((float) ($data['usd_to_azn'] ?? DB::table('subscription_settings')->where('id', 1)->value('usd_to_azn') ?? 1.7), 6),
             'updated_at' => now(),
