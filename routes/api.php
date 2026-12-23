@@ -3,6 +3,7 @@ use App\Http\Controllers\Api\V1\ApplicationController;
 use App\Http\Controllers\Api\V1\AssignmentController;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\CarrierRouteController;
+use App\Http\Controllers\Api\V1\BusinessPlaceController;
 use App\Http\Controllers\Api\V1\CatalogController;
 use App\Http\Controllers\Api\V1\LoadController;
 use App\Http\Controllers\Api\V1\NotificationController;
