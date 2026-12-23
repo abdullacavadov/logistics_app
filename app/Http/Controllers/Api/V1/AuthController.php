@@ -26,7 +26,7 @@ class AuthController extends Controller
             'email' => 'nullable|email|max:190|unique:users,email',
             'password' => 'required|string|min:8|confirmed',
             'country_id' => 'required|integer|exists:countries,id',
-            'role' => 'required|in:shipper,carrier,forwarder',
+            'role' => 'required|in:shipper,carrier,forwarder,business_owner',
             'terms' => 'accepted',
         ]);
 
