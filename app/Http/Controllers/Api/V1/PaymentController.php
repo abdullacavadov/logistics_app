@@ -401,12 +401,21 @@ class PaymentController extends Controller
             if ($pending) {
                 $samePendingPrice = abs((float) $pending->amount - $amount) < 0.005
                     && strtoupper(trim((string) ($pending->promo_code ?? ''))) === strtoupper(trim((string) ($discounts['promo_code'] ?? '')));
-                if (!$samePendingPrice) return ['error' => 'pending_price_mismatch'];
+                if (!$samePendingPrice) {
+                    return [
+                        'error' => 'pending_price_mismatch',
+                        'pending_payment_id' => $pending->id,
+                        'pending_subscription_id' => $pending->subscription_id,
+                        'pending_provider_order_id' => $pending->provider_order_id,
+                        'pending_amount' => $pending->amount,
+                    ];
+                }
+
                 return [
-                'error' => 'pending', 'pending_payment_id' => $pending->id,
-                'pending_checkout_url' => $pending->checkout_url, 'pending_provider_order_id' => $pending->provider_order_id,
-                'pending_provider_password' => $pending->provider_order_password_encrypted, 'pending_amount' => $pending->amount,
-            ];
+                    'error' => 'pending', 'pending_payment_id' => $pending->id,
+                    'pending_checkout_url' => $pending->checkout_url, 'pending_provider_order_id' => $pending->provider_order_id,
+                    'pending_provider_password' => $pending->provider_order_password_encrypted, 'pending_amount' => $pending->amount,
+                ];
             }
             $subscriptionId = DB::table('subscriptions')->insertGetId([
                 'user_id' => $user->id, 'kind' => 'business_place', 'place_id' => $place->id,
@@ -428,7 +437,75 @@ class PaymentController extends Controller
             return ['payment_id' => $paymentId];
         });
         if (($context['error'] ?? null) === 'active') return response()->json(['error' => ['code' => 'subscription_active', 'message' => 'Bu məkanın aktiv abunəliyi var.']], 409);
-        if (($context['error'] ?? null) === 'pending_price_mismatch') return response()->json(['error' => ['code' => 'previous_payment_price_mismatch', 'message' => 'Əvvəlki bank sifarişi fərqli məbləğlə yaradılıb. Təhlükəsizlik üçün yeni endirimli sifariş açılmadı. Əvvəlki bank sifarişinin statusu yoxlanıb bağlanmalıdır.']], 409);
+        if (($context['error'] ?? null) === 'pending_price_mismatch') {
+            if (empty($context['pending_provider_order_id'])) {
+                return response()->json(['error' => [
+                    'code' => 'payment_reconciliation_required',
+                    'message' => 'Əvvəlki ödənişin bank sifarişi ID-si yoxdur. Bankda sifariş yaranıb-yaranmadığı təsdiqlənmədən yeni ödəniş açmaq təhlükəsiz deyil.',
+                ]], 409);
+            }
+
+            try {
+                $previousOrder = $bank->getOrderDetails((string) $context['pending_provider_order_id']);
+            } catch (\\Throwable $exception) {
+                report(new RuntimeException('Previous business-place bank order could not be verified before repricing.'));
+                return response()->json(['error' => [
+                    'code' => 'payment_verification_pending',
+                    'message' => 'Əvvəlki bank sifarişinin statusunu yoxlamaq mümkün olmadı. Bir qədər sonra yenidən cəhd edin.',
+                ]], 409);
+            }
+
+            if (!$this->orderMatchesPayment($previousOrder, (object) ['amount' => $context['pending_amount']])) {
+                DB::table('payments')->where('id', $context['pending_payment_id'])->update([
+                    'provider_status' => 'AmountOrCurrencyMismatch',
+                    'updated_at' => now(),
+                ]);
+                return response()->json(['error' => [
+                    'code' => 'payment_reconciliation_required',
+                    'message' => 'Əvvəlki bank sifarişinin məbləği və ya valyutası DB məlumatı ilə uyğun gəlmir. Manual yoxlama tələb olunur.',
+                ]], 409);
+            }
+
+            $previousStatus = (string) ($previousOrder['status'] ?? 'Unknown');
+            $previousOrderPaid = $previousStatus === 'FullyPaid'
+                || ($previousStatus === 'Closed' && ($previousOrder['prevStatus'] ?? null) === 'FullyPaid');
+
+            if ($previousOrderPaid) {
+                $request->query->set('payment', (string) $context['pending_payment_id']);
+                $request->query->set('refresh', '1');
+                return $this->return($request, $bank, app(SubscriptionService::class));
+            }
+
+            $terminalUnpaidStatuses = ['Cancelled', 'Rejected', 'Refused', 'Expired', 'Declined', 'Voided', 'Errors'];
+            $previousOrderClosedUnpaid = $previousStatus === 'Closed'
+                && ($previousOrder['prevStatus'] ?? null) !== 'FullyPaid';
+
+            if (in_array($previousStatus, $terminalUnpaidStatuses, true) || $previousOrderClosedUnpaid) {
+                DB::transaction(function () use ($context, $previousStatus) {
+                    DB::table('payments')->where('id', $context['pending_payment_id'])->update([
+                        'status' => 'failed',
+                        'provider_status' => $previousStatus,
+                        'checkout_url' => null,
+                        'failure_reason' => 'Previous Kapital Bank order ended unpaid: ' . $previousStatus,
+                        'updated_at' => now(),
+                    ]);
+                    DB::table('subscriptions')->where('id', $context['pending_subscription_id'])
+                        ->where('status', 'payment_pending')
+                        ->update(['status' => 'payment_failed', 'updated_at' => now()]);
+                });
+
+                // Only create a replacement after the bank confirms the old order is no longer payable.
+                return $this->checkoutPlace($request, $placeId, $bank);
+            }
+
+            return response()->json(['error' => [
+                'code' => 'previous_bank_order_still_open',
+                'message' => 'Əvvəlki bank sifarişi hələ ödəniş qəbul edə bilər. Yeni endirimli sifariş yaratmazdan əvvəl əvvəlki sifariş bank tərəfindən bağlanmalı və ya müddəti bitməlidir.',
+                'previous_payment_amount' => (float) $context['pending_amount'],
+                'new_payment_amount' => $amount,
+                'provider_status' => $previousStatus,
+            ]], 409);
+        }
         if (($context['error'] ?? null) === 'pending') {
             if (!empty($context['pending_checkout_url']) && !empty($context['pending_provider_order_id']) && !empty($context['pending_provider_password'])) {
                 try {
