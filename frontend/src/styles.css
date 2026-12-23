@@ -2507,6 +2507,7 @@ select:focus-visible {
     background: var(--surface-soft);
     color: var(--text-soft);
 }
+.status-success,
 .status-published,
 .status-has_applications,
 .status-agreed,
@@ -2518,9 +2519,25 @@ select:focus-visible {
     background: color-mix(in srgb, var(--danger) 12%, var(--surface));
     color: var(--danger);
 }
+.status-warning,
 .status-pending {
     background: color-mix(in srgb, var(--brand-orange) 12%, var(--surface));
     color: var(--brand-orange);
+}
+.status-danger {
+    background: color-mix(in srgb, var(--danger) 12%, var(--surface));
+    color: var(--danger);
+}
+.status-muted {
+    background: color-mix(in srgb, var(--muted) 14%, var(--surface));
+    color: var(--muted);
+}
+.field-error {
+    display: block;
+    margin-top: 5px;
+    color: var(--danger);
+    font-size: 12px;
+    line-height: 1.45;
 }
 .my-load-date {
     margin-left: auto;
