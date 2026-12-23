@@ -1,1 +1,107 @@
-.social-platform-picker{position:relative;min-width:170px;flex:0 0 auto}.social-platform-trigger{display:flex;align-items:center;justify-content:space-between;gap:.6rem;width:100%;min-height:43px;padding:.65rem .8rem;border:1px solid var(--border-color,#d1d5db);border-radius:9px;background:var(--surface,#fff);color:var(--text,#111827);font:inherit;font-size:.88rem;cursor:pointer}.social-platform-trigger svg,.social-platform-trigger .svg-inline--fa{flex-shrink:0}.social-platform-menu{position:absolute;top:calc(100% + 5px);left:0;z-index:1000;display:flex;flex-direction:column;min-width:100%;max-height:250px;overflow:auto;padding:.35rem;border:1px solid var(--border-color,#d1d5db);border-radius:10px;background:var(--surface,#fff);box-shadow:0 10px 24px #0002}.social-platform-menu button{display:flex;align-items:center;gap:.65rem;padding:.6rem .75rem;border:0;border-radius:7px;background:transparent;color:var(--text,#111827);text-align:left;white-space:nowrap;cursor:pointer}.social-platform-menu button:hover{background:var(--surface-soft,#f3f4f6)}.place-coordinates{display:flex;flex-wrap:wrap;gap:1.2rem;margin-top:.75rem;color:var(--text-soft,#64748b);font-size:.82rem}.place-coordinates strong{color:var(--text,#334155)}.load-place-trigger{width:100%;display:flex;align-items:center;gap:.65rem;justify-content:space-between;min-height:44px;padding:.65rem .8rem;border:1px solid var(--border-color,#d1d5db);border-radius:9px;background:var(--surface,#fff);color:var(--text,#111827);font:inherit;text-align:left;cursor:pointer}.load-place-trigger:disabled{opacity:.55;cursor:not-allowed}.load-modal-list button img{width:24px;height:18px;object-fit:cover;border-radius:3px}.app-shell[data-theme="dark"] .social-platform-trigger,.app-shell[data-theme="dark"] .social-platform-menu,.app-shell[data-theme="dark"] .load-place-trigger{background:var(--surface);border-color:var(--line);color:var(--text)}.app-shell[data-theme="dark"] .social-platform-menu button{color:var(--text)}.app-shell[data-theme="dark"] .social-platform-menu button:hover{background:var(--surface-soft)}
+.social-platform-picker {
+    position: relative;
+    min-width: 170px;
+    flex: 0 0 auto;
+}
+.social-platform-trigger {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.6rem;
+    width: 100%;
+    min-height: 43px;
+    padding: 0.65rem 0.8rem;
+    border: 1px solid var(--border-color, #d1d5db);
+    border-radius: 9px;
+    background: var(--surface, #fff);
+    color: var(--text, #111827);
+    font: inherit;
+    font-size: 0.88rem;
+    cursor: pointer;
+}
+.social-platform-trigger svg,
+.social-platform-trigger .svg-inline--fa {
+    flex-shrink: 0;
+}
+.social-platform-menu {
+    position: absolute;
+    top: calc(100% + 5px);
+    left: 0;
+    z-index: 9999;
+    display: flex;
+    flex-direction: column;
+    min-width: 100%;
+    max-height: 250px;
+    overflow: auto;
+    padding: 0.35rem;
+    border: 1px solid var(--border-color, #d1d5db);
+    border-radius: 10px;
+    background: var(--surface, #fff);
+    box-shadow: 0 10px 24px #0002;
+}
+.social-platform-menu button {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    padding: 0.6rem 0.75rem;
+    border: 0;
+    border-radius: 7px;
+    background: transparent;
+    color: var(--text, #111827);
+    text-align: left;
+    white-space: nowrap;
+    cursor: pointer;
+}
+.social-platform-menu button:hover {
+    background: var(--surface-soft, #f3f4f6);
+}
+.place-coordinates {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1.2rem;
+    margin-top: 0.75rem;
+    color: var(--text-soft, #64748b);
+    font-size: 0.82rem;
+}
+.place-coordinates strong {
+    color: var(--text, #334155);
+}
+.load-place-trigger {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    justify-content: space-between;
+    min-height: 44px;
+    padding: 0.65rem 0.8rem;
+    border: 1px solid var(--border-color, #d1d5db);
+    border-radius: 9px;
+    background: var(--surface, #fff);
+    color: var(--text, #111827);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+.load-place-trigger:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+.load-modal-list button img {
+    width: 24px;
+    height: 18px;
+    object-fit: cover;
+    border-radius: 3px;
+}
+.app-shell[data-theme="dark"] .social-platform-trigger,
+.app-shell[data-theme="dark"] .social-platform-menu,
+.app-shell[data-theme="dark"] .load-place-trigger {
+    background: var(--surface);
+    border-color: var(--line);
+    color: var(--text);
+}
+.app-shell[data-theme="dark"] .social-platform-menu button {
+    color: var(--text);
+}
+.app-shell[data-theme="dark"] .social-platform-menu button:hover {
+    background: var(--surface-soft);
+}

@@ -1,8 +1,25 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Plus, Trash2, CreditCard, MapPin, Search, X, ChevronDown } from "lucide-react";
+import {
+    Plus,
+    Trash2,
+    CreditCard,
+    MapPin,
+    Search,
+    X,
+    ChevronDown,
+} from "lucide-react";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faInstagram, faFacebook, faLinkedin, faYoutube, faTiktok, faXTwitter, faTelegram, faWhatsapp } from "@fortawesome/free-brands-svg-icons";
+import {
+    faInstagram,
+    faFacebook,
+    faLinkedin,
+    faYoutube,
+    faTiktok,
+    faXTwitter,
+    faTelegram,
+    faWhatsapp,
+} from "@fortawesome/free-brands-svg-icons";
 import { Link, useSearchParams } from "react-router-dom";
 import { catalogApi, type Country, type Location } from "../catalog/catalogApi";
 import "../loads/load-body-picker.css";
@@ -16,7 +33,11 @@ import {
     type PlacePayload,
 } from "./businessPlacesApi";
 
-type SocialPlatform = { value: string; label: string; icon: typeof faInstagram };
+type SocialPlatform = {
+    value: string;
+    label: string;
+    icon: typeof faInstagram;
+};
 const SOCIAL_PLATFORMS: SocialPlatform[] = [
     { value: "instagram", label: "Instagram", icon: faInstagram },
     { value: "facebook", label: "Facebook", icon: faFacebook },
@@ -30,7 +51,12 @@ const SOCIAL_PLATFORMS: SocialPlatform[] = [
 type LeafletMarker = {
     setLatLng: (p: [number, number]) => LeafletMarker;
     remove: () => void;
-    on: (event: string, callback: (e: { target: { getLatLng: () => { lat: number; lng: number } } }) => void) => LeafletMarker;
+    on: (
+        event: string,
+        callback: (e: {
+            target: { getLatLng: () => { lat: number; lng: number } };
+        }) => void,
+    ) => LeafletMarker;
 };
 type LeafletMap = {
     setView: (p: [number, number], z: number) => LeafletMap;
@@ -46,7 +72,10 @@ type Leaflet = {
         url: string,
         opts: Record<string, unknown>,
     ) => { addTo: (m: LeafletMap) => void };
-    marker: (p: [number, number], opts?: Record<string, unknown>) => LeafletMarker & { addTo: (m: LeafletMap) => LeafletMarker };
+    marker: (
+        p: [number, number],
+        opts?: Record<string, unknown>,
+    ) => LeafletMarker & { addTo: (m: LeafletMap) => LeafletMarker };
 };
 function getLeaflet(): Promise<Leaflet> {
     const w = window as unknown as { L?: Leaflet };
@@ -100,11 +129,19 @@ export default function BusinessPlacesPage() {
     });
     const [countryId, setCountryId] = useState("");
     const [cityId, setCityId] = useState("");
-    const [placeModalStep, setPlaceModalStep] = useState<"country" | "city">("country");
-    const [placeModalCountry, setPlaceModalCountry] = useState<Country | null>(null);
+    const [placeModalStep, setPlaceModalStep] = useState<"country" | "city">(
+        "country",
+    );
+    const [placeModalCountry, setPlaceModalCountry] = useState<Country | null>(
+        null,
+    );
     const [placeModalSearch, setPlaceModalSearch] = useState("");
-    const [placeModalOpen, setPlaceModalOpen] = useState<"country" | "city" | null>(null);
-    const [socialDropdownIndex, setSocialDropdownIndex] = useState<number | null>(null);
+    const [placeModalOpen, setPlaceModalOpen] = useState<
+        "country" | "city" | null
+    >(null);
+    const [socialDropdownIndex, setSocialDropdownIndex] = useState<
+        number | null
+    >(null);
     const [name, setName] = useState("");
     const [categoryId, setCategoryId] = useState("");
     const [description, setDescription] = useState("");
@@ -127,22 +164,59 @@ export default function BusinessPlacesPage() {
         enabled: !!countryId && !!cityId,
     });
     const cities = useQuery({
-        queryKey: ["catalog", "locations", placeModalCountry?.id, placeModalSearch],
-        queryFn: () => catalogApi.locations(placeModalCountry!.id, placeModalSearch),
+        queryKey: [
+            "catalog",
+            "locations",
+            placeModalCountry?.id,
+            placeModalSearch,
+        ],
+        queryFn: () =>
+            catalogApi.locations(placeModalCountry!.id, placeModalSearch),
         enabled: !!placeModalCountry && placeModalStep === "city",
     });
-    const countriesFiltered = useMemo(() => (countries.data ?? []).filter((x) => x.name.toLowerCase().includes(placeModalSearch.toLowerCase())), [countries.data, placeModalSearch]);
-    const citiesFiltered = useMemo(() => (cities.data ?? []).filter((x) => x.name.toLowerCase().includes(placeModalSearch.toLowerCase())), [cities.data, placeModalSearch]);
-    const selectedCountryName = (countries.data ?? []).find((x) => String(x.id) === countryId)?.name ?? "Ölkə seçin";
-    const selectedCityName = (selectedCityCatalog.data ?? []).find((x) => String(x.id) === cityId)?.name ?? "Şəhər seçin";
+    const countriesFiltered = useMemo(
+        () =>
+            (countries.data ?? []).filter((x) =>
+                x.name.toLowerCase().includes(placeModalSearch.toLowerCase()),
+            ),
+        [countries.data, placeModalSearch],
+    );
+    const citiesFiltered = useMemo(
+        () =>
+            (cities.data ?? []).filter((x) =>
+                x.name.toLowerCase().includes(placeModalSearch.toLowerCase()),
+            ),
+        [cities.data, placeModalSearch],
+    );
+    const selectedCountryName =
+        (countries.data ?? []).find((x) => String(x.id) === countryId)?.name ??
+        "Ölkə seçin";
+    const selectedCityName =
+        (selectedCityCatalog.data ?? []).find((x) => String(x.id) === cityId)
+            ?.name ?? "Şəhər seçin";
     const openPlacePicker = (step: "country" | "city") => {
         setPlaceModalStep(step);
-        setPlaceModalCountry(step === "city" ? (countries.data ?? []).find((x) => String(x.id) === countryId) ?? null : null);
+        setPlaceModalCountry(
+            step === "city"
+                ? ((countries.data ?? []).find(
+                      (x) => String(x.id) === countryId,
+                  ) ?? null)
+                : null,
+        );
         setPlaceModalSearch("");
         setPlaceModalOpen(step);
     };
-    const pickPlaceCountry = (country: Country) => { setPlaceModalCountry(country); setPlaceModalStep("city"); setPlaceModalSearch(""); };
-    const pickPlaceCity = (city: Location | null) => { if (!placeModalCountry) return; setCountryId(String(placeModalCountry.id)); setCityId(city ? String(city.id) : ""); setPlaceModalOpen(null); };
+    const pickPlaceCountry = (country: Country) => {
+        setPlaceModalCountry(country);
+        setPlaceModalStep("city");
+        setPlaceModalSearch("");
+    };
+    const pickPlaceCity = (city: Location | null) => {
+        if (!placeModalCountry) return;
+        setCountryId(String(placeModalCountry.id));
+        setCityId(city ? String(city.id) : "");
+        setPlaceModalOpen(null);
+    };
     useEffect(() => {
         if (!mapEl.current || mapRef.current) return;
         let cancelled = false;
@@ -330,209 +404,11 @@ export default function BusinessPlacesPage() {
                                           : "Ödəniş tamamlanmadı. Yenidən cəhd edə bilərsiniz."}
                             </div>
                         )}
-                        <form className="data-form" onSubmit={submit} style={{ padding: 18 }}>
-                            <h3 style={{ marginBottom: 18 }}>
-                                {editingId
-                                    ? "Məkanı redaktə et"
-                                    : "Yeni məkan əlavə et"}
-                            </h3>
-                            <div className="data-form-grid">
-                                <label className="data-field">
-                                    <span>Obyekt növü *</span>
-                                    <select
-                                        required
-                                        value={categoryId}
-                                        onChange={(e) =>
-                                            setCategoryId(e.target.value)
-                                        }
-                                    >
-                                        <option value="">Növ seçin</option>
-                                        {(categories.data ?? []).map((x) => (
-                                            <option key={x.id} value={x.id}>
-                                                {x.name}
-                                            </option>
-                                        ))}
-                                    </select>
-                                </label>
-                                <label className="data-field">
-                                    <span>Məkan adı *</span>
-                                    <input
-                                        required
-                                        maxLength={200}
-                                        value={name}
-                                        onChange={(e) =>
-                                            setName(e.target.value)
-                                        }
-                                    />
-                                </label>
-                                <label className="data-field">
-                                    <span>Ölkə *</span>
-                                    <button type="button" className="load-place-trigger" onClick={() => openPlacePicker("country")}><MapPin size={17} /> {selectedCountryName} <Search size={16} /></button>
-                                </label>
-                                <label className="data-field">
-                                    <span>Şəhər</span>
-                                    <button type="button" className="load-place-trigger" disabled={!countryId} onClick={() => openPlacePicker("city")}><MapPin size={17} /> {selectedCityName} <Search size={16} /></button>
-                                </label>
-                                <label className="data-field">
-                                    <span>Ünvan *</span>
-                                    <input
-                                        required
-                                        maxLength={255}
-                                        value={address}
-                                        onChange={(e) =>
-                                            setAddress(e.target.value)
-                                        }
-                                    />
-                                </label>
-                                <label className="data-field">
-                                    <span>Telefon *</span>
-                                    <input
-                                        required
-                                        type="tel"
-                                        placeholder="+994501234567"
-                                        value={phone}
-                                        onChange={(e) =>
-                                            setPhone(e.target.value)
-                                        }
-                                    />
-                                </label>
-                                <label className="data-field">
-                                    <span>E-poçt</span>
-                                    <input
-                                        type="email"
-                                        value={email}
-                                        onChange={(e) =>
-                                            setEmail(e.target.value)
-                                        }
-                                    />
-                                </label>
-                                <label className="data-field">
-                                    <span>Sayt</span>
-                                    <input
-                                        type="url"
-                                        placeholder="https://example.com"
-                                        value={website}
-                                        onChange={(e) =>
-                                            setWebsite(e.target.value)
-                                        }
-                                    />
-                                </label>
-                                
-                            </div>
-                            <label className="data-field">
-                                <span>Təsvir</span>
-                                <textarea
-                                    value={description}
-                                    onChange={(e) =>
-                                        setDescription(e.target.value)
-                                    }
-                                />
-                            </label>
-                            <div className="data-field" style={{ marginTop: 18, marginBottom: 18 }}>
-                                <span>Sosial şəbəkələr</span>
-                                {socials.map((s, i) => (
-                                    <div className="data-form-flex" key={i}>
-                                        <div className="social-platform-picker">
-                                            <button type="button" className="social-platform-trigger" aria-label="Platforma seçin" onClick={() => setSocialDropdownIndex(socialDropdownIndex === i ? null : i)}>
-                                                <FontAwesomeIcon icon={SOCIAL_PLATFORMS.find((p) => p.value === s.platform)?.icon ?? faInstagram} />
-                                                {SOCIAL_PLATFORMS.find((p) => p.value === s.platform)?.label ?? "Platform seçin"}
-                                                <ChevronDown size={15} />
-                                            </button>
-                                            {socialDropdownIndex === i && <div className="social-platform-menu">{SOCIAL_PLATFORMS.map((platform) => <button type="button" key={platform.value} onClick={() => { setSocials((v) => v.map((x, j) => j === i ? { ...x, platform: platform.value } : x)); setSocialDropdownIndex(null); }}><FontAwesomeIcon icon={platform.icon} /> {platform.label}</button>)}</div>}
-                                        </div>
-                                        <input
-                                            aria-label="Sosial link"
-                                            type="url"
-                                            placeholder="https://…"
-                                            value={s.url}
-                                            onChange={(e) =>
-                                                setSocials((v) =>
-                                                    v.map((x, j) =>
-                                                        j === i
-                                                            ? {
-                                                                  ...x,
-                                                                  url: e.target
-                                                                      .value,
-                                                              }
-                                                            : x,
-                                                    ),
-                                                )
-                                            }
-                                        />
-                                        <button
-                                            type="button"
-                                            className="outline-action-danger"
-                                            style={{ minHeight: 43 }}
-                                            onClick={() =>
-                                                setSocials((v) =>
-                                                    v.filter((_, j) => j !== i),
-                                                )
-                                            }
-                                        >
-                                            <Trash2 size={15} /> Sil
-                                        </button>
-                                    </div>
-                                ))}
-                                <button
-                                    type="button"
-                                    className="outline-action"
-                                    style={{ marginTop: 8 }}
-                                    onClick={() =>
-                                        setSocials((v) => [
-                                            ...v,
-                                            { platform: "", url: "" },
-                                        ])
-                                    }
-                                >
-                                    <Plus size={15} /> Sosial şəbəkə əlavə et
-                                </button>
-                            </div>
-                            <div className="data-field">
-                                <small>
-                                    Xəritədə dəqiq yeri seçin (markerə klik
-                                    edin)
-                                </small>
-                                <div
-                                    ref={mapEl}
-                                    style={{
-                                        height: 320,
-                                        borderRadius: 12,
-                                        overflow: "hidden",
-                                    }}
-                                />
-                                {mapError && <small>{mapError}</small>}
 
-                                <div className="place-coordinates"><span><strong>Enlik (lat):</strong> {lat}</span><span><strong>Uzunluq (lng):</strong> {lng}</span></div>
-                            </div>
-                            {create.isError && (
-                                <p className="auth-error">
-                                    Məkan yaradılmadı. Sahələri və telefon
-                                    formatını yoxlayın.
-                                </p>
-                            )}
-                            <button
-                                style={{ marginTop: 18 }}
-                                type="submit"
-                                className="primary-button"
-                                disabled={create.isPending || update.isPending}
-                            >
-                                {create.isPending || update.isPending
-                                    ? "Yadda saxlanılır…"
-                                    : editingId
-                                      ? "Dəyişiklikləri yadda saxla"
-                                      : "Məkanı yarat"}
-                            </button>
-                            {editingId && (
-                                <button
-                                    type="button"
-                                    className="outline-action"
-                                    onClick={resetForm}
-                                >
-                                    Redaktədən imtina
-                                </button>
-                            )}
-                        </form>
-                        <section className="my-loads-section">
+                        <section
+                            className="my-loads-section"
+                            style={{ padding: 18, marginTop: 18, marginBottom: 18 }}
+                        >
                             <h3>Əlavə etdiyim məkanlar</h3>
                             {places.isLoading ? (
                                 <p>Yüklənir…</p>
@@ -619,7 +495,7 @@ export default function BusinessPlacesPage() {
                                                 Abunəlik ödə / Yenilə
                                             </button>
                                             <button
-                                                className="outline-action"
+                                                className="outline-action-danger"
                                                 type="button"
                                                 onClick={() =>
                                                     deactivate.mutate(p.id)
@@ -647,20 +523,416 @@ export default function BusinessPlacesPage() {
                                 </p>
                             )}
                         </section>
+
+                        <form
+                            className="data-form"
+                            onSubmit={submit}
+                            style={{ padding: 18 }}
+                        >
+                            <h3 style={{ marginBottom: 18 }}>
+                                {editingId
+                                    ? "Məkanı redaktə et"
+                                    : "Yeni məkan əlavə et"}
+                            </h3>
+                            <div className="data-form-grid">
+                                <label className="data-field">
+                                    <span>Obyekt növü *</span>
+                                    <select
+                                        required
+                                        value={categoryId}
+                                        onChange={(e) =>
+                                            setCategoryId(e.target.value)
+                                        }
+                                    >
+                                        <option value="">Növ seçin</option>
+                                        {(categories.data ?? []).map((x) => (
+                                            <option key={x.id} value={x.id}>
+                                                {x.name}
+                                            </option>
+                                        ))}
+                                    </select>
+                                </label>
+                                <label className="data-field">
+                                    <span>Məkan adı *</span>
+                                    <input
+                                        required
+                                        maxLength={200}
+                                        value={name}
+                                        onChange={(e) =>
+                                            setName(e.target.value)
+                                        }
+                                    />
+                                </label>
+                                <label className="data-field">
+                                    <span>Ölkə *</span>
+                                    <button
+                                        type="button"
+                                        className="load-place-trigger"
+                                        onClick={() =>
+                                            openPlacePicker("country")
+                                        }
+                                    >
+                                        <MapPin size={17} />{" "}
+                                        {selectedCountryName}{" "}
+                                        <Search size={16} />
+                                    </button>
+                                </label>
+                                <label className="data-field">
+                                    <span>Şəhər</span>
+                                    <button
+                                        type="button"
+                                        className="load-place-trigger"
+                                        disabled={!countryId}
+                                        onClick={() => openPlacePicker("city")}
+                                    >
+                                        <MapPin size={17} /> {selectedCityName}{" "}
+                                        <Search size={16} />
+                                    </button>
+                                </label>
+                                <label className="data-field">
+                                    <span>Ünvan *</span>
+                                    <input
+                                        required
+                                        maxLength={255}
+                                        value={address}
+                                        onChange={(e) =>
+                                            setAddress(e.target.value)
+                                        }
+                                    />
+                                </label>
+                                <label className="data-field">
+                                    <span>Telefon *</span>
+                                    <input
+                                        required
+                                        type="tel"
+                                        placeholder="+994501234567"
+                                        value={phone}
+                                        onChange={(e) =>
+                                            setPhone(e.target.value)
+                                        }
+                                    />
+                                </label>
+                                <label className="data-field">
+                                    <span>E-poçt</span>
+                                    <input
+                                        type="email"
+                                        value={email}
+                                        onChange={(e) =>
+                                            setEmail(e.target.value)
+                                        }
+                                    />
+                                </label>
+                                <label className="data-field">
+                                    <span>Sayt</span>
+                                    <input
+                                        type="url"
+                                        placeholder="https://example.com"
+                                        value={website}
+                                        onChange={(e) =>
+                                            setWebsite(e.target.value)
+                                        }
+                                    />
+                                </label>
+                            </div>
+                            <label className="data-field">
+                                <span>Təsvir</span>
+                                <textarea
+                                    value={description}
+                                    onChange={(e) =>
+                                        setDescription(e.target.value)
+                                    }
+                                />
+                            </label>
+                            <div
+                                className="data-field"
+                                style={{ marginTop: 18, marginBottom: 18 }}
+                            >
+                                <span>Sosial şəbəkələr</span>
+                                {socials.map((s, i) => (
+                                    <div className="data-form-flex" key={i}>
+                                        <div className="social-platform-picker">
+                                            <button
+                                                type="button"
+                                                className="social-platform-trigger"
+                                                aria-label="Platforma seçin"
+                                                onClick={() =>
+                                                    setSocialDropdownIndex(
+                                                        socialDropdownIndex ===
+                                                            i
+                                                            ? null
+                                                            : i,
+                                                    )
+                                                }
+                                            >
+                                                <FontAwesomeIcon
+                                                    icon={
+                                                        SOCIAL_PLATFORMS.find(
+                                                            (p) =>
+                                                                p.value ===
+                                                                s.platform,
+                                                        )?.icon ?? faInstagram
+                                                    }
+                                                />
+                                                {SOCIAL_PLATFORMS.find(
+                                                    (p) =>
+                                                        p.value === s.platform,
+                                                )?.label ?? "Platform seçin"}
+                                                <ChevronDown size={15} />
+                                            </button>
+                                            {socialDropdownIndex === i && (
+                                                <div className="social-platform-menu">
+                                                    {SOCIAL_PLATFORMS.map(
+                                                        (platform) => (
+                                                            <button
+                                                                type="button"
+                                                                key={
+                                                                    platform.value
+                                                                }
+                                                                onClick={() => {
+                                                                    setSocials(
+                                                                        (v) =>
+                                                                            v.map(
+                                                                                (
+                                                                                    x,
+                                                                                    j,
+                                                                                ) =>
+                                                                                    j ===
+                                                                                    i
+                                                                                        ? {
+                                                                                              ...x,
+                                                                                              platform:
+                                                                                                  platform.value,
+                                                                                          }
+                                                                                        : x,
+                                                                            ),
+                                                                    );
+                                                                    setSocialDropdownIndex(
+                                                                        null,
+                                                                    );
+                                                                }}
+                                                            >
+                                                                <FontAwesomeIcon
+                                                                    icon={
+                                                                        platform.icon
+                                                                    }
+                                                                />{" "}
+                                                                {platform.label}
+                                                            </button>
+                                                        ),
+                                                    )}
+                                                </div>
+                                            )}
+                                        </div>
+                                        <input
+                                            aria-label="Sosial link"
+                                            type="url"
+                                            placeholder="https://…"
+                                            value={s.url}
+                                            onChange={(e) =>
+                                                setSocials((v) =>
+                                                    v.map((x, j) =>
+                                                        j === i
+                                                            ? {
+                                                                  ...x,
+                                                                  url: e.target
+                                                                      .value,
+                                                              }
+                                                            : x,
+                                                    ),
+                                                )
+                                            }
+                                        />
+                                        <button
+                                            type="button"
+                                            className="outline-action-danger"
+                                            style={{ minHeight: 43 }}
+                                            onClick={() =>
+                                                setSocials((v) =>
+                                                    v.filter((_, j) => j !== i),
+                                                )
+                                            }
+                                        >
+                                            <Trash2 size={15} /> Sil
+                                        </button>
+                                    </div>
+                                ))}
+                                <button
+                                    type="button"
+                                    className="outline-action"
+                                    style={{ marginTop: 8 }}
+                                    onClick={() =>
+                                        setSocials((v) => [
+                                            ...v,
+                                            { platform: "", url: "" },
+                                        ])
+                                    }
+                                >
+                                    <Plus size={15} /> Sosial şəbəkə əlavə et
+                                </button>
+                            </div>
+                            <div className="data-field">
+                                <small>
+                                    Xəritədə dəqiq yeri seçin (markerə klik
+                                    edin)
+                                </small>
+                                <div
+                                    ref={mapEl}
+                                    style={{
+                                        height: 320,
+                                        borderRadius: 12,
+                                        overflow: "hidden",
+                                    }}
+                                />
+                                {mapError && <small>{mapError}</small>}
+
+                                <div className="place-coordinates">
+                                    <span>
+                                        <strong>Enlik (lat):</strong> {lat}
+                                    </span>
+                                    <span>
+                                        <strong>Uzunluq (lng):</strong> {lng}
+                                    </span>
+                                </div>
+                            </div>
+                            {create.isError && (
+                                <p className="auth-error">
+                                    Məkan yaradılmadı. Sahələri və telefon
+                                    formatını yoxlayın.
+                                </p>
+                            )}
+                            <button
+                                style={{ marginTop: 18 }}
+                                type="submit"
+                                className="primary-button"
+                                disabled={create.isPending || update.isPending}
+                            >
+                                {create.isPending || update.isPending
+                                    ? "Yadda saxlanılır…"
+                                    : editingId
+                                      ? "Dəyişiklikləri yadda saxla"
+                                      : "Məkanı yarat"}
+                            </button>
+                            {editingId && (
+                                <button
+                                    type="button"
+                                    className="brand-button"
+                                    style={{ marginLeft: 8 }}
+                                    onClick={resetForm}
+                                >
+                                    Redaktədən imtina
+                                </button>
+                            )}
+                        </form>
                     </section>
                 </main>
-            {placeModalOpen && (
-                <div className="load-modal-backdrop" onMouseDown={(e) => { if (e.target === e.currentTarget) setPlaceModalOpen(null); }}>
-                    <section className="load-place-modal" role="dialog" aria-modal="true" aria-labelledby="place-modal-title">
-                        <header><div><h3 id="place-modal-title">{placeModalStep === "country" ? "Ölkə seçin" : (placeModalCountry?.name ?? "Şəhər seçin")}</h3><p>Əvvəl ölkə, sonra şəhər seçin</p></div><button type="button" onClick={() => setPlaceModalOpen(null)} aria-label="Bağla"><X /></button></header>
-                        <label className="load-modal-search"><Search size={18} /><input autoFocus value={placeModalSearch} onChange={(e) => setPlaceModalSearch(e.target.value)} placeholder={placeModalStep === "country" ? "Ölkə axtar…" : "Şəhər axtar…"} /></label>
-                        <div className="load-modal-list">
-                            {placeModalStep === "country" ? countriesFiltered.map((country) => <button type="button" key={country.id} onClick={() => pickPlaceCountry(country)}><img src={country.iso2 ? `https://flagcdn.com/w40/${country.iso2.toLowerCase()}.png` : ""} alt="" /> {country.name}</button>) : cities.isLoading ? <p>Şəhərlər yüklənir…</p> : <><button type="button" onClick={() => pickPlaceCity(null)}>Şəhər göstərilməsin</button>{citiesFiltered.map((city) => <button type="button" key={city.id} onClick={() => pickPlaceCity(city)}>{city.name}</button>)}</>}
-                        </div>
-                        {placeModalStep === "city" && <button type="button" className="load-modal-back" onClick={() => { setPlaceModalStep("country"); setPlaceModalCountry(null); setPlaceModalSearch(""); }}>Ölkə siyahısına qayıt</button>}
-                    </section>
-                </div>
-            )}
+                {placeModalOpen && (
+                    <div
+                        className="load-modal-backdrop"
+                        onMouseDown={(e) => {
+                            if (e.target === e.currentTarget)
+                                setPlaceModalOpen(null);
+                        }}
+                    >
+                        <section
+                            className="load-place-modal"
+                            role="dialog"
+                            aria-modal="true"
+                            aria-labelledby="place-modal-title"
+                        >
+                            <header>
+                                <div>
+                                    <h3 id="place-modal-title">
+                                        {placeModalStep === "country"
+                                            ? "Ölkə seçin"
+                                            : (placeModalCountry?.name ??
+                                              "Şəhər seçin")}
+                                    </h3>
+                                    <p>Əvvəl ölkə, sonra şəhər seçin</p>
+                                </div>
+                                <button
+                                    type="button"
+                                    onClick={() => setPlaceModalOpen(null)}
+                                    aria-label="Bağla"
+                                >
+                                    <X />
+                                </button>
+                            </header>
+                            <label className="load-modal-search">
+                                <Search size={18} />
+                                <input
+                                    autoFocus
+                                    value={placeModalSearch}
+                                    onChange={(e) =>
+                                        setPlaceModalSearch(e.target.value)
+                                    }
+                                    placeholder={
+                                        placeModalStep === "country"
+                                            ? "Ölkə axtar…"
+                                            : "Şəhər axtar…"
+                                    }
+                                />
+                            </label>
+                            <div className="load-modal-list">
+                                {placeModalStep === "country" ? (
+                                    countriesFiltered.map((country) => (
+                                        <button
+                                            type="button"
+                                            key={country.id}
+                                            onClick={() =>
+                                                pickPlaceCountry(country)
+                                            }
+                                        >
+                                            <img
+                                                src={
+                                                    country.iso2
+                                                        ? `https://flagcdn.com/w40/${country.iso2.toLowerCase()}.png`
+                                                        : ""
+                                                }
+                                                alt=""
+                                            />{" "}
+                                            {country.name}
+                                        </button>
+                                    ))
+                                ) : cities.isLoading ? (
+                                    <p>Şəhərlər yüklənir…</p>
+                                ) : (
+                                    <>
+                                        <button
+                                            type="button"
+                                            onClick={() => pickPlaceCity(null)}
+                                        >
+                                            Şəhər göstərilməsin
+                                        </button>
+                                        {citiesFiltered.map((city) => (
+                                            <button
+                                                type="button"
+                                                key={city.id}
+                                                onClick={() =>
+                                                    pickPlaceCity(city)
+                                                }
+                                            >
+                                                {city.name}
+                                            </button>
+                                        ))}
+                                    </>
+                                )}
+                            </div>
+                            {placeModalStep === "city" && (
+                                <button
+                                    type="button"
+                                    className="load-modal-back"
+                                    onClick={() => {
+                                        setPlaceModalStep("country");
+                                        setPlaceModalCountry(null);
+                                        setPlaceModalSearch("");
+                                    }}
+                                >
+                                    Ölkə siyahısına qayıt
+                                </button>
+                            )}
+                        </section>
+                    </div>
+                )}
             </div>
         </div>
     );
