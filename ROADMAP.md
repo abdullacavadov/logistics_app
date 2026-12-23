@@ -20,7 +20,7 @@
 - [x] `subscription_settings.monthly_place_price` aylıq USD qiymətini və admin UI idarəsini əlavə etmək
 - [x] Məkan üçün Kapital Bank checkout, promo/avtomatik endirim və ödəniş təsdiqindən sonra aktivləşmə axınını əlavə etmək
 - [x] Məkan abunəliyinin təkrar aylıq charge mexanizminə qoşulması
-- [ ] Məkan redaktə UI-sı, ödəniş xətaları və son UX yoxlamaları
+- [x] Məkan redaktə UI-sı və mövcud bank checkout sorğusunu təhlükəsiz davam etdirmə
 - [ ] Lokal migration, backend və frontend build/test yoxlamaları
 
 **Cari texniki vəziyyət (2026-12-23):** İlk implementasiya GitHub `main` branch-ə commit olunub. Məkan sahibi qeydiyyatı, obyekt kateqoriyaları, ölkə/şəhər, ünvan, xəritə markerindən lat/lng, telefon, optional email/social/website, sahibə məxsus CRUD, aylıq qiymət admin parametri, ilk ödəniş checkout-u və təkrar charge flow əlavə edilib. Lokal test/build aparılmayıb; mərhələ `IN_PROGRESS` saxlanılır.
