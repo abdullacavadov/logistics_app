@@ -386,7 +386,6 @@ class PaymentController extends Controller
         if (!$country || $basePrice <= 0) {
             return response()->json(['error' => ['code' => 'price_not_configured', 'message' => 'Məkan abunəliyinin aylıq qiyməti administrator tərəfindən təyin edilməyib.']], 503);
         }
-        $discounts = app(SubscriptionDiscountService::class)->calculate($country, $basePrice, $request->input('promo_code'), (int) $user->id, 'business_place', (int) $place->id);
         $multiplier = (float) ($country->subscription_multiplier ?? 0);
         if ($multiplier <= 0) return response()->json(['error' => ['code' => 'price_not_configured', 'message' => 'Ölkə abunəlik əmsalı düzgün təyin edilməyib.']], 503);
         $subtotal = round($basePrice * $multiplier, 2);
