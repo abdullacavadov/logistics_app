@@ -159,6 +159,7 @@ export default function BusinessPlacesPage() {
     const [mapError, setMapError] = useState("");
     const mapEl = useRef<HTMLDivElement>(null);
     const mapRef = useRef<LeafletMap | null>(null);
+    const coordinatesRef = useRef({ lat, lng });
     const markerRef = useRef<LeafletMarker | null>(null);
     const selectedCityCatalog = useQuery({
         queryKey: ["catalog", "locations", countryId, "selected-city"],
@@ -220,13 +221,19 @@ export default function BusinessPlacesPage() {
         setPlaceModalOpen(null);
     };
     useEffect(() => {
+        coordinatesRef.current = { lat, lng };
+        const point: [number, number] = [Number(lat) || 40.4093, Number(lng) || 49.8671];
+        markerRef.current?.setLatLng(point);
+        mapRef.current?.setView(point, 14);
+    }, [lat, lng]);
+    useEffect(() => {
         if (!mapEl.current || mapRef.current) return;
         let cancelled = false;
         getLeaflet()
             .then((L) => {
                 if (cancelled || !mapEl.current) return;
                 const map = L.map(mapEl.current!).setView(
-                    [Number(lat) || 40.4093, Number(lng) || 49.8671],
+                    [Number(coordinatesRef.current.lat) || 40.4093, Number(coordinatesRef.current.lng) || 49.8671],
                     6,
                 );
                 L.tileLayer(
@@ -235,7 +242,7 @@ export default function BusinessPlacesPage() {
                 ).addTo(map);
                 mapRef.current = map;
                 markerRef.current = L.marker(
-                    [Number(lat) || 40.4093, Number(lng) || 49.8671],
+                    [Number(coordinatesRef.current.lat) || 40.4093, Number(coordinatesRef.current.lng) || 49.8671],
                     { draggable: true },
                 ).addTo(map);
                 markerRef.current.on("dragend", (e) => {
