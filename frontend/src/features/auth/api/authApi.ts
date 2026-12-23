@@ -31,7 +31,7 @@ export interface RegisterPayload {
   password: string
   password_confirmation: string
   country_id: number
-  role: 'shipper' | 'carrier' | 'forwarder'
+  role: 'shipper' | 'carrier' | 'forwarder' | 'business_owner'
   terms: boolean
 }
 
