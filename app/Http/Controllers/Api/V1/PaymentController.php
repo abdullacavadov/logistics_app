@@ -386,7 +386,7 @@ class PaymentController extends Controller
         if (!$country || $basePrice <= 0) {
             return response()->json(['error' => ['code' => 'price_not_configured', 'message' => 'Məkan abunəliyinin aylıq qiyməti administrator tərəfindən təyin edilməyib.']], 503);
         }
-        $discounts = app(SubscriptionDiscountService::class)->calculate($country, $basePrice, $request->input('promo_code'), (int) $user->id, 'business_place');
+        $discounts = app(SubscriptionDiscountService::class)->calculate($country, $basePrice, $request->input('promo_code'), (int) $user->id, 'business_place', (int) $place->id);
         $amount = $discounts['total'];
         $context = DB::transaction(function () use ($user, $place, $country, $basePrice, $amount, $discounts, $settings) {
             DB::table('users')->where('id', $user->id)->lockForUpdate()->first();
