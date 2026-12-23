@@ -20,7 +20,7 @@ import {
     faTelegram,
     faWhatsapp,
 } from "@fortawesome/free-brands-svg-icons";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { catalogApi, type Country, type Location } from "../catalog/catalogApi";
 import "../loads/load-body-picker.css";
 import "./business-places.css";
@@ -108,6 +108,7 @@ export default function BusinessPlacesPage() {
     const auth = useAuth();
     const client = useQueryClient();
     const [searchParams] = useSearchParams();
+    const navigate = useNavigate();
     const paymentResult = searchParams.get("payment");
     const owner = auth.data?.data.roles.includes("business_owner") ?? false;
     const places = useQuery({
@@ -153,7 +154,8 @@ export default function BusinessPlacesPage() {
     const [website, setWebsite] = useState("");
     const [socials, setSocials] = useState<PlaceSocial[]>([]);
     const [editingId, setEditingId] = useState<number | null>(null);
-    const [promo, setPromo] = useState("");
+    const [urlErrors, setUrlErrors] = useState<Record<string, string>>({});
+    const formRef = useRef<HTMLFormElement>(null);
     const [mapError, setMapError] = useState("");
     const mapEl = useRef<HTMLDivElement>(null);
     const mapRef = useRef<LeafletMap | null>(null);
@@ -267,13 +269,40 @@ export default function BusinessPlacesPage() {
         setWebsite("");
         setDescription("");
         setSocials([]);
+        setUrlErrors({});
+    };
+    const handleUrlErrors = (error: any) => {
+        const serverErrors = error?.response?.data?.errors ?? {};
+        const next: Record<string, string> = {};
+        if (serverErrors.website?.[0]) next.website = serverErrors.website[0];
+        const socialError = Object.entries(serverErrors).find(([key]) => key.startsWith("socials.") && key.endsWith(".url"));
+        if (socialError) next.socials = String((socialError[1] as string[])[0] ?? "URL düzgün deyil.");
+        setUrlErrors(next);
+        if (Object.keys(next).length) requestAnimationFrame(() => {
+            const target = formRef.current?.querySelector<HTMLElement>(`[data-url-error="${Object.keys(next)[0]}"]`);
+            target?.scrollIntoView({ behavior: "smooth", block: "center" }); target?.focus();
+        });
+    };
+    const validateUrls = () => {
+        const next: Record<string, string> = {};
+        const validUrl = (value: string) => { try { const u = new URL(value); return u.protocol === "http:" || u.protocol === "https:"; } catch { return false; } };
+        if (website && !validUrl(website)) next.website = "Sayt ünvanını https://example.com formatında daxil edin.";
+        if (socials.some((s) => s.url && !validUrl(s.url))) next.socials = "Sosial şəbəkə linkini http:// və ya https:// ilə daxil edin.";
+        setUrlErrors(next);
+        if (Object.keys(next).length) requestAnimationFrame(() => {
+            const target = formRef.current?.querySelector<HTMLElement>(`[data-url-error="${Object.keys(next)[0]}"]`);
+            target?.scrollIntoView({ behavior: "smooth", block: "center" }); target?.focus();
+        });
+        return !Object.keys(next).length;
     };
     const create = useMutation({
         mutationFn: (p: PlacePayload) => businessPlacesApi.create(p),
-        onSuccess: async () => {
+        onSuccess: async (place) => {
             await client.invalidateQueries({ queryKey: ["business-places"] });
             resetForm();
+            navigate(`/my/business-places/checkout/${place.id}`);
         },
+        onError: (error: any) => handleUrlErrors(error),
     });
     const update = useMutation({
         mutationFn: ({
@@ -287,19 +316,17 @@ export default function BusinessPlacesPage() {
             await client.invalidateQueries({ queryKey: ["business-places"] });
             resetForm();
         },
+        onError: (error: any) => handleUrlErrors(error),
     });
     const deactivate = useMutation({
         mutationFn: businessPlacesApi.deactivate,
         onSuccess: () =>
             client.invalidateQueries({ queryKey: ["business-places"] }),
     });
-    const checkout = useMutation({
-        mutationFn: ({ id, promo }: { id: number; promo: string }) =>
-            businessPlacesApi.checkout(id, promo || undefined),
-        onSuccess: (r) => window.location.assign(r.checkout_url),
-    });
+
     const submit = (e: FormEvent) => {
         e.preventDefault();
+        if (!validateUrls()) return;
         const payload: PlacePayload = {
             category_id: Number(categoryId),
             name,
@@ -331,7 +358,13 @@ export default function BusinessPlacesPage() {
         setEmail(p.email ?? "");
         setWebsite(p.website ?? "");
         setSocials(Array.isArray(p.socials) ? p.socials : []);
-        window.scrollTo({ top: 0, behavior: "smooth" });
+        setUrlErrors({});
+        if (mapRef.current && markerRef.current) {
+            const point: [number, number] = [Number(p.lat), Number(p.lng)];
+            markerRef.current.setLatLng(point);
+            mapRef.current.setView(point, 14);
+        }
+        requestAnimationFrame(() => formRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }));
     };
     if (auth.isLoading)
         return (
@@ -427,14 +460,8 @@ export default function BusinessPlacesPage() {
                                                 <span className="my-load-id">
                                                     #{p.id}
                                                 </span>
-                                                <span className="my-load-status">
-                                                    {p.subscription?.status ===
-                                                    "active"
-                                                        ? "Abunəlik aktiv"
-                                                        : p.status ===
-                                                            "published"
-                                                          ? "Dərc olunub"
-                                                          : "Ödəniş gözləyir"}
+                                                <span className={`my-load-status ${p.status === "deactivated" ? "status-muted" : p.subscription?.status === "active" ? "status-success" : p.subscription?.status === "payment_failed" || p.status === "rejected" ? "status-danger" : "status-warning"}`}>
+                                                    {p.status === "deactivated" ? "Deaktiv" : p.subscription?.status === "active" ? "Abunəlik aktiv" : p.subscription?.status === "payment_failed" || p.status === "rejected" ? "Ödəniş xətası" : "Ödəniş gözləyir"}
                                                 </span>
                                             </div>
                                             <h4>{p.name}</h4>
@@ -476,24 +503,7 @@ export default function BusinessPlacesPage() {
                                             >
                                                 Redaktə et
                                             </button>
-                                            <button
-                                                className="primary-button"
-                                                type="button"
-                                                onClick={() =>
-                                                    checkout.mutate({
-                                                        id: p.id,
-                                                        promo,
-                                                    })
-                                                }
-                                                disabled={
-                                                    checkout.isPending ||
-                                                    p.subscription?.status ===
-                                                        "active"
-                                                }
-                                            >
-                                                <CreditCard size={16} />{" "}
-                                                Abunəlik ödə / Yenilə
-                                            </button>
+                                            <Link className="primary-button" to={`/my/business-places/checkout/${p.id}`}><CreditCard size={16} /> Abunəlik ödə / Yenilə</Link>
                                             <button
                                                 className="outline-action-danger"
                                                 type="button"
@@ -508,23 +518,11 @@ export default function BusinessPlacesPage() {
                                     </article>
                                 ))
                             )}
-                            <label className="data-field">
-                                <span>Promokod (ilk ödənişdə)</span>
-                                <input
-                                    value={promo}
-                                    onChange={(e) => setPromo(e.target.value)}
-                                    maxLength={64}
-                                />
-                            </label>
-                            {checkout.isError && (
-                                <p className="auth-error">
-                                    Ödəniş başlatmaq mümkün olmadı. Aktiv bank
-                                    sifarişini yoxlayın.
-                                </p>
-                            )}
+                            
                         </section>
 
                         <form
+                            ref={formRef}
                             className="data-form"
                             onSubmit={submit}
                             style={{ padding: 18 }}
@@ -625,13 +623,16 @@ export default function BusinessPlacesPage() {
                                 <label className="data-field">
                                     <span>Sayt</span>
                                     <input
-                                        type="url"
+                                        data-url-error="website"
+                                        type="text"
                                         placeholder="https://example.com"
                                         value={website}
                                         onChange={(e) =>
-                                            setWebsite(e.target.value)
+                                            setWebsite(e.target.value);
+                                            if (urlErrors.website) setUrlErrors((v) => ({ ...v, website: "" }));
                                         }
                                     />
+                                    {urlErrors.website && <small className="field-error">{urlErrors.website}</small>}
                                 </label>
                             </div>
                             <label className="data-field">
@@ -724,8 +725,9 @@ export default function BusinessPlacesPage() {
                                             )}
                                         </div>
                                         <input
+                                            data-url-error="socials"
                                             aria-label="Sosial link"
-                                            type="url"
+                                            type="text"
                                             placeholder="https://…"
                                             value={s.url}
                                             onChange={(e) =>
@@ -734,12 +736,12 @@ export default function BusinessPlacesPage() {
                                                         j === i
                                                             ? {
                                                                   ...x,
-                                                                  url: e.target
-                                                                      .value,
+                                                                  url: e.target.value,
                                                               }
                                                             : x,
                                                     ),
-                                                )
+                                                );
+                                                if (urlErrors.socials) setUrlErrors((v) => ({ ...v, socials: "" }));
                                             }
                                         />
                                         <button
@@ -756,6 +758,7 @@ export default function BusinessPlacesPage() {
                                         </button>
                                     </div>
                                 ))}
+                                {urlErrors.socials && <small className="field-error">{urlErrors.socials}</small>}
                                 <button
                                     type="button"
                                     className="outline-action"
@@ -794,12 +797,7 @@ export default function BusinessPlacesPage() {
                                     </span>
                                 </div>
                             </div>
-                            {create.isError && (
-                                <p className="auth-error">
-                                    Məkan yaradılmadı. Sahələri və telefon
-                                    formatını yoxlayın.
-                                </p>
-                            )}
+                            {(create.isError || update.isError) && !Object.values(urlErrors).some(Boolean) && <p className="auth-error">Məkan yadda saxlanılmadı. Sahələri və telefon formatını yoxlayın.</p>}
                             <button
                                 style={{ marginTop: 18 }}
                                 type="submit"
