@@ -18,6 +18,7 @@ export default function AdminSubscriptionPlansPage() {
     enabled: isAdmin,
   })
   const [basePrice, setBasePrice] = useState('')
+  const [placePrice, setPlacePrice] = useState('')
   const [forwarderMultiplier, setForwarderMultiplier] = useState('1')
   const [usdToAzn, setUsdToAzn] = useState('1.7')
   const baseFormRef = useRef<HTMLFormElement>(null)
@@ -29,6 +30,7 @@ export default function AdminSubscriptionPlansPage() {
   useEffect(() => {
     if (settings.data?.settings) {
       setBasePrice(String(settings.data.settings.monthly_base_price_usd))
+      setPlacePrice(String(settings.data.settings.monthly_place_price ?? 0))
       setForwarderMultiplier(String(settings.data.settings.forwarded_multiplier ?? 1))
       setUsdToAzn(String(settings.data.settings.usd_to_azn ?? 1.7))
     }
@@ -41,7 +43,7 @@ export default function AdminSubscriptionPlansPage() {
   }, [settings.data])
 
   const saveBase = useMutation({
-    mutationFn: (values: { monthly_base_price_usd: number; forwarded_multiplier: number; usd_to_azn: number }) => subscriptionsApi.updateBasePrice(values),
+    mutationFn: (values: { monthly_base_price_usd: number; monthly_place_price: number; forwarded_multiplier: number; usd_to_azn: number }) => subscriptionsApi.updateBasePrice(values),
     onSuccess: async () => {
       await Promise.all([
         client.invalidateQueries({ queryKey: ['admin', 'subscription-settings'] }),
@@ -98,13 +100,18 @@ export default function AdminSubscriptionPlansPage() {
       return
     }
     setBaseClientError('')
+    const placeRate = Number(placePrice)
+    if (!placePrice || !Number.isFinite(placeRate) || placeRate <= 0 || placeRate > 999999999) {
+      setBaseClientError('Məkan üçün aylıq USD qiymətini düzgün daxil edin.')
+      return
+    }
     const forwarderRate = Number(forwarderMultiplier)
     const exchangeRate = Number(usdToAzn)
     if (!Number.isFinite(forwarderRate) || forwarderRate <= 0 || forwarderRate > 100 || !Number.isFinite(exchangeRate) || exchangeRate <= 0) {
       setBaseClientError('Forwarder əmsalı və USD/AZN məzənnəsi sıfırdan böyük olmalıdır.')
       return
     }
-    saveBase.mutate({ monthly_base_price_usd: amount, forwarded_multiplier: forwarderRate, usd_to_azn: exchangeRate })
+    saveBase.mutate({ monthly_base_price_usd: amount, monthly_place_price: placeRate, forwarded_multiplier: forwarderRate, usd_to_azn: exchangeRate })
   }
 
   if (auth.isLoading) return <div className="app-shell" data-theme="light"><MyWorkspaceSidebar /><div className="workspace"><UnifiedTopbar page="Abunəlik qiymətləri" /><main className="content-area">İstifadəçi məlumatları yüklənir…</main></div></div>
@@ -130,6 +137,7 @@ export default function AdminSubscriptionPlansPage() {
             <div className="data-form-grid">
               <label className="data-field"><span>Aylıq baza qiyməti (USD) *</span><input data-validation-field="monthly_base_price_usd" required type="number" min="0.01" max="999999999" step="0.01" value={basePrice} onChange={event => { setBaseClientError(''); saveBase.reset(); setBasePrice(event.target.value) }} />
                 {baseFieldErrors.monthly_base_price_usd && <small className="auth-error" role="alert">{baseFieldErrors.monthly_base_price_usd}</small>}</label>
+              <label className="data-field"><span>Məkan üçün aylıq qiymət (USD) *</span><input required type="number" min="0.01" max="999999999" step="0.01" value={placePrice} onChange={event => { setBaseClientError(''); saveBase.reset(); setPlacePrice(event.target.value) }} /></label>
               <label className="data-field"><span>Forwarder qiymət əmsalı *</span><input required type="number" min="0.0001" max="100" step="0.0001" value={forwarderMultiplier} onChange={event => setForwarderMultiplier(event.target.value)} /></label>
               <label className="data-field"><span>USD → AZN məzənnəsi *</span><input required type="number" min="0.000001" step="0.000001" value={usdToAzn} onChange={event => setUsdToAzn(event.target.value)} /></label>
             </div>
