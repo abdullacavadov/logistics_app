@@ -1,10 +1,10 @@
 <?php
 
-namespace App\\Http\\Controllers\\Api\\V1;
+namespace App\Http\Controllers\Api\V1;
 
-use App\\Http\\Controllers\\Controller;
-use Illuminate\\Http\\Request;
-use Illuminate\\Support\\Facades\\DB;
+use App\Http\Controllers\Controller;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class BusinessPlaceController extends Controller
 {
@@ -47,7 +47,7 @@ class BusinessPlaceController extends Controller
             'address' => 'required|string|max:255',
             'lat' => 'required|numeric|between:-90,90',
             'lng' => 'required|numeric|between:-180,180',
-            'phone' => ['required','string','regex:/^\\+[1-9][0-9]{7,14}$/','max:30'],
+            'phone' => ['required','string','regex:/^\+[1-9][0-9]{7,14}$/','max:30'],
             'email' => 'nullable|email|max:190',
             'socials' => 'nullable|array|max:30',
             'socials.*.platform' => 'required|string|max:40',
@@ -82,7 +82,7 @@ class BusinessPlaceController extends Controller
             'address' => 'sometimes|required|string|max:255',
             'lat' => 'sometimes|required|numeric|between:-90,90',
             'lng' => 'sometimes|required|numeric|between:-180,180',
-            'phone' => ['sometimes','required','string','regex:/^\\+[1-9][0-9]{7,14}$/','max:30'],
+            'phone' => ['sometimes','required','string','regex:/^\+[1-9][0-9]{7,14}$/','max:30'],
             'email' => 'nullable|email|max:190',
             'socials' => 'nullable|array|max:30',
             'socials.*.platform' => 'required|string|max:40',
