@@ -121,6 +121,11 @@ export default function BusinessPlacesPage() {
     const mapEl = useRef<HTMLDivElement>(null);
     const mapRef = useRef<LeafletMap | null>(null);
     const markerRef = useRef<LeafletMarker | null>(null);
+    const selectedCityCatalog = useQuery({
+        queryKey: ["catalog", "locations", countryId, "selected-city"],
+        queryFn: () => catalogApi.locations(Number(countryId)),
+        enabled: !!countryId && !!cityId,
+    });
     const cities = useQuery({
         queryKey: ["catalog", "locations", placeModalCountry?.id, placeModalSearch],
         queryFn: () => catalogApi.locations(placeModalCountry!.id, placeModalSearch),
@@ -129,7 +134,7 @@ export default function BusinessPlacesPage() {
     const countriesFiltered = useMemo(() => (countries.data ?? []).filter((x) => x.name.toLowerCase().includes(placeModalSearch.toLowerCase())), [countries.data, placeModalSearch]);
     const citiesFiltered = useMemo(() => (cities.data ?? []).filter((x) => x.name.toLowerCase().includes(placeModalSearch.toLowerCase())), [cities.data, placeModalSearch]);
     const selectedCountryName = (countries.data ?? []).find((x) => String(x.id) === countryId)?.name ?? "Ölkə seçin";
-    const selectedCityName = (cities.data ?? []).find((x) => String(x.id) === cityId)?.name ?? "Şəhər seçin";
+    const selectedCityName = (selectedCityCatalog.data ?? []).find((x) => String(x.id) === cityId)?.name ?? "Şəhər seçin";
     const openPlacePicker = (step: "country" | "city") => {
         setPlaceModalStep(step);
         setPlaceModalCountry(step === "city" ? (countries.data ?? []).find((x) => String(x.id) === countryId) ?? null : null);
