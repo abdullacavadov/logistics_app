@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { MapPin, Plus, Trash2, CreditCard, ExternalLink } from 'lucide-react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { api } from '../../lib/api'
 import { useAuth } from '../auth/hooks/useAuth'
 import { MyWorkspaceSidebar } from '../marketplace/components/MyWorkspaceSidebar'
@@ -14,8 +14,9 @@ type Leaflet = { map:(el:HTMLElement,opts?:Record<string,unknown>)=>LeafletMap; 
 function getLeaflet():Promise<Leaflet>{const w=window as unknown as {L?:Leaflet};if(w.L)return Promise.resolve(w.L);return new Promise((resolve,reject)=>{let s=document.getElementById('place-map-script') as HTMLScriptElement|null;if(!s){s=document.createElement('script');s.id='place-map-script';s.src='https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';document.body.appendChild(s)}s.addEventListener('load',()=>w.L?resolve(w.L):reject(),{once:true});s.addEventListener('error',reject,{once:true});if(!document.getElementById('place-map-css')){const l=document.createElement('link');l.id='place-map-css';l.rel='stylesheet';l.href='https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';document.head.appendChild(l)}})}
 
 export default function BusinessPlacesPage(){
- const auth=useAuth(); const client=useQueryClient(); const owner=auth.data?.data.roles.includes('business_owner')??false
+ const auth=useAuth(); const client=useQueryClient(); const [searchParams]=useSearchParams(); const paymentResult=searchParams.get('payment'); const owner=auth.data?.data.roles.includes('business_owner')??false
  const places=useQuery({queryKey:['business-places'],queryFn:businessPlacesApi.mine,enabled:owner})
+ useEffect(()=>{if(paymentResult)client.invalidateQueries({queryKey:['business-places']})},[paymentResult,client])
  const categories=useQuery({queryKey:['business-place-categories'],queryFn:businessPlacesApi.categories})
  const countries=useQuery({queryKey:['catalog','countries'],queryFn:async()=>(await api.get<{data:CatalogItem[]}>('/catalog/countries')).data.data})
  const [countryId,setCountryId]=useState('');const [cityId,setCityId]=useState('');const [name,setName]=useState('');const [categoryId,setCategoryId]=useState('');const [description,setDescription]=useState('');const [address,setAddress]=useState('');const [lat,setLat]=useState('40.4093');const [lng,setLng]=useState('49.8671');const [phone,setPhone]=useState('');const [email,setEmail]=useState('');const [website,setWebsite]=useState('');const [socials,setSocials]=useState<PlaceSocial[]>([])
@@ -30,6 +31,7 @@ export default function BusinessPlacesPage(){
  if(!owner)return <div className="app-shell" data-theme="light"><MyWorkspaceSidebar/><div className="workspace"><UnifiedTopbar page="Məkanlarım"/><main className="content-area"><section className="form-page"><h2>Bu bölmə məkan sahibi hesabı üçündür</h2><p>Qeydiyyatdan keçərkən hesab növü olaraq “Məkan sahibi” seçin.</p><Link to="/register" className="primary-button">Məkan sahibi kimi qeydiyyat</Link></section></main></div></div>
  return <div className="app-shell" data-theme="light"><MyWorkspaceSidebar/><div className="workspace"><UnifiedTopbar page="Məkanlarım"/><main className="content-area"><section className="form-page">
  <div className="form-page-heading"><div><span className="overline">BUSINESS PLACES</span><h2>Məkanlarım</h2><p>Limitsiz sayda obyekt əlavə edin. Hər obyekt üçün ayrıca aylıq USD abunəliyi tələb olunur.</p></div></div>
+ {paymentResult&&<div className={paymentResult==='success'?'my-loads-state-success':'my-loads-state-danger'} role="status">{paymentResult==='success'?'Ödəniş təsdiqləndi. Məkan abunəliyi aktivləşdirildi.':paymentResult==='success_card_not_saved'?'Ödəniş alındı, lakin avtomatik yenilənmə üçün kart tokeni saxlanmadı.':paymentResult==='verification_pending'?'Bank statusu yoxlanılır. Təkrar ödəniş yaratmayın, bir qədər sonra yeniləyin.':paymentResult==='processing'?'Bank ödənişi emal edir.': 'Ödəniş tamamlanmadı. Yenidən cəhd edə bilərsiniz.'}</div>}
  <form className="data-form" onSubmit={submit}><h3>Yeni məkan əlavə et</h3><div className="data-form-grid">
  <label className="data-field"><span>Obyekt növü *</span><select required value={categoryId} onChange={e=>setCategoryId(e.target.value)}><option value="">Növ seçin</option>{(categories.data??[]).map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select></label>
  <label className="data-field"><span>Məkan adı *</span><input required maxLength={200} value={name} onChange={e=>setName(e.target.value)} /></label>
