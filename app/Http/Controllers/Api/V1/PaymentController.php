@@ -425,7 +425,7 @@ class PaymentController extends Controller
                 try {
                     $url = $bank->buildHppUrl((string) $context['pending_checkout_url'], (string) $context['pending_provider_order_id'], Crypt::decryptString((string) $context['pending_provider_password']));
                     return response()->json(['data' => ['payment_id' => $context['pending_payment_id'], 'checkout_url' => $url, 'amount' => (float) $context['pending_amount'], 'currency' => 'USD']]);
-                } catch (\\Throwable $exception) {
+                } catch (\Throwable $exception) {
                     report(new RuntimeException('Stored business place checkout details could not be restored.'));
                 }
             }
