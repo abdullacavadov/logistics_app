@@ -11,6 +11,7 @@ export const primaryNav = [
     { label: "Sənədlər", icon: FileText },
     { label: "Bilik bazası", icon: BookOpen },
     { label: "Profil", icon: UserRound },
+    { label: "Məkanlarım", icon: House },
 ];
 export const secondaryNav = [
     { label: "Platforma haqqında", icon: Info },
@@ -31,6 +32,7 @@ export const pagePaths: Record<string, string> = {
     "Sənədlər": "/documents",
     "Bilik bazası": "/knowledge-base",
     "Profil": "/profile",
+    "Məkanlarım": "/my/business-places",
     "Platforma haqqında": "/about",
     "İstifadə şərtləri": "/terms",
     "Məxfilik Siyasəti": "/privacy",
