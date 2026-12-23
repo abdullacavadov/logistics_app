@@ -43,9 +43,9 @@ export default function BusinessPlaceCheckoutPage() {
               <section className="my-loads-section place-checkout-summary">
                 <div><small>Məkan</small><h3>{place.name}</h3><p>{place.category_name} · {place.country_name} · {place.city_name ?? place.address}</p></div>
                 <div className="place-checkout-price-row"><span>Aylıq abunə</span><strong>{Number(quoteData.base_price_usd).toFixed(2)} USD</strong></div>
-                {quote.data.automatic_discount_percent > 0 && <div className="place-checkout-price-row"><span>Avtomatik endirim ({quote.data.automatic_discount_percent}%)</span><strong className="place-checkout-discount">−{Number(quote.data.base_price_usd * quote.data.automatic_discount_percent / 100).toFixed(2)} USD</strong></div>}
-                {quote.data.promo_discount_percent > 0 && <div className="place-checkout-price-row"><span>Promokod endirimi ({quote.data.promo_discount_percent}%)</span><strong className="place-checkout-discount">−{Number(quote.data.base_price_usd * (1 - quote.data.automatic_discount_percent / 100) * quote.data.promo_discount_percent / 100).toFixed(2)} USD</strong></div>}
-                <div className="place-checkout-price-row place-checkout-total"><span>Ödəniləcək məbləğ / ay</span><strong>{Number(quote.data.total).toFixed(2)} USD</strong></div>
+                {quoteData.automatic_discount_percent > 0 && <div className="place-checkout-price-row"><span>Avtomatik endirim ({quoteData.automatic_discount_percent}%)</span><strong className="place-checkout-discount">−{Number(quoteData.base_price_usd * quoteData.automatic_discount_percent / 100).toFixed(2)} USD</strong></div>}
+                {quoteData.promo_discount_percent > 0 && <div className="place-checkout-price-row"><span>Promokod endirimi ({quoteData.promo_discount_percent}%)</span><strong className="place-checkout-discount">−{Number(quoteData.base_price_usd * (1 - quoteData.automatic_discount_percent / 100) * quoteData.promo_discount_percent / 100).toFixed(2)} USD</strong></div>}
+                <div className="place-checkout-price-row place-checkout-total"><span>Ödəniləcək məbləğ / ay</span><strong>{Number(quoteData.total).toFixed(2)} USD</strong></div>
               </section>
               <section className="my-loads-section place-checkout-promo">
                 <label className="data-field"><span><Tag size={15}/> Promokod (yalnız ilk abunəlik ödənişində)</span><input value={promoInput} maxLength={64} placeholder="Promokodu daxil edin" onChange={(e) => setPromoInput(e.target.value)} /></label>
