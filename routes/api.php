@@ -47,6 +47,7 @@ Route::prefix('v1')->group(function () {
         Route::post('business-places', [BusinessPlaceController::class, 'store']);
         Route::put('business-places/{id}', [BusinessPlaceController::class, 'update'])->whereNumber('id');
         Route::delete('business-places/{id}', [BusinessPlaceController::class, 'destroy'])->whereNumber('id');
+        Route::get('business-places/{id}/quote', [BusinessPlaceController::class, 'quote'])->whereNumber('id');
         Route::post('business-places/{id}/checkout', [PaymentController::class, 'checkoutPlace'])->whereNumber('id');
         Route::get('my/subscription', [SubscriptionController::class, 'mine']);
         Route::get('subscription/quote', [SubscriptionController::class, 'quote']);
