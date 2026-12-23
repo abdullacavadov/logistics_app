@@ -57,7 +57,7 @@ export default function BusinessPlaceCheckoutPage() {
               <div className="place-checkout-confirm">
                 <p>“Bank ödənişinə keç” düyməsinə basdıqda Kapital Bank ödəniş səhifəsinə yönləndiriləcəksiniz.</p>
                 <button type="button" className="primary-button" onClick={() => checkout.mutate()} disabled={checkout.isPending || quote.isFetching || !!promoError}><CreditCard size={17}/>{checkout.isPending ? 'Ödəniş sorğusu hazırlanır…' : 'Bank ödənişinə keç'}</button>
-                {checkout.isError && <small className="field-error">Bank ödənişini başlatmaq mümkün olmadı. Əvvəlki ödəniş sorğusunun statusunu yoxlayın.</small>}
+                {checkout.isError && <small className="field-error">{(checkout.error as any)?.response?.data?.error?.message ?? 'Bank ödənişini başlatmaq mümkün olmadı. Əvvəlki ödəniş sorğusunun statusunu yoxlayın.'}</small>}
               </div>
             </>}
           </section>
