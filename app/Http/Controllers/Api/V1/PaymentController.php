@@ -473,7 +473,12 @@ class PaymentController extends Controller
             if ($previousOrderPaid) {
                 $request->query->set('payment', (string) $context['pending_payment_id']);
                 $request->query->set('refresh', '1');
-                return $this->return($request, $bank, app(SubscriptionService::class));
+                $this->return($request, $bank, app(SubscriptionService::class));
+
+                return response()->json(['error' => [
+                    'code' => 'previous_payment_paid',
+                    'message' => 'Əvvəlki ödəniş bank tərəfindən təsdiqlənib və məkan abunəliyi aktivləşdirildi. Yeni ödənişə ehtiyac yoxdur.',
+                ]], 409);
             }
 
             $terminalUnpaidStatuses = ['Cancelled', 'Rejected', 'Refused', 'Expired', 'Declined', 'Voided', 'Errors'];
