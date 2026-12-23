@@ -447,7 +447,7 @@ class PaymentController extends Controller
 
             try {
                 $previousOrder = $bank->getOrderDetails((string) $context['pending_provider_order_id']);
-            } catch (\\Throwable $exception) {
+            } catch (\Throwable $exception) {
                 report(new RuntimeException('Previous business-place bank order could not be verified before repricing.'));
                 return response()->json(['error' => [
                     'code' => 'payment_verification_pending',
