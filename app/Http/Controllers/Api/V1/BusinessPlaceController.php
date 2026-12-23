@@ -45,8 +45,9 @@ class BusinessPlaceController extends Controller
         if (!$place || $place->status === 'deactivated') return response()->json(['error' => ['code' => 'place_not_found', 'message' => 'Məkan tapılmadı.']], 404);
         $country = DB::table('countries')->where('id', $place->country_id)->where('is_active', true)->first();
         $basePrice = (float) (DB::table('subscription_settings')->where('id', 1)->value('monthly_place_price') ?? 0);
+        if (!$country || $basePrice <= 0) return response()->json(['error' => ['code' => 'price_not_configured', 'message' => 'Məkan abunəliyinin aylıq qiyməti administrator tərəfindən təyin edilməyib.']], 503);
         $multiplier = (float) ($country->subscription_multiplier ?? 0);
-        if (!$country || $basePrice <= 0 || $multiplier <= 0) return response()->json(['error' => ['code' => 'price_not_configured', 'message' => 'Məkan abunəliyinin aylıq qiyməti və ölkə əmsalı administrator tərəfindən təyin edilməyib.']], 503);
+        if ($multiplier <= 0) return response()->json(['error' => ['code' => 'price_not_configured', 'message' => 'Məkan abunəliyinin aylıq qiyməti və ölkə əmsalı administrator tərəfindən təyin edilməyib.']], 503);
         $subtotal = round($basePrice * $multiplier, 2);
         $discounts = app(\App\Services\SubscriptionDiscountService::class)->calculate($country, $subtotal, $request->input('promo_code'), (int) $request->user()->id, 'business_place', $id);
         return response()->json(['data' => ['place_id' => $id, 'base_price_usd' => $basePrice, 'country_multiplier' => $multiplier, 'subtotal_usd' => $subtotal, ...$discounts, 'currency' => 'USD']]);
