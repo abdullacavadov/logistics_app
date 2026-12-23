@@ -26,9 +26,14 @@
 - [x] Redaktə düyməsində formaya scroll; URL validation xətalarını input altında göstərmək və xəta sahəsinə scroll etmək
 - [x] Məkan yaradıldıqdan sonra ayrıca checkout review səhifəsinə yönləndirmək; qiymət, avtomatik endirim və promokod təklifini göstərmək, bank səhifəsinə yalnız istifadəçi təsdiqi ilə keçmək
 - [x] Redaktə edilən məkanın DB koordinatlarını marker və xəritə mərkəzinə tətbiq etmək
+- [x] Məkan abunəliyi quote və checkout-da ölkə subscription_multiplier əmsalını qiymətə tətbiq etmək
+- [x] Endirim audience_type=country üçün ölkə ID-si və ISO2 formatlarını dəstəkləmək
+- [x] Checkout bank sifarişinə endirimdən sonra yekun məbləği göndərmək və köhnə qiymətli pending sifarişin səssiz təkrar istifadəsini bloklamaq
+- [x] Təkrar aylıq məkan charge-da ölkə əmsalı və avtomatik endirimi tətbiq etmək
+- [x] Checkout səhifəsində baza qiymət, ölkə əmsalı ilə subtotal və endirim məbləğlərini düzgün göstərmək
 - [ ] Lokal migration, backend və frontend build/test yoxlamaları
 
-**Cari texniki vəziyyət (2026-12-23):** İlk implementasiya və istifadəçi testindən sonra UI düzəlişləri GitHub `main` branch-ə commit olunub. Kateqoriya endpoint controller import xətası düzəldilib; ölkə/şəhər LoadForm tipli modal seçicidir, sosial platformalar brand icon dropdown-dan seçilir, xəritə markerini sürüşdürmək olur, koordinatlar input yox span kimi göstərilir. Məkan statusları semantik rəng alır; redaktədə forma və URL xətası sahəsinə scroll edilir; yaradılışdan sonra ayrıca qiymət/endirim/promokod checkout review səhifəsi açılır və bank keçidi istifadəçi təsdiqinə bağlanıb; redaktə zamanı DB koordinatları xəritə markerinə sinxronlanır. Lokal build/migration/payment testləri hələ təsdiqlənməyib; mərhələ `IN_PROGRESS` saxlanılır.
+**Cari texniki vəziyyət (2026-12-23):** İlk implementasiya və istifadəçi testindən sonra UI düzəlişləri GitHub `main` branch-ə commit olunub. Kateqoriya endpoint controller import xətası düzəldilib; ölkə/şəhər LoadForm tipli modal seçicidir, sosial platformalar brand icon dropdown-dan seçilir, xəritə markerini sürüşdürmək olur, koordinatlar input yox span kimi göstərilir. Məkan statusları semantik rəng alır; redaktədə forma və URL xətası sahəsinə scroll edilir; yaradılışdan sonra ayrıca qiymət/endirim/promokod checkout review səhifəsi açılır və bank keçidi istifadəçi təsdiqinə bağlanıb; redaktə zamanı DB koordinatları xəritə markerinə sinxronlanır. Ölkə əmsalı quote/checkout və recurring charge-da nəzərə alınır; country endirimi ölkə ID-si və ISO2 ilə uyğunlaşdırılır; checkout UI subtotal/endirim məbləğini əmsallı qiymətdən hesablayır. Əvvəlki fərqli qiymətli pending bank sifarişi avtomatik reuse edilmir, status reconciliation tələb olunur. Lokal build/migration/payment testləri hələ təsdiqlənməyib; mərhələ `IN_PROGRESS` saxlanılır.
 
 ### 2. OTP kodunu yenidən göndərmək problemi — `TODO`
 - [ ] OTP resend endpoint və frontend axınını yoxlamaq
