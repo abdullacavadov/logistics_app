@@ -22,7 +22,7 @@ class ChargeDueSubscriptions extends Command
         // Grace access is time-bounded even when an ambiguous/partial payment
         // has been paused for manual reconciliation and has no next poll time.
         DB::table('subscriptions')
-            ->where('kind', 'carrier')
+            ->whereIn('kind', ['carrier', 'business_place'])
             ->where('status', 'grace')
             ->where(function ($query) {
                 $query->whereNull('retry_until')->orWhere('retry_until', '<=', now());
@@ -36,7 +36,7 @@ class ChargeDueSubscriptions extends Command
             ]);
 
         $ids = DB::table('subscriptions')
-            ->where('kind', 'carrier')
+            ->whereIn('kind', ['carrier', 'business_place'])
             ->where('auto_renew', true)
             ->whereIn('status', ['active', 'grace'])
             ->whereNotNull('next_payment_at')
@@ -83,13 +83,18 @@ class ChargeDueSubscriptions extends Command
             }
 
             $user = DB::table('users')->where('id', $subscription->user_id)->first();
-            $country = $user?->country_id
-                ? DB::table('countries')->where('id', $user->country_id)->where('is_active', 1)->first()
+            $place = $subscription->kind === 'business_place' && $subscription->place_id
+                ? DB::table('business_places')->where('id', $subscription->place_id)->where('owner_id', $subscription->user_id)->first()
                 : null;
+            $countryId = $place?->country_id ?? $user?->country_id;
+            $country = $countryId ? DB::table('countries')->where('id', $countryId)->where('is_active', 1)->first() : null;
             $settings = DB::table('subscription_settings')->where('id', 1)->first();
+            $configuredPrice = $subscription->kind === 'business_place'
+                ? (float) ($settings->monthly_place_price ?? 0)
+                : (float) ($settings->monthly_base_price_usd ?? 0);
 
-            if (!$country || !$settings || (float) $settings->monthly_base_price_usd <= 0) {
-                return ['subscription' => $subscription, 'error' => 'Profile country or monthly price is not configured.'];
+            if (!$country || !$settings || $configuredPrice <= 0) {
+                return ['subscription' => $subscription, 'error' => 'Country or monthly subscription price is not configured.'];
             }
 
             $paymentMethod = $subscription->payment_method_id
@@ -101,8 +106,8 @@ class ChargeDueSubscriptions extends Command
                 return ['subscription' => $subscription, 'error' => 'No active saved card token is available.'];
             }
 
-            $basePrice = (float) $settings->monthly_base_price_usd;
-            $multiplier = (float) $country->subscription_multiplier;
+            $basePrice = $configuredPrice;
+            $multiplier = $subscription->kind === 'business_place' ? 1.0 : (float) $country->subscription_multiplier;
             if ($multiplier <= 0) {
                 return ['subscription' => $subscription, 'error' => 'Country subscription multiplier is invalid.'];
             }
@@ -176,7 +181,7 @@ class ChargeDueSubscriptions extends Command
                 'currency' => 'USD',
                 'language' => 'az',
                 'title' => (string) config('app.name'),
-                'description' => 'Carrier monthly subscription renewal',
+                'description' => $subscription->kind === 'business_place' ? 'Business place monthly subscription renewal' : 'Carrier monthly subscription renewal',
             ]);
 
             DB::table('payments')->where('id', $paymentId)->update([
