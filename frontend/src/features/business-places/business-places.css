@@ -105,3 +105,18 @@
 .app-shell[data-theme="dark"] .social-platform-menu button:hover {
     background: var(--surface-soft);
 }
+
+.business-place-checkout { max-width: 900px; }
+.place-checkout-summary, .place-checkout-promo { padding: 22px; margin-top: 18px; }
+.place-checkout-summary h3 { margin: 7px 0; }
+.place-checkout-summary p { margin: 0; color: var(--text-soft); font-size: 13px; }
+.place-checkout-price-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 13px 0; border-top: 1px solid var(--line); font-size: 13px; }
+.place-checkout-price-row:first-of-type { margin-top: 18px; }
+.place-checkout-discount { color: var(--green); }
+.place-checkout-total { margin-top: 8px; font-size: 15px; font-weight: 700; }
+.place-checkout-total strong { color: var(--primary); font-size: 20px; }
+.place-checkout-promo .data-field > span { display: flex; align-items: center; gap: 7px; }
+.place-promo-applied { display: block; margin-top: 9px; color: var(--green); }
+.place-checkout-confirm { display: grid; justify-items: start; gap: 12px; margin-top: 20px; }
+.place-checkout-confirm p { color: var(--text-soft); font-size: 13px; line-height: 1.5; }
+.place-checkout-confirm .primary-button { display: inline-flex; align-items: center; gap: 9px; }
