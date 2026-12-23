@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { MapPin, Plus, Trash2, CreditCard, ExternalLink } from 'lucide-react'
+import { Plus, Trash2, CreditCard } from 'lucide-react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { api } from '../../lib/api'
 import { useAuth } from '../auth/hooks/useAuth'
