@@ -643,7 +643,14 @@ class PaymentController extends Controller
         }
 
         $base = rtrim((string) config('services.frontend_url', config('app.url')), '/');
+        $paymentId = $request?->query('payment');
+        $isPlacePayment = is_numeric($paymentId) && DB::table('payments as p')
+            ->join('subscriptions as s', 's.id', '=', 'p.subscription_id')
+            ->where('p.id', (int) $paymentId)
+            ->where('s.kind', 'business_place')
+            ->exists();
+        $destination = $isPlacePayment ? '/my/business-places' : '/pricing-analytics';
 
-        return redirect()->away($base . '/pricing-analytics?payment=' . urlencode($status));
+        return redirect()->away($base . $destination . '?payment=' . urlencode($status));
     }
 }
