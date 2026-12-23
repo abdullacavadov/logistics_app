@@ -510,7 +510,7 @@ export default function BusinessPlacesPage() {
                                             >
                                                 Redaktə et
                                             </button>
-                                            <Link className="primary-button" to={`/my/business-places/checkout/${p.id}`}><CreditCard size={16} /> Abunəlik ödə / Yenilə</Link>
+                                            {p.subscription?.status === "active" ? <button className="primary-button" type="button" disabled><CreditCard size={16} /> Abunəlik aktivdir</button> : <Link className="primary-button" to={`/my/business-places/checkout/${p.id}`}><CreditCard size={16} /> Abunəlik ödə / Yenilə</Link>}
                                             <button
                                                 className="outline-action-danger"
                                                 type="button"
