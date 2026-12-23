@@ -7,7 +7,7 @@ use Illuminate\Validation\ValidationException;
 
 class SubscriptionDiscountService
 {
-    public function calculate(object $country, float $subtotal, ?string $promoCode = null, ?int $userId = null): array
+    public function calculate(object $country, float $subtotal, ?string $promoCode = null, ?int $userId = null, string $subscriptionKind = 'carrier'): array
     {
         $now = now();
         $hasPreviousSuccessfulPayment = $userId !== null && DB::table('payments')
@@ -17,7 +17,7 @@ class SubscriptionDiscountService
                 $query->select(DB::raw(1))
                     ->from('subscriptions as s')
                     ->whereColumn('s.id', 'payments.subscription_id')
-                    ->where('s.kind', 'carrier');
+                    ->where('s.kind', $subscriptionKind);
             })
             ->exists();
         $active = DB::table('discounts')->where('status', 'active')
