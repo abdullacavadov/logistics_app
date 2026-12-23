@@ -21,9 +21,10 @@
 - [x] Məkan üçün Kapital Bank checkout, promo/avtomatik endirim və ödəniş təsdiqindən sonra aktivləşmə axınını əlavə etmək
 - [x] Məkan abunəliyinin təkrar aylıq charge mexanizminə qoşulması
 - [x] Məkan redaktə UI-sı və mövcud bank checkout sorğusunu təhlükəsiz davam etdirmə
+- [x] Kateqoriya endpoint controller importunu düzəltmək; LoadForm ölkə/şəhər modal seçicisini, sosial platforma brand ikon dropdown-unu və sürüşdürülən xəritə markerini tətbiq etmək
 - [ ] Lokal migration, backend və frontend build/test yoxlamaları
 
-**Cari texniki vəziyyət (2026-12-23):** İlk implementasiya GitHub `main` branch-ə commit olunub. Məkan sahibi qeydiyyatı, obyekt kateqoriyaları, ölkə/şəhər, ünvan, xəritə markerindən lat/lng, telefon, optional email/social/website, sahibə məxsus CRUD, aylıq qiymət admin parametri, ilk ödəniş checkout-u və təkrar charge flow əlavə edilib. Lokal test/build aparılmayıb; mərhələ `IN_PROGRESS` saxlanılır.
+**Cari texniki vəziyyət (2026-12-23):** İlk implementasiya və istifadəçi testindən sonra UI düzəlişləri GitHub `main` branch-ə commit olunub. Kateqoriya endpoint controller import xətası düzəldilib; ölkə/şəhər LoadForm tipli modal seçicidir, sosial platformalar brand icon dropdown-dan seçilir, xəritə markerini sürüşdürmək olur, koordinatlar input yox span kimi göstərilir. Lokal build/migration/payment testləri hələ təsdiqlənməyib; mərhələ `IN_PROGRESS` saxlanılır.
 
 ### 2. OTP kodunu yenidən göndərmək problemi — `TODO`
 - [ ] OTP resend endpoint və frontend axınını yoxlamaq
