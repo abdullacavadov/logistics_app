@@ -29,6 +29,7 @@ class BusinessPlaceController extends Controller
             ->orderByDesc('bp.id')
             ->get(['bp.*', 'bc.name as category_name', 'c.name as country_name', 'l.name as city_name']);
         foreach ($places as $place) {
+            $place->socials = $place->socials ? json_decode($place->socials, true) : [];
             $place->subscription = DB::table('subscriptions')->where('kind', 'business_place')->where('place_id', $place->id)->orderByDesc('id')->first();
         }
         return response()->json(['data' => $places]);
@@ -56,6 +57,7 @@ class BusinessPlaceController extends Controller
         if ($data['location_id'] && !DB::table('locations')->where('id', $data['location_id'])->where('country_id', $data['country_id'])->exists()) {
             return response()->json(['error' => ['code' => 'location_country_mismatch', 'message' => 'Şəhər seçilmiş ölkəyə aid deyil.']], 422);
         }
+        $data['socials'] = isset($data['socials']) ? json_encode($data['socials'], JSON_UNESCAPED_UNICODE) : null;
         $id = DB::table('business_places')->insertGetId([
             ...$data,
             'owner_id' => $request->user()->id,
@@ -87,9 +89,11 @@ class BusinessPlaceController extends Controller
             'socials.*.url' => 'required|url|max:255',
             'website' => 'nullable|url|max:255',
         ]);
-        if (isset($data['location_id']) && $data['location_id'] && isset($data['country_id']) && !DB::table('locations')->where('id', $data['location_id'])->where('country_id', $data['country_id'])->exists()) {
+        $effectiveCountryId = $data['country_id'] ?? $place->country_id;
+        if (isset($data['location_id']) && $data['location_id'] && !DB::table('locations')->where('id', $data['location_id'])->where('country_id', $effectiveCountryId)->exists()) {
             return response()->json(['error' => ['code' => 'location_country_mismatch', 'message' => 'Şəhər seçilmiş ölkəyə aid deyil.']], 422);
         }
+        if (array_key_exists('socials', $data)) $data['socials'] = $data['socials'] ? json_encode($data['socials'], JSON_UNESCAPED_UNICODE) : null;
         DB::table('business_places')->where('id', $id)->update([...$data, 'updated_at' => now()]);
         return response()->json(['data' => DB::table('business_places')->where('id', $id)->first()]);
     }
