@@ -10,7 +10,7 @@ export type BusinessPlace = {
 }
 export type PlacePayload = Omit<BusinessPlace, 'id'|'status'|'subscription'|'category_name'|'country_name'|'city_name'>
 
-export type PlaceCheckoutQuote = { place_id:number; base_price_usd:number; automatic_discount_percent:number; promo_discount_percent:number; promo_code:string|null; discount_amount_usd:number; total:number; currency:'USD' }
+export type PlaceCheckoutQuote = { place_id:number; base_price_usd:number; country_multiplier:number; subtotal_usd:number; automatic_discount_percent:number; promo_discount_percent:number; promo_code:string|null; discount_amount_usd:number; total:number; currency:'USD' }
 
 export const businessPlacesApi = {
   async categories() { return (await api.get<{data:Array<{id:number;name:string}>}>('/business-place-categories')).data.data },
