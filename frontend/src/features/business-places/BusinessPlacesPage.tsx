@@ -1,8 +1,12 @@
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Plus, Trash2, CreditCard } from "lucide-react";
+import { Plus, Trash2, CreditCard, MapPin, Search, X, ChevronDown } from "lucide-react";
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import { faInstagram, faFacebook, faLinkedin, faYoutube, faTiktok, faXTwitter, faTelegram, faWhatsapp } from "@fortawesome/free-brands-svg-icons";
 import { Link, useSearchParams } from "react-router-dom";
-import { api } from "../../lib/api";
+import { catalogApi, type Country, type Location } from "../catalog/catalogApi";
+import "../loads/load-body-picker.css";
+import "./business-places.css";
 import { useAuth } from "../auth/hooks/useAuth";
 import { MyWorkspaceSidebar } from "../marketplace/components/MyWorkspaceSidebar";
 import { UnifiedTopbar } from "../marketplace/components/UnifiedTopbar";
@@ -12,7 +16,22 @@ import {
     type PlacePayload,
 } from "./businessPlacesApi";
 
-type CatalogItem = { id: number; name: string; iso2?: string };
+type SocialPlatform = { value: string; label: string; icon: typeof faInstagram };
+const SOCIAL_PLATFORMS: SocialPlatform[] = [
+    { value: "instagram", label: "Instagram", icon: faInstagram },
+    { value: "facebook", label: "Facebook", icon: faFacebook },
+    { value: "linkedin", label: "LinkedIn", icon: faLinkedin },
+    { value: "youtube", label: "YouTube", icon: faYoutube },
+    { value: "tiktok", label: "TikTok", icon: faTiktok },
+    { value: "twitter", label: "X", icon: faXTwitter },
+    { value: "telegram", label: "Telegram", icon: faTelegram },
+    { value: "whatsapp", label: "WhatsApp", icon: faWhatsapp },
+];
+type LeafletMarker = {
+    setLatLng: (p: [number, number]) => LeafletMarker;
+    remove: () => void;
+    on: (event: string, callback: (e: { target: { getLatLng: () => { lat: number; lng: number } } }) => void) => LeafletMarker;
+};
 type LeafletMap = {
     setView: (p: [number, number], z: number) => LeafletMap;
     on: (
@@ -27,12 +46,7 @@ type Leaflet = {
         url: string,
         opts: Record<string, unknown>,
     ) => { addTo: (m: LeafletMap) => void };
-    marker: (p: [number, number]) => {
-        addTo: (m: LeafletMap) => {
-            setLatLng: (p: [number, number]) => void;
-            remove: () => void;
-        };
-    };
+    marker: (p: [number, number], opts?: Record<string, unknown>) => LeafletMarker & { addTo: (m: LeafletMap) => LeafletMarker };
 };
 function getLeaflet(): Promise<Leaflet> {
     const w = window as unknown as { L?: Leaflet };
@@ -82,12 +96,15 @@ export default function BusinessPlacesPage() {
     });
     const countries = useQuery({
         queryKey: ["catalog", "countries"],
-        queryFn: async () =>
-            (await api.get<{ data: CatalogItem[] }>("/catalog/countries")).data
-                .data,
+        queryFn: catalogApi.countries,
     });
     const [countryId, setCountryId] = useState("");
     const [cityId, setCityId] = useState("");
+    const [placeModalStep, setPlaceModalStep] = useState<"country" | "city">("country");
+    const [placeModalCountry, setPlaceModalCountry] = useState<Country | null>(null);
+    const [placeModalSearch, setPlaceModalSearch] = useState("");
+    const [placeModalOpen, setPlaceModalOpen] = useState<"country" | "city" | null>(null);
+    const [socialDropdownIndex, setSocialDropdownIndex] = useState<number | null>(null);
     const [name, setName] = useState("");
     const [categoryId, setCategoryId] = useState("");
     const [description, setDescription] = useState("");
@@ -103,20 +120,24 @@ export default function BusinessPlacesPage() {
     const [mapError, setMapError] = useState("");
     const mapEl = useRef<HTMLDivElement>(null);
     const mapRef = useRef<LeafletMap | null>(null);
-    const markerRef = useRef<{
-        setLatLng: (p: [number, number]) => void;
-        remove: () => void;
-    } | null>(null);
+    const markerRef = useRef<LeafletMarker | null>(null);
     const cities = useQuery({
-        queryKey: ["catalog", "locations", countryId],
-        queryFn: async () =>
-            (
-                await api.get<{ data: CatalogItem[] }>("/catalog/locations", {
-                    params: { country_id: countryId, per_page: 100 },
-                })
-            ).data.data,
-        enabled: !!countryId,
+        queryKey: ["catalog", "locations", placeModalCountry?.id, placeModalSearch],
+        queryFn: () => catalogApi.locations(placeModalCountry!.id, placeModalSearch),
+        enabled: !!placeModalCountry && placeModalStep === "city",
     });
+    const countriesFiltered = useMemo(() => (countries.data ?? []).filter((x) => x.name.toLowerCase().includes(placeModalSearch.toLowerCase())), [countries.data, placeModalSearch]);
+    const citiesFiltered = useMemo(() => (cities.data ?? []).filter((x) => x.name.toLowerCase().includes(placeModalSearch.toLowerCase())), [cities.data, placeModalSearch]);
+    const selectedCountryName = (countries.data ?? []).find((x) => String(x.id) === countryId)?.name ?? "Ölkə seçin";
+    const selectedCityName = (cities.data ?? []).find((x) => String(x.id) === cityId)?.name ?? "Şəhər seçin";
+    const openPlacePicker = (step: "country" | "city") => {
+        setPlaceModalStep(step);
+        setPlaceModalCountry(step === "city" ? (countries.data ?? []).find((x) => String(x.id) === countryId) ?? null : null);
+        setPlaceModalSearch("");
+        setPlaceModalOpen(step);
+    };
+    const pickPlaceCountry = (country: Country) => { setPlaceModalCountry(country); setPlaceModalStep("city"); setPlaceModalSearch(""); };
+    const pickPlaceCity = (city: Location | null) => { if (!placeModalCountry) return; setCountryId(String(placeModalCountry.id)); setCityId(city ? String(city.id) : ""); setPlaceModalOpen(null); };
     useEffect(() => {
         if (!mapEl.current || mapRef.current) return;
         let cancelled = false;
@@ -132,10 +153,15 @@ export default function BusinessPlacesPage() {
                     { maxZoom: 18, attribution: "© OpenStreetMap" },
                 ).addTo(map);
                 mapRef.current = map;
-                markerRef.current = L.marker([
-                    Number(lat) || 40.4093,
-                    Number(lng) || 49.8671,
-                ]).addTo(map);
+                markerRef.current = L.marker(
+                    [Number(lat) || 40.4093, Number(lng) || 49.8671],
+                    { draggable: true },
+                ).addTo(map);
+                markerRef.current.on("dragend", (e) => {
+                    const point = e.target.getLatLng();
+                    setLat(point.lat.toFixed(7));
+                    setLng(point.lng.toFixed(7));
+                });
                 map.on("click", (e) => {
                     setLat(e.latlng.lat.toFixed(7));
                     setLng(e.latlng.lng.toFixed(7));
@@ -336,38 +362,11 @@ export default function BusinessPlacesPage() {
                                 </label>
                                 <label className="data-field">
                                     <span>Ölkə *</span>
-                                    <select
-                                        required
-                                        value={countryId}
-                                        onChange={(e) => {
-                                            setCountryId(e.target.value);
-                                            setCityId("");
-                                        }}
-                                    >
-                                        <option value="">Ölkə seçin</option>
-                                        {(countries.data ?? []).map((x) => (
-                                            <option key={x.id} value={x.id}>
-                                                {x.name}
-                                            </option>
-                                        ))}
-                                    </select>
+                                    <button type="button" className="load-place-trigger" onClick={() => openPlacePicker("country")}><MapPin size={17} /> {selectedCountryName} <Search size={16} /></button>
                                 </label>
                                 <label className="data-field">
                                     <span>Şəhər</span>
-                                    <select
-                                        value={cityId}
-                                        onChange={(e) =>
-                                            setCityId(e.target.value)
-                                        }
-                                        disabled={!countryId}
-                                    >
-                                        <option value="">Şəhər seçin</option>
-                                        {(cities.data ?? []).map((x) => (
-                                            <option key={x.id} value={x.id}>
-                                                {x.name}
-                                            </option>
-                                        ))}
-                                    </select>
+                                    <button type="button" className="load-place-trigger" disabled={!countryId} onClick={() => openPlacePicker("city")}><MapPin size={17} /> {selectedCityName} <Search size={16} /></button>
                                 </label>
                                 <label className="data-field">
                                     <span>Ünvan *</span>
@@ -428,32 +427,14 @@ export default function BusinessPlacesPage() {
                                 <span>Sosial şəbəkələr</span>
                                 {socials.map((s, i) => (
                                     <div className="data-form-flex" key={i}>
-                                        <select
-                                            aria-label="Platforma"
-                                            value={s.platform}
-                                            onChange={(e) =>
-                                                setSocials((v) =>
-                                                    v.map((x, j) =>
-                                                        j === i
-                                                            ? {
-                                                                  ...x,
-                                                                  platform:
-                                                                      e.target
-                                                                          .value,
-                                                              }
-                                                            : x,
-                                                    ),
-                                                )
-                                            }
-                                        >
-                                            <option value="instagram">Instagram</option>
-                                            <option value="facebook">Facebook</option>
-                                            <option value="linkedin">LinkedIn</option>
-                                            <option value="youtube">YouTube</option>
-                                            <option value="tiktok">TikTok</option>
-                                            <option value="twitter">Twitter</option>
-                                            <option value="telegram">Telegram</option>
-                                        </select>
+                                        <div className="social-platform-picker">
+                                            <button type="button" className="social-platform-trigger" aria-label="Platforma seçin" onClick={() => setSocialDropdownIndex(socialDropdownIndex === i ? null : i)}>
+                                                <FontAwesomeIcon icon={SOCIAL_PLATFORMS.find((p) => p.value === s.platform)?.icon ?? faInstagram} />
+                                                {SOCIAL_PLATFORMS.find((p) => p.value === s.platform)?.label ?? "Platform seçin"}
+                                                <ChevronDown size={15} />
+                                            </button>
+                                            {socialDropdownIndex === i && <div className="social-platform-menu">{SOCIAL_PLATFORMS.map((platform) => <button type="button" key={platform.value} onClick={() => { setSocials((v) => v.map((x, j) => j === i ? { ...x, platform: platform.value } : x)); setSocialDropdownIndex(null); }}><FontAwesomeIcon icon={platform.icon} /> {platform.label}</button>)}</div>}
+                                        </div>
                                         <input
                                             aria-label="Sosial link"
                                             type="url"
@@ -516,47 +497,7 @@ export default function BusinessPlacesPage() {
                                 />
                                 {mapError && <small>{mapError}</small>}
 
-                                <div className="data-form-grid">
-
-                                <label className="data-field">
-                                    <span>Enlik (lat) *</span>
-                                    <input
-                                        required
-                                        type="number"
-                                        step="any"
-                                        min="-90"
-                                        max="90"
-                                        value={lat}
-                                        onChange={(e) => {
-                                            setLat(e.target.value);
-                                            markerRef.current?.setLatLng([
-                                                Number(e.target.value),
-                                                Number(lng),
-                                            ]);
-                                        }}
-                                        readOnly
-                                    />
-                                </label>
-                                <label className="data-field">
-                                    <span>Uzunluq (lng) *</span>
-                                    <input
-                                        required
-                                        type="number"
-                                        step="any"
-                                        min="-180"
-                                        max="180"
-                                        value={lng}
-                                        onChange={(e) => {
-                                            setLng(e.target.value);
-                                            markerRef.current?.setLatLng([
-                                                Number(lat),
-                                                Number(e.target.value),
-                                            ]);
-                                        }}
-                                        disabled
-                                    />
-                                </label>
-                                </div>
+                                <div className="place-coordinates"><span><strong>Enlik (lat):</strong> {lat}</span><span><strong>Uzunluq (lng):</strong> {lng}</span></div>
                             </div>
                             {create.isError && (
                                 <p className="auth-error">
@@ -703,6 +644,18 @@ export default function BusinessPlacesPage() {
                         </section>
                     </section>
                 </main>
+            {placeModalOpen && (
+                <div className="load-modal-backdrop" onMouseDown={(e) => { if (e.target === e.currentTarget) setPlaceModalOpen(null); }}>
+                    <section className="load-place-modal" role="dialog" aria-modal="true" aria-labelledby="place-modal-title">
+                        <header><div><h3 id="place-modal-title">{placeModalStep === "country" ? "Ölkə seçin" : (placeModalCountry?.name ?? "Şəhər seçin")}</h3><p>Əvvəl ölkə, sonra şəhər seçin</p></div><button type="button" onClick={() => setPlaceModalOpen(null)} aria-label="Bağla"><X /></button></header>
+                        <label className="load-modal-search"><Search size={18} /><input autoFocus value={placeModalSearch} onChange={(e) => setPlaceModalSearch(e.target.value)} placeholder={placeModalStep === "country" ? "Ölkə axtar…" : "Şəhər axtar…"} /></label>
+                        <div className="load-modal-list">
+                            {placeModalStep === "country" ? countriesFiltered.map((country) => <button type="button" key={country.id} onClick={() => pickPlaceCountry(country)}><img src={country.iso2 ? `https://flagcdn.com/w40/${country.iso2.toLowerCase()}.png` : ""} alt="" /> {country.name}</button>) : cities.isLoading ? <p>Şəhərlər yüklənir…</p> : <><button type="button" onClick={() => pickPlaceCity(null)}>Şəhər göstərilməsin</button>{citiesFiltered.map((city) => <button type="button" key={city.id} onClick={() => pickPlaceCity(city)}>{city.name}</button>)}</>}
+                        </div>
+                        {placeModalStep === "city" && <button type="button" className="load-modal-back" onClick={() => { setPlaceModalStep("country"); setPlaceModalCountry(null); setPlaceModalSearch(""); }}>Ölkə siyahısına qayıt</button>}
+                    </section>
+                </div>
+            )}
             </div>
         </div>
     );
