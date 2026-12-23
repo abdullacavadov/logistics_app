@@ -361,6 +361,7 @@ export default function RegisterPage() {
                                 <option value="shipper">Yük sahibi</option>
                                 <option value="carrier">Daşıyıcı</option>
                                 <option value="forwarder">Ekspeditor</option>
+                                <option value="business_owner">Məkan sahibi (mağaza, otel, YDM və s.)</option>
                             </select>
                             {fieldErrors.role && (
                                 <small className="auth-error" role="alert">
