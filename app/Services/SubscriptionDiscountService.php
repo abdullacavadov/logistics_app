@@ -28,7 +28,7 @@ class SubscriptionDiscountService
         $automatic = (clone $active)->where('discount_type', 'automatic')
             ->where(function ($q) use ($country) {
                 $q->where('audience_type', 'all')
-                    ->orWhere(fn ($countryQuery) => $countryQuery->where('audience_type', 'country')->whereRaw('UPPER(audience_value) = ?', [strtoupper((string) $country->iso2)]))
+                    ->orWhere(fn ($countryQuery) => $countryQuery->where('audience_type', 'country')->where(function ($audience) use ($country) { $audience->whereRaw('UPPER(audience_value) = ?', [strtoupper((string) $country->iso2)])->orWhere('audience_value', (string) $country->id); }))
                     ->orWhere(fn ($continentQuery) => $continentQuery->where('audience_type', 'continent')->whereRaw('LOWER(audience_value) = ?', [strtolower((string) ($country->continent ?? ''))]))
                     ->orWhere(fn ($regionQuery) => $regionQuery->where('audience_type', 'region')->whereRaw('LOWER(audience_value) = ?', [strtolower((string) ($country->region ?? ''))]));
             })->orderByDesc('discount_percent')->first();
@@ -47,7 +47,7 @@ class SubscriptionDiscountService
                 ->whereRaw('UPPER(promo_code) = ?', [strtoupper(trim($promoCode))])
                 ->where(function ($q) use ($country) {
                     $q->where('audience_type', 'all')
-                        ->orWhere(fn ($x) => $x->where('audience_type', 'country')->whereRaw('UPPER(audience_value) = ?', [strtoupper((string) $country->iso2)]))
+                        ->orWhere(fn ($x) => $x->where('audience_type', 'country')->where(function ($audience) use ($country) { $audience->whereRaw('UPPER(audience_value) = ?', [strtoupper((string) $country->iso2)])->orWhere('audience_value', (string) $country->id); }))
                         ->orWhere(fn ($x) => $x->where('audience_type', 'continent')->whereRaw('LOWER(audience_value) = ?', [strtolower((string) ($country->continent ?? ''))]))
                         ->orWhere(fn ($x) => $x->where('audience_type', 'region')->whereRaw('LOWER(audience_value) = ?', [strtolower((string) ($country->region ?? ''))]));
                 })->first();
