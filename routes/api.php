@@ -33,6 +33,7 @@ Route::prefix('v1')->group(function () {
     Route::get('offers', [VehicleOfferController::class, 'index'])->middleware('throttle:60,1');
     Route::get('routes', [CarrierRouteController::class, 'index'])->middleware('throttle:60,1');
     Route::get('subscription-plans', [SubscriptionController::class, 'plans'])->middleware('throttle:60,1');
+    Route::get('business-place-categories', [BusinessPlaceController::class, 'categories'])->middleware('throttle:60,1');
     Route::get('payments/kapital/return', [PaymentController::class, 'return'])->name('kapital.payment.return')->middleware('throttle:30,1');
 
     Route::middleware(['auth:sanctum', EnsurePhoneIsVerified::class, 'throttle:60,1'])->group(function () {
@@ -41,6 +42,11 @@ Route::prefix('v1')->group(function () {
         Route::post('notifications/{id}/read', [NotificationController::class, 'markRead']);
         Route::post('auth/logout', [AuthController::class, 'logout']);
         Route::get('my/loads', [LoadController::class, 'mine']);
+        Route::get('my/business-places', [BusinessPlaceController::class, 'mine']);
+        Route::post('business-places', [BusinessPlaceController::class, 'store']);
+        Route::put('business-places/{id}', [BusinessPlaceController::class, 'update'])->whereNumber('id');
+        Route::delete('business-places/{id}', [BusinessPlaceController::class, 'destroy'])->whereNumber('id');
+        Route::post('business-places/{id}/checkout', [PaymentController::class, 'checkoutPlace'])->whereNumber('id');
         Route::get('my/subscription', [SubscriptionController::class, 'mine']);
         Route::get('subscription/quote', [SubscriptionController::class, 'quote']);
         Route::get('subscription/payments', [SubscriptionController::class, 'paymentHistory']);
