@@ -16,6 +16,7 @@ import SubscriptionPage from '../features/subscriptions/SubscriptionPage'
 import AdminSubscriptionPlansPage from '../features/subscriptions/AdminSubscriptionPlansPage'
 import AssignmentsPage from '../features/assignments/AssignmentsPage'
 import DriverOffersPage from '../features/assignments/DriverOffersPage'
+import BusinessPlacesPage from '../features/business-places/BusinessPlacesPage'
 
 export function AppRouter() {
   return (
@@ -36,8 +37,9 @@ export function AppRouter() {
       <Route path="/my/assignments" element={<RequireAuth><AssignmentsPage /></RequireAuth>} />
       <Route path="/drivers/offers" element={<RequireAuth><DriverOffersPage /></RequireAuth>} />
       <Route path="/pricing-analytics" element={<SubscriptionPage />} />
+      <Route path="/my/business-places" element={<RequireAuth><BusinessPlacesPage /></RequireAuth>} />
       <Route path="/admin/subscription-plans" element={<RequireAuth><AdminSubscriptionPlansPage /></RequireAuth>} />
-      {Object.values(pagePaths).filter((path) => path !== '/loads/map' && path !== '/my/loads' && path !== '/my/offers' && path !== '/my/routes' && path !== '/my/vehicles' && path !== '/my/assignments' && path !== '/pricing-analytics').map((path) => (
+      {Object.values(pagePaths).filter((path) => path !== '/loads/map' && path !== '/my/loads' && path !== '/my/offers' && path !== '/my/routes' && path !== '/my/vehicles' && path !== '/my/assignments' && path !== '/pricing-analytics' && path !== '/my/business-places').map((path) => (
         <Route key={path} path={path} element={<MarketplacePage />} />
       ))}
       <Route path="*" element={<Navigate to="/" replace />} />
