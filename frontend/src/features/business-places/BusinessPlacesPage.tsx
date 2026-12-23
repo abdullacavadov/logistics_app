@@ -627,10 +627,10 @@ export default function BusinessPlacesPage() {
                                         type="text"
                                         placeholder="https://example.com"
                                         value={website}
-                                        onChange={(e) =>
+                                        onChange={(e) => {
                                             setWebsite(e.target.value);
                                             if (urlErrors.website) setUrlErrors((v) => ({ ...v, website: "" }));
-                                        }
+                                        }}
                                     />
                                     {urlErrors.website && <small className="field-error">{urlErrors.website}</small>}
                                 </label>
@@ -730,19 +730,10 @@ export default function BusinessPlacesPage() {
                                             type="text"
                                             placeholder="https://…"
                                             value={s.url}
-                                            onChange={(e) =>
-                                                setSocials((v) =>
-                                                    v.map((x, j) =>
-                                                        j === i
-                                                            ? {
-                                                                  ...x,
-                                                                  url: e.target.value,
-                                                              }
-                                                            : x,
-                                                    ),
-                                                );
+                                            onChange={(e) => {
+                                                setSocials((v) => v.map((x, j) => j === i ? { ...x, url: e.target.value } : x));
                                                 if (urlErrors.socials) setUrlErrors((v) => ({ ...v, socials: "" }));
-                                            }
+                                            }}
                                         />
                                         <button
                                             type="button"
