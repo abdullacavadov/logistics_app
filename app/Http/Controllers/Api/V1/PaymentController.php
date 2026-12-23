@@ -395,7 +395,11 @@ class PaymentController extends Controller
             $pending = DB::table('payments')->where('user_id', $user->id)->whereIn('status', ['initiated','processing'])
                 ->whereExists(fn ($q) => $q->select(DB::raw(1))->from('subscriptions as s')->whereColumn('s.id', 'payments.subscription_id')->where('s.kind', 'business_place')->where('s.place_id', $place->id))
                 ->orderByDesc('id')->lockForUpdate()->first();
-            if ($pending) return ['error' => 'pending'];
+            if ($pending) return [
+                'error' => 'pending', 'pending_payment_id' => $pending->id,
+                'pending_checkout_url' => $pending->checkout_url, 'pending_provider_order_id' => $pending->provider_order_id,
+                'pending_provider_password' => $pending->provider_order_password_encrypted, 'pending_amount' => $pending->amount,
+            ];
             $subscriptionId = DB::table('subscriptions')->insertGetId([
                 'user_id' => $user->id, 'kind' => 'business_place', 'place_id' => $place->id,
                 'country_id' => $country->id, 'plan_id' => null, 'status' => 'payment_pending',
@@ -416,7 +420,17 @@ class PaymentController extends Controller
             return ['payment_id' => $paymentId];
         });
         if (($context['error'] ?? null) === 'active') return response()->json(['error' => ['code' => 'subscription_active', 'message' => 'Bu məkanın aktiv abunəliyi var.']], 409);
-        if (($context['error'] ?? null) === 'pending') return response()->json(['error' => ['code' => 'payment_pending', 'message' => 'Bu məkan üçün əvvəlki ödəniş sorğusu hələ yekunlaşmayıb.']], 409);
+        if (($context['error'] ?? null) === 'pending') {
+            if (!empty($context['pending_checkout_url']) && !empty($context['pending_provider_order_id']) && !empty($context['pending_provider_password'])) {
+                try {
+                    $url = $bank->buildHppUrl((string) $context['pending_checkout_url'], (string) $context['pending_provider_order_id'], Crypt::decryptString((string) $context['pending_provider_password']));
+                    return response()->json(['data' => ['payment_id' => $context['pending_payment_id'], 'checkout_url' => $url, 'amount' => (float) $context['pending_amount'], 'currency' => 'USD']]);
+                } catch (\\Throwable $exception) {
+                    report(new RuntimeException('Stored business place checkout details could not be restored.'));
+                }
+            }
+            return response()->json(['error' => ['code' => 'payment_pending', 'message' => 'Bu məkan üçün əvvəlki ödəniş sorğusu yekunlaşmayıb. Təkrar sifariş yaratmamaq üçün bank statusu yoxlanmalıdır.']], 409);
+        }
         $paymentId = (int) $context['payment_id'];
         try {
             $order = $bank->createOrder([
