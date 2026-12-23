@@ -685,6 +685,28 @@ class PaymentController extends Controller
             return $this->redirectToFrontend('verification_pending', $request);
         }
 
+        if ($isPaid && str_contains((string) ($payment->failure_reason ?? ''), 'Locally superseded by a replacement checkout')) {
+            // A superseded HPP order can still be paid at the bank. Record the verified
+            // payment for manual refund/reconciliation, but do not apply a second subscription period.
+            DB::table('payments')->where('id', $payment->id)->update([
+                'status' => 'processing',
+                'provider_status' => $status,
+                'provider_txn_id' => data_get($order, 'trans.0.actionId')
+                    ?? data_get($order, 'trans.0.ridByPmo'),
+                'failure_reason' => 'Late payment received for a locally superseded checkout. Subscription period was not applied; manual refund/reconciliation required.',
+                'next_retry_at' => null,
+                'updated_at' => now(),
+            ]);
+
+            DB::table('subscriptions')->where('id', $payment->subscription_id)->update([
+                'next_payment_at' => null,
+                'last_payment_status' => 'manual_reconciliation_required',
+                'updated_at' => now(),
+            ]);
+
+            return $this->redirectToFrontend('verification_pending', $request);
+        }
+
         if ($isPaid) {
             $storedTokenId = data_get($order, 'storedTokens.0.id');
 
