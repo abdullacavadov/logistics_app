@@ -1,0 +1,90 @@
+# YolDaş / LogisticsApp — Roadmap
+
+> Bu fayl layihənin iş planının əsas mənbəyidir. Hər yeni işə başlamazdan əvvəl oxunmalı, iş tamamlandıqda isə statusu və nəticəsi burada yenilənməlidir.
+>
+> **Son yenilənmə:** 2026-12-23  
+> **İş qaydası:** Mərhələlər verilmiş ardıcıllıqla icra olunur. İş yalnız kod dəyişiklikləri edildikdə və mümkün yoxlamalar aparıldıqda `DONE` kimi işarələnir. Test istifadəçi tərəfindən tələb olunursa, lokal yoxlama nəticəsi ayrıca qeyd edilir.
+
+## Statuslar
+- `TODO` — başlanmayıb
+- `IN_PROGRESS` — üzərində işlənir
+- `DONE` — tamamlanıb
+- `BLOCKED` — maneə var; səbəb qeyd edilməlidir
+
+## İş planı
+
+### 1. Məkan yaratmaq və aylıq abunəlik — `IN_PROGRESS`
+- [ ] Məkan yaratma funksiyasının mövcud backend/frontend vəziyyətini yoxlamaq
+- [ ] Məkan üçün məlumat modeli, CRUD və validasiyanı tamamlamaq
+- [ ] Məkan abunəliyinin aylıq planını və ödəniş/aktivlik məntiqini tətbiq etmək
+- [ ] UI, icazələr və abunəlik statuslarını uyğunlaşdırmaq
+- [ ] Lokal yoxlama və nəticəni qeyd etmək
+
+### 2. OTP kodunu yenidən göndərmək problemi — `TODO`
+- [ ] OTP resend endpoint və frontend axınını yoxlamaq
+- [ ] Müddət, limit, əvvəlki kodun etibarsızlaşdırılması və SMS göndərişini yoxlamaq
+- [ ] Xətaları istifadəçiyə uyğun mesajlarla göstərmək
+- [ ] Sınaq və nəticəni qeyd etmək
+
+### 3. Profil məlumatlarının yenilənməsi — `TODO`
+- [ ] Backend profil update endpoint-i və icazələri yoxlamaq
+- [ ] Frontend forması, validasiya və uğur/xəta mesajlarını hazırlamaq
+- [ ] Məlumatların təhlükəsiz saxlanmasını və yenidən yüklənməsini yoxlamaq
+
+### 4. WhatsApp Web-dən scraping/import — `TODO`
+- [ ] İstifadə ssenarisini və məlumat mənbəyini dəqiqləşdirmək
+- [ ] Mesajlardan yük/marşrut məlumatını çıxarma və strukturlaşdırma
+- [ ] Dublikatların aşkarlanması və istifadəçi təsdiqi axını
+- [ ] Məxfilik, razılıq və WhatsApp platforma qaydalarını nəzərə almaq
+- [ ] İdxal nəticələrinin yoxlanması
+
+### 5. Sənədlər və bilik bazası səhifələri — `TODO`
+- [ ] Səhifələrin strukturu və idarəetmə üsulunu müəyyənləşdirmək
+- [ ] Sənəd/bilik bazası siyahısı, kateqoriyalar və axtarış
+- [ ] Kontentə baxış və uyğun admin idarəetməsi
+- [ ] UI və mobil görünüşü yoxlamaq
+
+### 6. Saytın tərcüməsi və multilang — `TODO`
+- [ ] Dil seçimi və tətbiq üzrə dilin yadda saxlanması
+- [ ] Frontend statik mətnlərini translation sisteminə keçirmək
+- [ ] Backend validation və sistem mesajlarını lokallaşdırmaq
+- [ ] Dinamik kontent üçün dil strategiyasını müəyyənləşdirmək
+- [ ] Bütün səhifələrdə dil dəyişməsini yoxlamaq
+
+### 7. Backend testləri — `TODO`
+- [ ] Əsas API, auth, permission, CRUD, subscription və payment testlərini yazmaq
+- [ ] Validation və error response testləri
+- [ ] Matching və kritik biznes məntiqi testləri
+- [ ] Testləri lokalda işlətmək və nəticələri qeyd etmək
+
+### 8. Frontend responsivlik testləri — `TODO`
+- [ ] Mobil, tablet və desktop ölçülərində əsas səhifələri yoxlamaq
+- [ ] Formlar, cədvəllər, modallar, sidebar və topbar responsivliyi
+- [ ] Overflow, layout və interaktiv element problemlərini düzəltmək
+- [ ] Yoxlama nəticəsini qeyd etmək
+
+### 9. Production hazırlığı və deploy — `TODO`
+- [ ] Production environment və secrets konfiqurasiyası
+- [ ] Database migration/backup və deploy proseduru
+- [ ] Payment və SMS provayderlərinin production parametrləri
+- [ ] HTTPS, təhlükəsizlik, logging, monitoring və error handling
+- [ ] Build, smoke test və deploy checklist
+- [ ] Deploy nəticəsi və rollback planını qeyd etmək
+
+## Layihə üzrə daimi UI/UX qaydaları
+- Bütün səhifələrdə sidebar və topbar eyni quruluşda olmalıdır.
+- Səhifə açıldıqda uyğun sidebar elementi (və ya ana bölmə) active olmalıdır.
+- Topbar: səhifə adı, dil dropdown-u, saved/favorites, notifications, theme, profil adı və profil dropdown-u.
+- Valyuta seçimi olmayacaq; bütün qiymətlər USD ilə göstəriləcək.
+
+## Tamamlanmış işlərin qeydi
+| Tarix | Mərhələ | Nəticə | Yoxlama |
+|---|---|---|---|
+| — | — | Hələ qeyd yoxdur | — |
+
+## Yeniləmə qaydası
+Hər mərhələ tamamlananda:
+1. Statusu `DONE` et və alt tapşırıqları işarələ.
+2. Tamamlanma tarixini və qısa texniki nəticəni “Tamamlanmış işlərin qeydi” cədvəlinə əlavə et.
+3. Test nəticəsini, varsa, qeyd et; yoxlanmamış hissələri tamamlanmış kimi göstərmə.
+4. Növbəti mərhələnin statusunu `IN_PROGRESS` et.
