@@ -28,9 +28,11 @@ class BusinessPlaceController extends Controller
             ->where('bp.owner_id', $request->user()->id)
             ->orderByDesc('bp.id')
             ->get(['bp.*', 'bc.name as category_name', 'c.name as country_name', 'l.name as city_name']);
+        $placePrice = (float) (DB::table('subscription_settings')->where('id', 1)->value('monthly_place_price') ?? 0);
         foreach ($places as $place) {
             $place->socials = $place->socials ? json_decode($place->socials, true) : [];
             $place->subscription = DB::table('subscriptions')->where('kind', 'business_place')->where('place_id', $place->id)->orderByDesc('id')->first();
+            $place->monthly_price_usd = $place->subscription->monthly_price_usd ?? $placePrice;
         }
         return response()->json(['data' => $places]);
     }
