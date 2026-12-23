@@ -63,6 +63,7 @@ return new class extends Migration {
             Schema::table('subscriptions', function (Blueprint $table) {
                 $table->unsignedBigInteger('place_id')->nullable()->after('kind');
                 $table->index(['kind', 'place_id', 'status'], 'subscriptions_place_status_idx');
+                $table->foreign('place_id', 'subscriptions_place_id_foreign')->references('id')->on('business_places')->nullOnDelete();
             });
         }
 
@@ -83,6 +84,7 @@ return new class extends Migration {
         if (Schema::hasColumn('subscriptions', 'place_id')) {
             Schema::table('subscriptions', function (Blueprint $table) {
                 $table->dropIndex('subscriptions_place_status_idx');
+                $table->dropForeign('subscriptions_place_id_foreign');
                 $table->dropColumn('place_id');
             });
         }
