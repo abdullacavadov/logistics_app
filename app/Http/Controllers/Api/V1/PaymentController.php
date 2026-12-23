@@ -387,30 +387,39 @@ class PaymentController extends Controller
             return response()->json(['error' => ['code' => 'price_not_configured', 'message' => 'Məkan abunəliyinin aylıq qiyməti administrator tərəfindən təyin edilməyib.']], 503);
         }
         $discounts = app(SubscriptionDiscountService::class)->calculate($country, $basePrice, $request->input('promo_code'), (int) $user->id, 'business_place', (int) $place->id);
+        $multiplier = (float) ($country->subscription_multiplier ?? 0);
+        if ($multiplier <= 0) return response()->json(['error' => ['code' => 'price_not_configured', 'message' => 'Ölkə abunəlik əmsalı düzgün təyin edilməyib.']], 503);
+        $subtotal = round($basePrice * $multiplier, 2);
+        $discounts = app(SubscriptionDiscountService::class)->calculate($country, $subtotal, $request->input('promo_code'), (int) $user->id, 'business_place', (int) $place->id);
         $amount = $discounts['total'];
-        $context = DB::transaction(function () use ($user, $place, $country, $basePrice, $amount, $discounts, $settings) {
+        $context = DB::transaction(function () use ($user, $place, $country, $basePrice, $multiplier, $subtotal, $amount, $discounts, $settings) {
             DB::table('users')->where('id', $user->id)->lockForUpdate()->first();
             $paid = DB::table('subscriptions')->where('user_id', $user->id)->where('kind', 'business_place')->where('place_id', $place->id)->whereIn('status', ['active','cancelled'])->where('ends_at', '>=', now())->exists();
             if ($paid) return ['error' => 'active'];
             $pending = DB::table('payments')->where('user_id', $user->id)->whereIn('status', ['initiated','processing'])
                 ->whereExists(fn ($q) => $q->select(DB::raw(1))->from('subscriptions as s')->whereColumn('s.id', 'payments.subscription_id')->where('s.kind', 'business_place')->where('s.place_id', $place->id))
                 ->orderByDesc('id')->lockForUpdate()->first();
-            if ($pending) return [
+            if ($pending) {
+                $samePendingPrice = abs((float) $pending->amount - $amount) < 0.005
+                    && strtoupper(trim((string) ($pending->promo_code ?? ''))) === strtoupper(trim((string) ($discounts['promo_code'] ?? '')));
+                if (!$samePendingPrice) return ['error' => 'pending_price_mismatch'];
+                return [
                 'error' => 'pending', 'pending_payment_id' => $pending->id,
                 'pending_checkout_url' => $pending->checkout_url, 'pending_provider_order_id' => $pending->provider_order_id,
                 'pending_provider_password' => $pending->provider_order_password_encrypted, 'pending_amount' => $pending->amount,
             ];
+            }
             $subscriptionId = DB::table('subscriptions')->insertGetId([
                 'user_id' => $user->id, 'kind' => 'business_place', 'place_id' => $place->id,
                 'country_id' => $country->id, 'plan_id' => null, 'status' => 'payment_pending',
-                'auto_renew' => false, 'base_monthly_price_usd' => $basePrice, 'country_multiplier' => 1,
+                'auto_renew' => false, 'base_monthly_price_usd' => $basePrice, 'country_multiplier' => $multiplier,
                 'monthly_price_usd' => $amount, 'failed_payment_attempts' => 0,
                 'created_at' => now(), 'updated_at' => now(),
             ]);
             $paymentId = DB::table('payments')->insertGetId([
                 'subscription_id' => $subscriptionId, 'user_id' => $user->id, 'order_id' => (string) Str::uuid(),
                 'amount' => $amount, 'currency' => 'USD', 'status' => 'initiated', 'period_applied' => false,
-                'base_amount_usd' => $basePrice, 'country_multiplier' => 1, 'subtotal_amount_usd' => $basePrice,
+                'base_amount_usd' => $basePrice, 'country_multiplier' => $multiplier, 'subtotal_amount_usd' => $subtotal,
                 'automatic_discount_percent' => $discounts['automatic_discount_percent'], 'promo_discount_percent' => $discounts['promo_discount_percent'],
                 'discount_amount_usd' => $discounts['discount_amount_usd'], 'promo_code' => $discounts['promo_code'],
                 'usd_to_azn' => (float) ($settings->usd_to_azn ?? 1.7), 'country_id' => $country->id,
@@ -420,6 +429,7 @@ class PaymentController extends Controller
             return ['payment_id' => $paymentId];
         });
         if (($context['error'] ?? null) === 'active') return response()->json(['error' => ['code' => 'subscription_active', 'message' => 'Bu məkanın aktiv abunəliyi var.']], 409);
+        if (($context['error'] ?? null) === 'pending_price_mismatch') return response()->json(['error' => ['code' => 'previous_payment_price_mismatch', 'message' => 'Əvvəlki bank sifarişi fərqli məbləğlə yaradılıb. Təhlükəsizlik üçün yeni endirimli sifariş açılmadı. Əvvəlki bank sifarişinin statusu yoxlanıb bağlanmalıdır.']], 409);
         if (($context['error'] ?? null) === 'pending') {
             if (!empty($context['pending_checkout_url']) && !empty($context['pending_provider_order_id']) && !empty($context['pending_provider_password'])) {
                 try {
