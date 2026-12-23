@@ -6,7 +6,7 @@ export type BusinessPlace = {
   country_id: number; country_name?: string; location_id?: number | null; city_name?: string | null
   address: string; lat: number | string; lng: number | string; phone: string; email?: string | null
   socials?: PlaceSocial[] | null; website?: string | null; status: string
-  subscription?: { status: string; ends_at?: string | null; monthly_price_usd?: number | string | null } | null
+  subscription?: { status: string; ends_at?: string | null; monthly_price_usd?: number | string | null } | null; monthly_price_usd?: number | string
 }
 export type PlacePayload = Omit<BusinessPlace, 'id'|'status'|'subscription'|'category_name'|'country_name'|'city_name'>
 
