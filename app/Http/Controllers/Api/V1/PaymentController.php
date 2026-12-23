@@ -258,12 +258,32 @@ class PaymentController extends Controller
                     return $this->checkout($request, $bank);
                 }
 
-                return response()->json([
-                    'error' => [
-                        'code' => 'previous_bank_order_still_open',
-                        'message' => 'Əvvəlki bank sifarişi hələ aktivdir və ödəniş qəbul edə bilər. Təkrar ödənişin qarşısını almaq üçün yeni sifariş yalnız bank əvvəlki sifarişi ləğv etdikdən və ya müddəti bitdikdən sonra açıla bilər.',
-                    ],
-                ], 409);
+                // Local supersession does not cancel the HPP order at Kapital Bank.
+                // The old order may still be paid; retain its bank identifiers/status for audit
+                // and route any late payment to manual support/refund reconciliation.
+                DB::transaction(function () use ($checkoutContext, $previousStatus) {
+                    DB::table('payments')->where('id', $checkoutContext['existing_payment_id'])->update([
+                        'status' => 'failed',
+                        'provider_status' => $previousStatus,
+                        'failure_reason' => 'Locally superseded by a replacement checkout after price/promo change. The old Kapital Bank HPP order may still accept payment; manual refund/reconciliation is required if it is paid later.',
+                        'updated_at' => now(),
+                    ]);
+
+                    DB::table('subscriptions')
+                        ->where('id', function ($query) use ($checkoutContext) {
+                            $query->select('subscription_id')
+                                ->from('payments')
+                                ->where('id', $checkoutContext['existing_payment_id']);
+                        })
+                        ->where('status', 'payment_pending')
+                        ->update([
+                            'status' => 'payment_failed',
+                            'updated_at' => now(),
+                        ]);
+                });
+
+                // Re-run checkout to create a fresh bank order at the current price.
+                return $this->checkout($request, $bank);
             }
 
             if (
@@ -503,13 +523,23 @@ class PaymentController extends Controller
                 return $this->checkoutPlace($request, $placeId, $bank);
             }
 
-            return response()->json(['error' => [
-                'code' => 'previous_bank_order_still_open',
-                'message' => 'Əvvəlki bank sifarişi hələ ödəniş qəbul edə bilər. Yeni endirimli sifariş yaratmazdan əvvəl əvvəlki sifariş bank tərəfindən bağlanmalı və ya müddəti bitməlidir.',
-                'previous_payment_amount' => (float) $context['pending_amount'],
-                'new_payment_amount' => $amount,
-                'provider_status' => $previousStatus,
-            ]], 409);
+            // DB status change does not cancel the HPP order at Kapital Bank.
+            // Keep the provider order ID/status for audit; a late payment is a manual
+            // refund/reconciliation case, while the user receives a new checkout now.
+            DB::transaction(function () use ($context, $previousStatus) {
+                DB::table('payments')->where('id', $context['pending_payment_id'])->update([
+                    'status' => 'failed',
+                    'provider_status' => $previousStatus,
+                    'failure_reason' => 'Locally superseded by a replacement checkout after price/promo change. The old Kapital Bank HPP order may still accept payment; manual refund/reconciliation is required if it is paid later.',
+                    'updated_at' => now(),
+                ]);
+
+                DB::table('subscriptions')->where('id', $context['pending_subscription_id'])
+                    ->where('status', 'payment_pending')
+                    ->update(['status' => 'payment_failed', 'updated_at' => now()]);
+            });
+
+            return $this->checkoutPlace($request, $placeId, $bank);
         }
         if (($context['error'] ?? null) === 'pending') {
             if (!empty($context['pending_checkout_url']) && !empty($context['pending_provider_order_id']) && !empty($context['pending_provider_password'])) {
