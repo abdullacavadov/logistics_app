@@ -433,7 +433,7 @@ class PaymentController extends Controller
                 'provider_status' => $order['status'] ?? 'Preparing', 'checkout_url' => $order['hppUrl'], 'status' => 'processing', 'updated_at' => now(),
             ]);
             return response()->json(['data' => ['payment_id' => $paymentId, 'checkout_url' => $checkoutUrl, 'amount' => $amount, 'currency' => 'USD']]);
-        } catch (\\Throwable $exception) {
+        } catch (\Throwable $exception) {
             DB::table('payments')->where('id', $paymentId)->update(['status' => 'processing', 'provider_status' => 'CreationUnverified', 'failure_reason' => 'Kapital Bank order creation outcome requires verification', 'next_retry_at' => null, 'updated_at' => now()]);
             report($exception);
             return response()->json(['error' => ['code' => 'payment_provider_unavailable', 'message' => 'Bank ödəniş səhifəsini yaratmaq mümkün olmadı.']], 502);
