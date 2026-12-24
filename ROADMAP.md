@@ -113,7 +113,7 @@
 ## Tamamlanmış işlərin qeydi
 | Tarix | Mərhələ | Nəticə | Yoxlama |
 |---|---|---|---|
-| 2026-12-24 | Kateqoriya marker rəngi və ikonu — tamamlandı | `business_categories` üçün DB konfiqurasiyası, API ötürülməsi və xəritə/list markerlərində tətbiqi. Admin UI bu mərhələyə daxil deyil. | Kod dəyişiklikləri commit edildi; lokal migration/build və vizual yoxlama nəticəsi ayrıca təsdiq gözləyir. |
+| 2026-12-24 | Kateqoriya marker rəngi və ikonu — tamamlandı | `business_categories` üçün DB konfiqurasiyası, API ötürülməsi və xəritə/list markerlərində tətbiqi. Admin UI bu mərhələyə daxil deyil. | Kod və migration commit edildi; migration icrası, build və vizual yoxlama layihənin yekun test mərhələsində aparılacaq. |
 | 2026-12-24 | Məkanlar funksionallığı — tamamlandı | Məkan CRUD və aylıq abunəlik axını, şəkil idarəetməsi, public xəritə kataloqu, mobil bottom-sheet və fullscreen şəkil qalereyası tamamlandı. | Lokal migration/storage link, build və funksional sınaqların tamamlandığı istifadəçi tərəfindən təsdiqləndi; real recurring bank charge və hosting Cron Job production yoxlaması ayrıca açıqdır. |
 | 2026-12-24 | Ödəniş və avtomatik abunəlik yenilənməsi (carrier + business_place) — implementasiya | Hər iki abunəlik növü `subscriptions:charge-due` tərəfindən seçilir; aktiv saxlanılmış Kapital Bank tokeni ilə recurring ödəniş başladılır, bank statusu yoxlanılır və uğurlu ödənişdə abunəlik dövrü tətbiq edilir. | Kod auditi: `ChargeDueSubscriptions` hər iki `kind`-i emal edir; carrier checkout-da token saxlananda `auto_renew=true` və `payment_method_id` yazılır. Real bank recurring sınağı və hosting Cron Job konfiqurasiyası ayrıca təsdiq gözləyir. |
 
