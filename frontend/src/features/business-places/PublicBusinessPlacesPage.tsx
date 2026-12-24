@@ -401,7 +401,7 @@ export default function PublicBusinessPlacesPage() {
                                             const startY = sheetTouchStart.current;
                                             const endY = event.changedTouches[0]?.clientY;
                                             sheetTouchStart.current = null;
-                                            if (startY !== null && endY !== undefined && endY - startY > 65) setSelected(null);
+                                            if (startY !== null && endY !== undefined && endY - startY > 65) selectPlace(null);
                                         }}>
                                         <span />
                                     </div>
