@@ -5,7 +5,10 @@ import { MyWorkspaceSidebar } from "../marketplace/components/MyWorkspaceSidebar
 import { UnifiedTopbar } from "../marketplace/components/UnifiedTopbar";
 import { api } from "../../lib/api";
 import { formatUsdPrice } from "../../lib/money";
-import { Eye, EyeOff, MapPin } from "lucide-react"
+import { Eye, EyeOff, MapPin, X } from "lucide-react";
+import googleMapsIcon from "../../assets/img/maps-icon/google-maps.webp";
+import wazeIcon from "../../assets/img/maps-icon/waze.png";
+import appleMapsIcon from "../../assets/img/maps-icon/apple-maps.jpg";
 
 type Assignment = {
     id: number;
@@ -49,6 +52,13 @@ type Application = {
     price_negotiable: boolean;
     quantity: number | null;
     viewer_role: "driver" | "shipper";
+};
+type NavigationTarget = {
+    title: string;
+    name: string | null;
+    address: string | null;
+    lat: number | string | null;
+    lng: number | string | null;
 };
 type Location = {
     latitude: string;
@@ -149,6 +159,7 @@ export default function AssignmentsPage() {
     const [locations, setLocations] = useState<Record<number, Location | null>>(
         {},
     );
+    const [navigationTarget, setNavigationTarget] = useState<NavigationTarget | null>(null);
 
 const loadLocation = useCallback(async (id: number) => {
         try {
@@ -299,14 +310,14 @@ const loadLocation = useCallback(async (id: number) => {
                                                 ["accepted", "assigned", "loading", "in_transit", "delivered"].includes(item.status) && (
                                                     <div className="assignment-navigation-actions">
                                                         {(item.from_lat != null && item.from_lng != null || item.from_address || item.from_name) && (
-                                                            <a className="primary-button" href={`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(item.from_lat != null && item.from_lng != null ? `${item.from_lat},${item.from_lng}` : [item.from_address, item.from_name].filter(Boolean).join(", "))}&travelmode=driving`} target="_blank" rel="noreferrer">
+                                                            <button className="primary-button" type="button" onClick={() => setNavigationTarget({ title: "Yük ünvanına get", name: item.from_name, address: item.from_address, lat: item.from_lat, lng: item.from_lng })}>
                                                                 Yük ünvanına get
-                                                            </a>
+                                                            </button>
                                                         )}
                                                         {(item.to_lat != null && item.to_lng != null || item.to_address || item.to_name) && (
-                                                            <a className="outline-action" href={`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(item.to_lat != null && item.to_lng != null ? `${item.to_lat},${item.to_lng}` : [item.to_address, item.to_name].filter(Boolean).join(", "))}&travelmode=driving`} target="_blank" rel="noreferrer">
+                                                            <button className="outline-action" type="button" onClick={() => setNavigationTarget({ title: "Çatdırılma ünvanına get", name: item.to_name, address: item.to_address, lat: item.to_lat, lng: item.to_lng })}>
                                                                 Çatdırılma ünvanına get
-                                                            </a>
+                                                            </button>
                                                         )}
                                                     </div>
                                                 )}
@@ -543,6 +554,46 @@ const loadLocation = useCallback(async (id: number) => {
                             Sürücü təsdiqlənmiş sifarişdə olarkən GPS brauzer icazəsi ilə avtomatik paylaşılır. İzləmə brauzer və cihazın aktivlik qaydalarından asılıdır.
                         </small>
                     </section>
+
+                    {navigationTarget && (
+                        <div className="assignment-navigation-backdrop" onClick={() => setNavigationTarget(null)} role="presentation">
+                            <div className="assignment-navigation-modal" role="dialog" aria-modal="true" aria-labelledby="assignment-navigation-title" onClick={(event) => event.stopPropagation()}>
+                                <button className="assignment-navigation-close" type="button" aria-label="Bağla" onClick={() => setNavigationTarget(null)}>
+                                    <X size={19} />
+                                </button>
+                                <h3 id="assignment-navigation-title">{navigationTarget.title}</h3>
+                                <p>Naviqator seçin</p>
+                                {(() => {
+                                    const hasCoordinates = navigationTarget.lat != null && navigationTarget.lng != null;
+                                    const destination = hasCoordinates
+                                        ? String(navigationTarget.lat) + "," + String(navigationTarget.lng)
+                                        : [navigationTarget.address, navigationTarget.name].filter(Boolean).join(", ");
+                                    const encodedDestination = encodeURIComponent(destination);
+                                    const googleMapsUrl = "https://www.google.com/maps/dir/?api=1&destination=" + encodedDestination + "&travelmode=driving";
+                                    const wazeUrl = hasCoordinates
+                                        ? "https://waze.com/ul?ll=" + navigationTarget.lat + "," + navigationTarget.lng + "&navigate=yes"
+                                        : "https://waze.com/ul?q=" + encodedDestination + "&navigate=yes";
+                                    const appleMapsUrl = "https://maps.apple.com/?daddr=" + encodedDestination + "&dirflg=d";
+                                    return (
+                                        <div className="assignment-navigation-options">
+                                            <a href={googleMapsUrl} target="_blank" rel="noopener noreferrer" onClick={() => setNavigationTarget(null)}>
+                                                <img src={googleMapsIcon} alt="Google Maps" />
+                                                <span>Google Maps</span>
+                                            </a>
+                                            <a href={wazeUrl} target="_blank" rel="noopener noreferrer" onClick={() => setNavigationTarget(null)}>
+                                                <img src={wazeIcon} alt="Waze" />
+                                                <span>Waze</span>
+                                            </a>
+                                            <a href={appleMapsUrl} target="_blank" rel="noopener noreferrer" onClick={() => setNavigationTarget(null)}>
+                                                <img src={appleMapsIcon} alt="Apple Maps" />
+                                                <span>Apple Maps</span>
+                                            </a>
+                                        </div>
+                                    );
+                                })()}
+                            </div>
+                        </div>
+                    )}
                 </main>
             </div>
         </div>
