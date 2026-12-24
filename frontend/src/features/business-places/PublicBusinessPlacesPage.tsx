@@ -18,6 +18,9 @@ import {
     Utensils,
     Wrench,
 } from "lucide-react";
+import googleMapsIcon from "../../assets/img/maps-icon/google-maps.webp";
+import wazeIcon from "../../assets/img/maps-icon/waze.png";
+import appleMapsIcon from "../../assets/img/maps-icon/apple-maps.jpg";
 import { api } from "../../lib/api";
 import { MyWorkspaceSidebar } from "../marketplace/components/MyWorkspaceSidebar";
 import { UnifiedTopbar } from "../marketplace/components/UnifiedTopbar";
@@ -529,30 +532,77 @@ export default function PublicBusinessPlacesPage() {
                                                     <Navigation size={15} />{" "}
                                                     Marşrut aç
                                                 </span>
-                                                <a
-                                                    href={`https://www.google.com/maps/dir/?api=1&destination=${latitude},${longitude}`}
-                                                    target="_blank"
-                                                    rel="noopener noreferrer"
-                                                >
-                                                    <img src="/assets/icons/google-maps.webp" alt="" />
-                                                    Google Maps
-                                                </a>
-                                                <a
-                                                    href={`https://waze.com/ul?ll=${latitude},${longitude}&navigate=yes`}
-                                                    target="_blank"
-                                                    rel="noopener noreferrer"
-                                                >
-                                                    <img src="/assets/icons/waze.png" alt="" />
-                                                    Waze
-                                                </a>
-                                                <a
-                                                    href={`https://maps.apple.com/?daddr=${latitude},${longitude}&dirflg=d`}
-                                                    target="_blank"
-                                                    rel="noopener noreferrer"
-                                                >
-                                                    <img src="/assets/icons/apple-maps.jpg" alt="" />
-                                                    Apple Maps
-                                                </a>
+                                                <div style={{ display: "inline-flex", justifyContent: "space-between", width: "100%" }}>
+                                                    <a
+                                                        href={`https://www.google.com/maps/dir/?api=1&destination=${latitude},${longitude}`}
+                                                        target="_blank"
+                                                        rel="noopener noreferrer"
+                                                        style={{
+                                                            display: "flex",
+                                                            alignItems:
+                                                                "center",
+                                                            flexDirection:
+                                                                "column",
+                                                            gap: "5px",
+                                                            width: "30%",
+                                                            textAlign: "center",
+                                                        }}
+                                                    >
+                                                        <img
+                                                            src={googleMapsIcon}
+                                                            alt="Google Maps"
+                                                            style={{
+                                                                height: "50px",
+                                                            }}
+                                                        />
+                                                    </a>
+                                                    <a
+                                                        href={`https://waze.com/ul?ll=${latitude},${longitude}&navigate=yes`}
+                                                        target="_blank"
+                                                        rel="noopener noreferrer"
+                                                        style={{
+                                                            display: "flex",
+                                                            alignItems:
+                                                                "center",
+                                                            flexDirection:
+                                                                "column",
+                                                            gap: "5px",
+                                                            width: "30%",
+                                                            textAlign: "center",
+                                                        }}
+                                                    >
+                                                        <img
+                                                            src={wazeIcon}
+                                                            alt="Waze"
+                                                            style={{
+                                                                height: "50px",
+                                                            }}
+                                                        />
+                                                    </a>
+                                                    <a
+                                                        href={`https://maps.apple.com/?daddr=${latitude},${longitude}&dirflg=d`}
+                                                        target="_blank"
+                                                        rel="noopener noreferrer"
+                                                        style={{
+                                                            display: "flex",
+                                                            alignItems:
+                                                                "center",
+                                                            flexDirection:
+                                                                "column",
+                                                            gap: "5px",
+                                                            width: "30%",
+                                                            textAlign: "center",
+                                                        }}
+                                                    >
+                                                        <img
+                                                            src={appleMapsIcon}
+                                                            alt="Apple Maps"
+                                                            style={{
+                                                                height: "50px",
+                                                            }}
+                                                        />
+                                                    </a>
+                                                </div>
                                             </div>
                                         ) : (
                                             <span className="public-place-no-coordinates">
