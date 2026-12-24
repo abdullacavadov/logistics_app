@@ -35,7 +35,7 @@ export const pagePaths: Record<string, string> = {
     "Sənədlər": "/documents",
     "Bilik bazası": "/knowledge-base",
     "Profil": "/profile",
-    "Məkanlar": "/my/business-places",
+    "Məkanlar": "/business-places",
     "Platforma haqqında": "/about",
     "İstifadə şərtləri": "/terms",
     "Məxfilik Siyasəti": "/privacy",
