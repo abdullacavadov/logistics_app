@@ -107,14 +107,14 @@
 - [ ] Build, smoke test və deploy checklist
 - [ ] Deploy nəticəsi və rollback planını qeyd etmək
 
-### 10. Sifarişlərdə naviqator seçimi — `IN_PROGRESS`
+### 10. Sifarişlərdə naviqator seçimi — `DONE`
 - [x] `AssignmentsPage.tsx`-də yük və çatdırılma ünvanı düymələrini naviqator seçim modalına çevirmək
 - [x] Google Maps, Waze və Apple Maps keçidlərini mövcud məkan səhifəsindəki ikonlarla tətbiq etmək
 - [x] Koordinat olmadıqda ünvan mətnindən istifadə etmək
-- [ ] Frontend TypeScript/build yoxlamasını icra etmək
-- [ ] Lokal brauzerdə hər iki düymə və üç naviqator keçidini yoxlamaq
+- [x] Frontend TypeScript/build yoxlamasını icra etmək
+- [x] Lokal brauzerdə hər iki düymə və üç naviqator keçidini yoxlamaq
 
-**Cari qeyd (2026-12-24):** Modal və keçidlər GitHub `main` branch-də implementasiya edildi. Lokal build və brauzer yoxlaması bu sessiyada aparılmadığı üçün mərhələ hələ `IN_PROGRESS` saxlanılır.
+**Tamamlanma qeydi (2026-12-24):** İstifadəçi lokal yoxlamaların uğurla tamamlandığını və funksionallığın hazır olduğunu təsdiqlədi. Hər iki ünvan düyməsi naviqator seçim modalını açır; Google Maps, Waze və Apple Maps seçimi koordinat və ya ünvan məlumatı ilə işləyir.
 
 ## Layihə üzrə daimi UI/UX qaydaları
 - Bütün səhifələrdə sidebar və topbar eyni quruluşda olmalıdır.
@@ -125,6 +125,7 @@
 ## Tamamlanmış işlərin qeydi
 | Tarix | Mərhələ | Nəticə | Yoxlama |
 |---|---|---|---|
+| 2026-12-24 | Sifarişlərdə naviqator seçimi — DONE | Yük və çatdırılma ünvanı düymələri üçün Google Maps, Waze və Apple Maps seçim modalı; koordinat yoxdursa ünvan əsasında keçid. | İstifadəçi lokal build və brauzer yoxlamalarının tamamlandığını təsdiqlədi. |
 | 2026-12-24 | Public məkan marşrutu və paylaşımı — implementasiya | Detal panelində Google Maps/Waze/Apple Maps istiqamətləri, Web Share/clipboard fallback və konkret məkan deep-link-i. | Kod dəyişiklikləri edildi; frontend build və real cihaz testləri hələ aparılmayıb. |
 | 2026-12-24 | Kateqoriya marker rəngi və ikonu — tamamlandı | `business_categories` üçün DB konfiqurasiyası, API ötürülməsi və xəritə/list markerlərində tətbiqi. Admin UI bu mərhələyə daxil deyil. | Kod və migration commit edildi; migration icrası, build və vizual yoxlama layihənin yekun test mərhələsində aparılacaq. |
 | 2026-12-24 | Məkan yaratmaq və aylıq abunəlik — DONE | Məkan CRUD və aylıq abunəlik axını, checkout/discount, recurring charge implementasiyası, şəkil idarəetməsi, public xəritə kataloqu, mobil bottom-sheet, fullscreen şəkil qalereyası və DB əsaslı marker konfiqurasiyası tamamlandı. | Əsas lokal yoxlamaların tamamlandığı istifadəçi tərəfindən təsdiqlənib. Real recurring bank charge və hosting Cron Job, eləcə də yekun production testləri ayrıca yekun mərhələdədir. |
