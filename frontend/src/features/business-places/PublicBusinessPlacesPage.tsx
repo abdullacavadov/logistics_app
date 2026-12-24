@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import {
@@ -9,6 +10,11 @@ import {
     Hotel,
     Warehouse,
     Truck,
+    Building2,
+    MapPin as MapPinIcon,
+    Fuel,
+    Utensils,
+    Wrench,
 } from "lucide-react";
 import { api } from "../../lib/api";
 import { MyWorkspaceSidebar } from "../marketplace/components/MyWorkspaceSidebar";
@@ -27,6 +33,8 @@ type Place = {
     website: string | null;
     category_id: number;
     category_name: string;
+    category_color: string | null;
+    category_icon: string | null;
     country_name: string | null;
     city_name: string | null;
     images: Array<{ id: number; url: string; sort_order: number }>;
@@ -58,6 +66,7 @@ type PublicLeaflet = {
         point: [number, number],
         opts?: Record<string, unknown>,
     ) => PublicLeafletMarker;
+    divIcon: (opts: Record<string, unknown>) => unknown;
     latLngBounds: (points: [number, number][]) => unknown;
 };
 function loadLeaflet(): Promise<PublicLeaflet> {
@@ -90,13 +99,16 @@ function loadLeaflet(): Promise<PublicLeaflet> {
         }
     });
 }
-const categoryIcon = (name: string) => {
-    const value = name.toLowerCase();
-    if (value.includes("otel")) return Hotel;
-    if (value.includes("anbar")) return Warehouse;
-    if (value.includes("logistika") || value.includes("ydm")) return Truck;
-    return Store;
+const categoryIcon = (key: string | null | undefined) => {
+    const icons: Record<string, typeof Store> = {
+        store: Store, hotel: Hotel, warehouse: Warehouse, truck: Truck,
+        "building-2": Building2, "map-pin": MapPinIcon, fuel: Fuel,
+        utensils: Utensils, wrench: Wrench,
+    };
+    return icons[key ?? ""] ?? MapPinIcon;
 };
+const categoryColor = (value: string | null | undefined) =>
+    value && /^#[0-9a-fA-F]{6}$/.test(value) ? value : "#2563eb";
 export default function PublicBusinessPlacesPage() {
     const [search, setSearch] = useState("");
     const [category, setCategory] = useState("");
@@ -134,7 +146,7 @@ export default function PublicBusinessPlacesPage() {
         queryKey: ["business-place-categories"],
         queryFn: async () =>
             (
-                await api.get<{ data: Array<{ id: number; name: string }> }>(
+                await api.get<{ data: Array<{ id: number; name: string; marker_color: string | null; marker_icon: string | null }> }>(
                     "/business-place-categories",
                 )
             ).data.data,
@@ -208,10 +220,19 @@ export default function PublicBusinessPlacesPage() {
                         Number.isFinite(Number(p.lng)),
                 );
                 valid.forEach((place) => {
+                    const Icon = categoryIcon(place.category_icon);
+                    const color = categoryColor(place.category_color);
+                    const svg = renderToStaticMarkup(createElement(Icon, { size: 18, strokeWidth: 2.4 }));
+                    const markerIcon = L.divIcon({
+                        className: "public-map-marker-host",
+                        html: `<div class="public-map-marker" style="--marker-color:${color}"><span>${svg}</span></div>`,
+                        iconSize: [32, 36],
+                        iconAnchor: [16, 34],
+                    });
                     const marker = L.marker([
                         Number(place.lat),
                         Number(place.lng),
-                    ]).addTo(map);
+                    ], { icon: markerIcon }).addTo(map);
                     marker.bindTooltip(place.name, { direction: "top" });
                     marker.on("click", () => setSelected(place.id));
                 });
@@ -363,12 +384,12 @@ export default function PublicBusinessPlacesPage() {
                                         <p className="public-places-empty">Axtarışa uyğun dərc edilmiş məkan tapılmadı.</p>
                                     ) : (
                                         places.map((place) => {
-                                            const Icon = categoryIcon(place.category_name);
+                                            const Icon = categoryIcon(place.category_icon);
                                             return (
                                                 <button className={"public-place-row" + (selected === place.id ? " is-selected" : "")}
                                                     key={place.id} onClick={() => setSelected(place.id)}>
                                                     {place.images[0] && <img src={place.images[0].url} alt="" />}
-                                                    <span className="public-place-row-icon"><Icon size={18} /></span>
+                                                    <span className="public-place-row-icon" style={{ color: categoryColor(place.category_color) }}><Icon size={18} /></span>
                                                     <span className="public-place-row-copy">
                                                         <strong>{place.name}</strong>
                                                         <small>{place.category_name} · {[place.city_name, place.country_name].filter(Boolean).join(", ")}</small>
