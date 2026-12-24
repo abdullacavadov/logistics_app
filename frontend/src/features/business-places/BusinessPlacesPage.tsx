@@ -8,7 +8,9 @@ import {
     Search,
     X,
     ChevronDown,
-    Copy
+    Copy,
+    ImagePlus,
+    GripVertical
 } from "lucide-react";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
@@ -34,6 +36,7 @@ import {
     type PlacePayload,
 } from "./businessPlacesApi";
 
+type PlaceImageDraft = { key: string; id?: number; file?: File; url: string };
 type SocialPlatform = {
     value: string;
     label: string;
@@ -154,6 +157,9 @@ export default function BusinessPlacesPage() {
     const [email, setEmail] = useState("");
     const [website, setWebsite] = useState("");
     const [socials, setSocials] = useState<PlaceSocial[]>([]);
+    const [images, setImages] = useState<PlaceImageDraft[]>([]);
+    const imageInputRef = useRef<HTMLInputElement>(null);
+    const draggedImageKey = useRef<string | null>(null);
     const [editingId, setEditingId] = useState<number | null>(null);
     const [urlErrors, setUrlErrors] = useState<Record<string, string>>({});
     const formRef = useRef<HTMLFormElement>(null);
@@ -277,6 +283,8 @@ export default function BusinessPlacesPage() {
         setWebsite("");
         setDescription("");
         setSocials([]);
+        images.forEach((image) => { if (image.file) URL.revokeObjectURL(image.url); });
+        setImages([]);
         setUrlErrors({});
     };
     const handleUrlErrors = (error: any) => {
@@ -304,7 +312,7 @@ export default function BusinessPlacesPage() {
         return !Object.keys(next).length;
     };
     const create = useMutation({
-        mutationFn: (p: PlacePayload) => businessPlacesApi.create(p),
+        mutationFn: ({ payload, imageItems }: { payload: PlacePayload; imageItems: PlaceImageDraft[] }) => businessPlacesApi.create(payload, imageItems.flatMap((item) => item.file ? [item.file] : [])),
         onSuccess: async (place) => {
             await client.invalidateQueries({ queryKey: ["business-places"] });
             resetForm();
@@ -319,7 +327,8 @@ export default function BusinessPlacesPage() {
         }: {
             id: number;
             payload: Partial<PlacePayload>;
-        }) => businessPlacesApi.update(id, payload),
+            imageItems: PlaceImageDraft[];
+        }) => businessPlacesApi.update(id, payload, imageItems),
         onSuccess: async () => {
             await client.invalidateQueries({ queryKey: ["business-places"] });
             resetForm();
@@ -331,10 +340,46 @@ export default function BusinessPlacesPage() {
         onSuccess: () =>
             client.invalidateQueries({ queryKey: ["business-places"] }),
     });
+    const addSelectedImages = (files: FileList | null) => {
+        if (!files?.length) return;
+        const selected = Array.from(files);
+        const remaining = 10 - images.length;
+        if (selected.length > remaining) showToast("Maksimum 10 şəkil əlavə etmək olar.");
+        const accepted = selected.slice(0, Math.max(0, remaining));
+        setImages((current) => [...current, ...accepted.map((file) => ({
+            key: "new-" + Date.now() + "-" + Math.random().toString(36).slice(2),
+            file,
+            url: URL.createObjectURL(file),
+        }))]);
+        if (imageInputRef.current) imageInputRef.current.value = "";
+    };
+    const removeImage = (key: string) => {
+        setImages((current) => {
+            const image = current.find((item) => item.key === key);
+            if (image?.file) URL.revokeObjectURL(image.url);
+            return current.filter((item) => item.key !== key);
+        });
+    };
+    const moveImage = (fromKey: string, toKey: string) => {
+        setImages((current) => {
+            const from = current.findIndex((item) => item.key === fromKey);
+            const to = current.findIndex((item) => item.key === toKey);
+            if (from < 0 || to < 0 || from === to) return current;
+            const next = [...current];
+            const moved = next.splice(from, 1)[0];
+            next.splice(to, 0, moved);
+            return next;
+        });
+    };
+
 
     const submit = (e: FormEvent) => {
         e.preventDefault();
         if (!validateUrls()) return;
+        if (images.length < 1 || images.length > 10) {
+            showToast("Məkan üçün minimum 1, maksimum 10 şəkil seçin.");
+            return;
+        }
         const payload: PlacePayload = {
             category_id: Number(categoryId),
             name,
@@ -349,8 +394,8 @@ export default function BusinessPlacesPage() {
             website: website || null,
             socials: socials.length ? socials : null,
         };
-        if (editingId) update.mutate({ id: editingId, payload });
-        else create.mutate(payload);
+        if (editingId) update.mutate({ id: editingId, payload, imageItems: images });
+        else create.mutate({ payload, imageItems: images });
     };
     const startEdit = (p: any) => {
         setEditingId(p.id);
@@ -366,6 +411,8 @@ export default function BusinessPlacesPage() {
         setEmail(p.email ?? "");
         setWebsite(p.website ?? "");
         setSocials(Array.isArray(p.socials) ? p.socials : []);
+        images.forEach((image) => { if (image.file) URL.revokeObjectURL(image.url); });
+        setImages((p.images ?? []).map((image: any) => ({ key: "existing-" + image.id, id: image.id, url: image.url })));
         setUrlErrors({});
         if (mapRef.current && markerRef.current) {
             const point: [number, number] = [Number(p.lat), Number(p.lng)];
@@ -803,6 +850,39 @@ export default function BusinessPlacesPage() {
                                     <Plus size={15} /> Sosial şəbəkə əlavə et
                                 </button>
                             </div>
+
+                            <div className="data-field place-image-field">
+                                <div className="place-image-heading">
+                                    <div>
+                                        <span>Şəkillər *</span>
+                                        <small>Minimum 1, maksimum 10 şəkil. İlk şəkil əsas şəkil olacaq.</small>
+                                    </div>
+                                    <span className="place-image-count">{images.length}/10</span>
+                                </div>
+                                <input ref={imageInputRef} type="file" accept="image/jpeg,image/png,image/webp" multiple hidden onChange={(event) => addSelectedImages(event.target.files)} />
+                                <div className="place-image-grid">
+                                    {images.map((image, index) => (
+                                        <div className="place-image-item" key={image.key} draggable
+                                            onDragStart={(event) => { draggedImageKey.current = image.key; event.dataTransfer.effectAllowed = "move"; }}
+                                            onDragOver={(event) => event.preventDefault()}
+                                            onDrop={(event) => { event.preventDefault(); if (draggedImageKey.current) moveImage(draggedImageKey.current, image.key); draggedImageKey.current = null; }}
+                                            onDragEnd={() => { draggedImageKey.current = null; }}>
+                                            <img src={image.url} alt={"Məkan şəkli " + (index + 1)} />
+                                            <div className="place-image-tools">
+                                                <span className="place-image-drag"><GripVertical size={15} /> Sıralamaq üçün sürüşdür</span>
+                                                <button type="button" aria-label="Şəkli sil" onClick={() => removeImage(image.key)}><X size={16} /></button>
+                                            </div>
+                                            {index === 0 && <span className="place-image-main">Əsas şəkil</span>}
+                                        </div>
+                                    ))}
+                                    {images.length < 10 && (
+                                        <button type="button" className="place-image-add" onClick={() => imageInputRef.current?.click()}>
+                                            <ImagePlus size={24} /><span>Şəkil əlavə et</span><small>{10 - images.length} yer qalıb</small>
+                                        </button>
+                                    )}
+                                </div>
+                            </div>
+
                             <div className="data-field">
                                 <small>
                                     Xəritədə dəqiq yeri seçin (markerə klik
