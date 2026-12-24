@@ -38,10 +38,10 @@
 - [x] Formada şəkil preview, drag-and-drop sıralama, ilk şəkil üçün “Əsas şəkil” nişanı
 - [ ] Migration, `php artisan storage:link`, backend və frontend build yoxlamaları
 - [ ] Yeni məkan yaratma, redaktə, şəkil silmə/sıralama və legacy şəkilsiz məkan sınaqları
-- [ ] Public məkan kataloqu üçün yalnız `published` məkanları qaytaran API və məkan detal endpoint-i
+- [x] Public məkan kataloqu üçün yalnız `published` məkanları qaytaran, axtarış və kateqoriya/ölkə/şəhər filtrlərini dəstəkləyən təhlükəsiz API
 - [ ] `business_categories` üçün DB-də kateqoriya rəngi və kateqoriyaya uyğun marker ikon/rəngi
 - [ ] Google Maps üslublu `/business-places` xəritəsi, axtarış/filtrlər və marker yan paneli
-- [x] Sidebar-da vahid `Məkanlar` menyusu; hazırkı mərhələdə mövcud idarəetmə səhifəsinə (`/my/business-places`) yönləndirmə. Public kataloq hazır olanda menyu `/business-places`-ə keçiriləcək.
+- [x] Sidebar-da vahid `Məkanlar` menyusunu public `/business-places` kataloquna yönləndirmək; idarəetmə səhifəsinə keçid public kataloqdan verilir.
 - [x] Abunəlik grace müddəti bitəndə business_place məkanını published-dən pending-ə qaytarmaq; manual deactivated statusunu qorumaq
 - [x] Grace expiry, hələ grace-da olan abunəlik və manual deactivation üçün Feature test əlavə etmək (lokal icra nəticəsi istifadəçi tərəfindən ayrıca təsdiqlənməlidir)
 
