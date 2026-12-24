@@ -41,6 +41,8 @@
 - [x] Public məkan kataloqu üçün yalnız `published` məkanları qaytaran, axtarış və kateqoriya/ölkə/şəhər filtrlərini dəstəkləyən təhlükəsiz API
 - [ ] `business_categories` üçün DB-də kateqoriya rəngi və kateqoriyaya uyğun marker ikon/rəngi
 - [x] `/business-places` public xəritə kataloqu, məkan axtarışı, kateqoriya/ölkə/şəhər filtrləri, nəticə siyahısı və marker klikində yan detal paneli
+- [x] Public kataloqda mobil marker seçimi üçün aşağıdan açılan, backdrop və aşağı swipe ilə bağlanan bottom-sheet; desktop sağ detal paneli saxlanılır
+- [x] Məkan detal şəklinə klikdə bütün şəkillər üçün fullscreen carousel, mobil swipe, əvvəlki/növbəti düymələri və Escape bağlanması
 - [x] Sidebar-da vahid `Məkanlar` menyusunu public `/business-places` kataloquna yönləndirmək; idarəetmə səhifəsinə keçid public kataloqdan verilir.
 - [x] Abunəlik grace müddəti bitəndə business_place məkanını published-dən pending-ə qaytarmaq; manual deactivated statusunu qorumaq
 - [x] Grace expiry, hələ grace-da olan abunəlik və manual deactivation üçün Feature test əlavə etmək (lokal icra nəticəsi istifadəçi tərəfindən ayrıca təsdiqlənməlidir)
@@ -51,7 +53,10 @@
 
 **Məkan şəkilləri (2026-12-24, implementasiya):** `business_place_images` cədvəli əlavə edildi; create API-si minimum 1, maksimum 10 JPG/PNG/WEBP şəkil qəbul edir (hər fayl maksimum 5 MB), fayllar Laravel `public` diskində saxlanılır. Mine API şəkilləri sıralanmış URL-lərlə qaytarır. Update API-si mövcud şəkillərin ID-lərini və yeni yüklənən faylları qəbul edir, yekun sıralamanı `sort_order` ilə saxlayır, silinən faylları diskdən təmizləyir və yekun sayın 1–10 olmasını yoxlayır. Frontend preview, drag-and-drop sıralama və ilk şəkil üçün “Əsas şəkil” nişanını təqdim edir. Mövcud şəkilsiz məkanlar dəyişdirilməyib; redaktədə ən azı bir şəkil tələb olunur. Lokal migration/build və manual sınaqlar hələ aparılmayıb; public fayl URL-ləri üçün deploy mühitində `php artisan storage:link` tələb olunur.
 
-### 2. OTP kodunu yenidən göndərmək problemi — `TODO`
+#
+**Public məkan kataloqu — mobil detal paneli və şəkil qalereyası (2026-12-24, implementasiya):** Mobil/tablet breakpoint-də marker seçildikdə detal paneli aşağıdan animasiya ilə açılan bottom-sheet kimi göstərilir; backdrop klikində və panelin yuxarı tutacağından aşağı swipe ediləndə bağlanır. Desktop-da sağ detal paneli saxlanılıb. Detal kartındakı əsas şəkil kliklənəndə sıralanmış bütün şəkillər fullscreen qalereyada açılır; əvvəlki/növbəti düymələri, mobil üfüqi swipe, şəkil sayğacı, backdrop və Escape ilə bağlanma əlavə edilib. Sidebar/topbar strukturu dəyişdirilməyib. GitHub kod dəyişikliyi tamamlanıb; lokal frontend build və real mobil/desktop vizual-interaksiya sınaqları hələ aparılmayıb, buna görə test statusu açıqdır.
+
+## 2. OTP kodunu yenidən göndərmək problemi — `TODO`
 - [ ] OTP resend endpoint və frontend axınını yoxlamaq
 - [ ] Müddət, limit, əvvəlki kodun etibarsızlaşdırılması və SMS göndərişini yoxlamaq
 - [ ] Xətaları istifadəçiyə uyğun mesajlarla göstərmək
