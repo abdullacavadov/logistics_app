@@ -16,7 +16,9 @@ export type PlaceCheckoutQuote = { place_id:number; base_price_usd:number; count
 function appendPayload(form: FormData, payload: Partial<PlacePayload>) {
   Object.entries(payload).forEach(([key, value]) => {
     if (key === 'socials') {
-      (value as PlaceSocial[] | null)?.forEach((social, index) => {
+      const socials = value as PlaceSocial[] | null
+      if (!socials?.length) { form.append('socials', ''); return }
+      socials.forEach((social, index) => {
         form.append('socials[' + index + '][platform]', social.platform)
         form.append('socials[' + index + '][url]', social.url)
       })
