@@ -158,6 +158,7 @@ export default function BusinessPlacesPage() {
     const [website, setWebsite] = useState("");
     const [socials, setSocials] = useState<PlaceSocial[]>([]);
     const [images, setImages] = useState<PlaceImageDraft[]>([]);
+    const [imageError, setImageError] = useState("");
     const imageInputRef = useRef<HTMLInputElement>(null);
     const draggedImageKey = useRef<string | null>(null);
     const [editingId, setEditingId] = useState<number | null>(null);
@@ -285,6 +286,7 @@ export default function BusinessPlacesPage() {
         setSocials([]);
         images.forEach((image) => { if (image.file) URL.revokeObjectURL(image.url); });
         setImages([]);
+        setImageError("");
         setUrlErrors({});
     };
     const handleUrlErrors = (error: any) => {
@@ -293,6 +295,8 @@ export default function BusinessPlacesPage() {
         if (serverErrors.website?.[0]) next.website = serverErrors.website[0];
         const socialError = Object.entries(serverErrors).find(([key]) => key.startsWith("socials.") && key.endsWith(".url"));
         if (socialError) next.socials = String((socialError[1] as string[])[0] ?? "URL düzgün deyil.");
+        const imageValidation = serverErrors.images?.[0] ?? serverErrors.image_order?.[0] ?? serverErrors["images.0"]?.[0];
+        setImageError(imageValidation ? String(imageValidation) : "");
         setUrlErrors(next);
         if (Object.keys(next).length) requestAnimationFrame(() => {
             const target = formRef.current?.querySelector<HTMLElement>(`[data-url-error="${Object.keys(next)[0]}"]`);
@@ -343,10 +347,18 @@ export default function BusinessPlacesPage() {
     });
     const addSelectedImages = (files: FileList | null) => {
         if (!files?.length) return;
-        const selected = Array.from(files);
+        const selected = Array.from(files).filter((file) => {
+            const validType = ["image/jpeg", "image/png", "image/webp"].includes(file.type);
+            if (!validType || file.size > 5 * 1024 * 1024) {
+                showToast("Şəkil JPG, PNG və ya WEBP olmalı, 5 MB-dan böyük olmamalıdır.");
+                return false;
+            }
+            return true;
+        });
         const remaining = 10 - images.length;
         if (selected.length > remaining) showToast("Maksimum 10 şəkil əlavə etmək olar.");
         const accepted = selected.slice(0, Math.max(0, remaining));
+        setImageError("");
         setImages((current) => [...current, ...accepted.map((file) => ({
             key: "new-" + Date.now() + "-" + Math.random().toString(36).slice(2),
             file,
@@ -355,6 +367,7 @@ export default function BusinessPlacesPage() {
         if (imageInputRef.current) imageInputRef.current.value = "";
     };
     const removeImage = (key: string) => {
+        setImageError("");
         setImages((current) => {
             const image = current.find((item) => item.key === key);
             if (image?.file) URL.revokeObjectURL(image.url);
@@ -362,6 +375,7 @@ export default function BusinessPlacesPage() {
         });
     };
     const moveImage = (fromKey: string, toKey: string) => {
+        setImageError("");
         setImages((current) => {
             const from = current.findIndex((item) => item.key === fromKey);
             const to = current.findIndex((item) => item.key === toKey);
@@ -378,6 +392,7 @@ export default function BusinessPlacesPage() {
         e.preventDefault();
         if (!validateUrls()) return;
         if (images.length < 1 || images.length > 10) {
+            setImageError("Məkan üçün minimum 1, maksimum 10 şəkil seçilməlidir.");
             showToast("Məkan üçün minimum 1, maksimum 10 şəkil seçin.");
             return;
         }
@@ -414,6 +429,7 @@ export default function BusinessPlacesPage() {
         setSocials(Array.isArray(p.socials) ? p.socials : []);
         images.forEach((image) => { if (image.file) URL.revokeObjectURL(image.url); });
         setImages((p.images ?? []).map((image: any) => ({ key: "existing-" + image.id, id: image.id, url: image.url })));
+        setImageError("");
         setUrlErrors({});
         if (mapRef.current && markerRef.current) {
             const point: [number, number] = [Number(p.lat), Number(p.lng)];
@@ -861,6 +877,7 @@ export default function BusinessPlacesPage() {
                                     <span className="place-image-count">{images.length}/10</span>
                                 </div>
                                 <input ref={imageInputRef} type="file" accept="image/jpeg,image/png,image/webp" multiple hidden onChange={(event) => addSelectedImages(event.target.files)} />
+                                {imageError && <small className="field-error">{imageError}</small>}
                                 <div className="place-image-grid">
                                     {images.map((image, index) => (
                                         <div className="place-image-item" key={image.key} draggable
