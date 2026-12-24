@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { useQuery } from "@tanstack/react-query";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import {
     Search,
     MapPin,
@@ -12,6 +12,8 @@ import {
     Truck,
     Building2,
     MapPin as MapPinIcon,
+    Navigation,
+    Share2,
     Fuel,
     Utensils,
     Wrench,
@@ -114,7 +116,13 @@ export default function PublicBusinessPlacesPage() {
     const [category, setCategory] = useState("");
     const [countryId, setCountryId] = useState("");
     const [cityId, setCityId] = useState("");
-    const [selected, setSelected] = useState<number | null>(null);
+    const [searchParams, setSearchParams] = useSearchParams();
+    const sharedPlaceId = searchParams.get("place");
+    const [selected, setSelected] = useState<number | null>(() => {
+        const initialId = Number(searchParams.get("place"));
+        return Number.isInteger(initialId) && initialId > 0 ? initialId : null;
+    });
+    const [shareMessage, setShareMessage] = useState("");
     const [galleryIndex, setGalleryIndex] = useState<number | null>(null);
     const sheetTouchStart = useRef<number | null>(null);
     const galleryTouchStart = useRef<{ x: number; y: number } | null>(null);
@@ -159,6 +167,7 @@ export default function PublicBusinessPlacesPage() {
             category,
             countryId,
             cityId,
+            sharedPlaceId,
         ],
         queryFn: async () =>
             (
@@ -168,6 +177,7 @@ export default function PublicBusinessPlacesPage() {
                         category_id: category || undefined,
                         country_id: countryId || undefined,
                         location_id: cityId || undefined,
+                        place_id: sharedPlaceId || undefined,
                     },
                 })
             ).data.data,
@@ -176,11 +186,48 @@ export default function PublicBusinessPlacesPage() {
     const places = placesQuery.data ?? [];
     const categories = categoriesQuery.data ?? [];
     const active = places.find((p) => p.id === selected) ?? null;
+    const selectPlace = (id: number | null) => {
+        setSelected(id);
+        setShareMessage("");
+        const nextParams = new URLSearchParams(searchParams);
+        if (id === null) nextParams.delete("place");
+        else nextParams.set("place", String(id));
+        setSearchParams(nextParams, { replace: false });
+    };
+    useEffect(() => {
+        const id = Number(sharedPlaceId);
+        setSelected(Number.isInteger(id) && id > 0 ? id : null);
+    }, [sharedPlaceId]);
     const activeImages = active
         ? [...active.images].sort((a, b) => a.sort_order - b.sort_order)
         : [];
     const galleryImage =
         galleryIndex === null ? null : activeImages[galleryIndex] ?? null;
+    const latitude = active && String(active.lat).trim() !== "" ? Number(active.lat) : NaN;
+    const longitude = active && String(active.lng).trim() !== "" ? Number(active.lng) : NaN;
+    const hasCoordinates = Number.isFinite(latitude) && Number.isFinite(longitude) && latitude >= -90 && latitude <= 90 && longitude >= -180 && longitude <= 180;
+    const sharePlace = async () => {
+        if (!active) return;
+        const url = new URL(window.location.pathname, window.location.origin);
+        url.searchParams.set("place", String(active.id));
+        const link = url.toString();
+        const coordinates = hasCoordinates ? `\nKoordinatlar: ${latitude}, ${longitude}` : "";
+        const text = `${active.name}\n${active.address}${coordinates}\n${link}`;
+        try {
+            if (navigator.share) {
+                await navigator.share({ title: active.name, text: `${active.name}\n${active.address}${coordinates}`, url: link });
+                setShareMessage("Paylaşım pəncərəsi açıldı.");
+            } else if (navigator.clipboard?.writeText) {
+                await navigator.clipboard.writeText(text);
+                setShareMessage("Məkan linki və məlumatları kopyalandı.");
+            } else {
+                window.prompt("Məkan linkini kopyalayın:", text);
+            }
+        } catch (error) {
+            if (error instanceof Error && error.name === "AbortError") return;
+            setShareMessage("Paylaşmaq mümkün olmadı. Linki brauzerin ünvan sətrindən kopyalayın.");
+        }
+    };
     useEffect(() => {
         if (galleryIndex === null) return;
         const onKeyDown = (event: KeyboardEvent) => {
@@ -343,7 +390,7 @@ export default function PublicBusinessPlacesPage() {
                             ref={mapElement}
                         />
                         {active && (
-                            <button className="public-places-backdrop" aria-label="Məkan məlumatlarını bağla" onClick={() => setSelected(null)} />
+                            <button className="public-places-backdrop" aria-label="Məkan məlumatlarını bağla" onClick={() => selectPlace(null)} />
                         )}
                         <aside className={"public-places-results" + (active ? " is-sheet" : "")}>
                             {active ? (
@@ -358,7 +405,7 @@ export default function PublicBusinessPlacesPage() {
                                         }}>
                                         <span />
                                     </div>
-                                    <button className="public-place-back" onClick={() => setSelected(null)}>← Bütün məkanlar</button>
+                                    <button className="public-place-back" onClick={() => selectPlace(null)}>← Bütün məkanlar</button>
                                     {activeImages[0] && (
                                         <button type="button" className="public-place-cover-button"
                                             onClick={() => setGalleryIndex(0)} aria-label="Məkan şəkillərini tam ekranda aç">
@@ -372,6 +419,18 @@ export default function PublicBusinessPlacesPage() {
                                     {active.description && <div className="public-place-description">{active.description}</div>}
                                     {active.phone && <a href={"tel:" + active.phone}>{active.phone}</a>}
                                     {active.website && <a href={active.website} target="_blank" rel="noreferrer">Veb-sayt</a>}
+                                    <div className="public-place-actions">
+                                        {hasCoordinates ? (
+                                            <div className="public-place-route-actions">
+                                                <span><Navigation size={15} /> Marşrut aç</span>
+                                                <a href={`https://www.google.com/maps/dir/?api=1&destination=${latitude},${longitude}`} target="_blank" rel="noopener noreferrer">Google Maps</a>
+                                                <a href={`https://waze.com/ul?ll=${latitude},${longitude}&navigate=yes`} target="_blank" rel="noopener noreferrer">Waze</a>
+                                                <a href={`https://maps.apple.com/?daddr=${latitude},${longitude}&dirflg=d`} target="_blank" rel="noopener noreferrer">Apple Maps</a>
+                                            </div>
+                                        ) : <span className="public-place-no-coordinates">Marşrut üçün koordinatlar mövcud deyil.</span>}
+                                        <button type="button" className="public-place-share" onClick={sharePlace}><Share2 size={16} /> Paylaş</button>
+                                    </div>
+                                    {shareMessage && <span className="public-place-share-message" role="status">{shareMessage}</span>}
                                 </article>
                             ) : (
                                 <>
@@ -387,7 +446,7 @@ export default function PublicBusinessPlacesPage() {
                                             const Icon = categoryIcon(place.category_icon);
                                             return (
                                                 <button className={"public-place-row" + (selected === place.id ? " is-selected" : "")}
-                                                    key={place.id} onClick={() => setSelected(place.id)}>
+                                                    key={place.id} onClick={() => selectPlace(place.id)}>
                                                     {place.images[0] && <img src={place.images[0].url} alt="" />}
                                                     <span className="public-place-row-icon" style={{ color: categoryColor(place.category_color) }}><Icon size={18} /></span>
                                                     <span className="public-place-row-copy">
