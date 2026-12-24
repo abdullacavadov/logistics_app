@@ -8,6 +8,7 @@ import {
     Search,
     X,
     ChevronDown,
+    Copy
 } from "lucide-react";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
@@ -404,6 +405,27 @@ export default function BusinessPlacesPage() {
                 </div>
             </div>
         );
+    function showToast(arg0: string) {
+        const toast = document.createElement("div");
+        toast.textContent = arg0;
+        toast.setAttribute("role", "status");
+        toast.setAttribute("aria-live", "polite");
+        Object.assign(toast.style, {
+            position: "fixed",
+            right: "50%",
+            bottom: "50%",
+            transform: "translate(50%, 50%)",
+            zIndex: "10000",
+            padding: "12px 16px",
+            borderRadius: "8px",
+            background: "#1f2937",
+            color: "#fff",
+            boxShadow: "0 4px 12px rgba(0, 0, 0, 0.2)",
+        });
+        document.body.appendChild(toast);
+        window.setTimeout(() => toast.remove(), 2000);
+    }
+
     return (
         <div className="app-shell" data-theme="light">
             <MyWorkspaceSidebar />
@@ -449,7 +471,7 @@ export default function BusinessPlacesPage() {
                             className="my-loads-section"
                             style={{ padding: 18, marginTop: 18, marginBottom: 18 }}
                         >
-                            <h3>Əlavə etdiyim məkanlar</h3>
+                            <h3>Mənim bizneslərim</h3>
                             {places.isLoading ? (
                                 <p>Yüklənir…</p>
                             ) : places.isError ? (
@@ -465,8 +487,18 @@ export default function BusinessPlacesPage() {
                                         <div className="my-load-card-main">
                                             <div className="my-load-card-top">
                                                 <span className="my-load-id">
-                                                    #{p.id}
+                                                    ID: pl-{p.id}
                                                 </span>
+                                                <button
+                                                    className="place-code-copy"
+                                                    type="button"
+                                                    onClick={() => {
+                                                        navigator.clipboard.writeText(`pl-${p.id}`);
+                                                        showToast("Məkan identifikasiyası kopyalandı");
+                                                    }}
+                                                >
+                                                    <Copy size={16} />
+                                                </button>
                                                 <span className={`my-load-status ${p.status === "deactivated" ? "status-muted" : p.subscription?.status === "active" ? "status-success" : p.subscription?.status === "payment_failed" || p.status === "rejected" ? "status-danger" : "status-warning"}`}>
                                                     {p.status === "deactivated" ? "Deaktiv" : p.subscription?.status === "active" ? "Abunəlik aktiv" : p.subscription?.status === "payment_failed" || p.status === "rejected" ? "Ödəniş xətası" : "Ödəniş gözləyir"}
                                                 </span>
@@ -496,7 +528,7 @@ export default function BusinessPlacesPage() {
                                                               p.subscription
                                                                   .ends_at,
                                                           ).toLocaleDateString(
-                                                              "az-AZ",
+                                                              "ru-RU",
                                                           )
                                                         : ""}
                                                 </span>

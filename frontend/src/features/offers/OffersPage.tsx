@@ -1,6 +1,6 @@
 import { useNavigate } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Plus, Route, XCircle, RefreshCw } from "lucide-react";
+import { Plus, Route, XCircle, RefreshCw, Copy } from "lucide-react";
 import carrierIcon from '../../assets/img/icons/carrier.svg'
 import { useAuth } from "../auth/hooks/useAuth";
 import { formatUsdPrice } from "../../lib/money";
@@ -53,6 +53,27 @@ export default function OffersPage() {
         ["active", "pending_moderation"].includes(route.status),
     ).length;
     const canCreateRoute = isForwarder || activeOrPendingRoutes < 1;
+
+    function showToast(arg0: string) {
+        const toast = document.createElement("div");
+        toast.textContent = arg0;
+        toast.setAttribute("role", "status");
+        toast.setAttribute("aria-live", "polite");
+        Object.assign(toast.style, {
+            position: "fixed",
+            right: "50%",
+            bottom: "50%",
+            transform: "translate(50%, 50%)",
+            zIndex: "10000",
+            padding: "12px 16px",
+            borderRadius: "8px",
+            background: "#1f2937",
+            color: "#fff",
+            boxShadow: "0 4px 12px rgba(0, 0, 0, 0.2)",
+        });
+        document.body.appendChild(toast);
+        window.setTimeout(() => toast.remove(), 2000);
+    }
 
     return (
         <div className="app-shell" data-theme="light">
@@ -193,8 +214,14 @@ export default function OffersPage() {
                                                 <div className="my-load-card-main">
                                                     <div className="my-load-card-top">
                                                         <span className="my-load-id">
-                                                            RTE-{route.id}
+                                                            ID: RTE-{route.id}
                                                         </span>
+                                                        <button className="route-code-copy" type="button" onClick={() => {
+                                                            navigator.clipboard.writeText(`RTE-${route.id}`);
+                                                            showToast("Marşrut identifikasiyası kopyalandı");
+                                                        }}>
+                                                            <Copy size={16} />
+                                                        </button>
                                                         <span
                                                             className={`my-load-status status-${
                                                                 route.status ===

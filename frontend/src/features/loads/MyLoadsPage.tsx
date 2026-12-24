@@ -164,9 +164,7 @@ export default function MyLoadsPage() {
                 <main className="content-area my-loads-page">
                     <section className="my-loads-hero">
                         <div>
-                            <span className="overline">LOAD MANAGEMENT</span>
                             <h2>Mənim elanlarım</h2>
-                            <p>Yerləşdirdiyiniz yükləri, statusları və müraciətləri bir məkandan idarə edin.</p>
                         </div>
                         <button className="primary-button" onClick={() => navigate("/loads/new")}>
                             <FilePlus2 size={17} /> Yeni elan yarat

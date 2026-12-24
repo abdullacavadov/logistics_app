@@ -50,7 +50,7 @@ export function MarketplaceSidebar({ page, onNavigate }: MarketplaceSidebarProps
           {primaryNav.map(({ label, icon: Icon }) => (
             <button key={label} className={'side-link ' + (activePage === label ? 'selected' : '')} onClick={() => onNavigate(label)} aria-current={activePage === label ? 'page' : undefined}>
               <Icon size={19} /><span>{label}</span>
-              {label === 'Bütün elanlar' && <i className="nav-indicator" />}
+              {label === 'Bütün elanlar'}
               {label === 'Sifarişlərim' && hasUnreadApplications && <i className="application-nav-alert" aria-label="Oxunmamış müraciət" />}
             </button>
           ))}

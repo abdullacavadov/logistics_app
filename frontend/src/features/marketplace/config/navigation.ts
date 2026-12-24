@@ -2,16 +2,19 @@ import { BookOpen, ChartNoAxesCombined, CircleHelp, ClipboardList, FileText, Hou
 
 export const primaryNav = [
     { label: "Bütün elanlar", icon: House },
-    { label: "Mənim elanlarım", icon: LayoutGrid },
     { label: "Yük xəritəsi", icon: Map },
+    { label: "Mənim elanlarım", icon: LayoutGrid },
     { label: "Marşrutlarım", icon: Route },
     { label: "Sifarişlərim", icon: ClipboardList },
+    { label: "Məkanlarım", icon: House },
+
     { label: "Abunəlik və Analitika", icon: ChartNoAxesCombined },
+    
     { label: "Xidmətlərimiz", icon: Network },
     { label: "Sənədlər", icon: FileText },
     { label: "Bilik bazası", icon: BookOpen },
     { label: "Profil", icon: UserRound },
-    { label: "Məkanlarım", icon: House },
+
 ];
 export const secondaryNav = [
     { label: "Platforma haqqında", icon: Info },
