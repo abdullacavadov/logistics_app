@@ -107,6 +107,15 @@
 - [ ] Build, smoke test və deploy checklist
 - [ ] Deploy nəticəsi və rollback planını qeyd etmək
 
+### 10. Sifarişlərdə naviqator seçimi — `IN_PROGRESS`
+- [x] `AssignmentsPage.tsx`-də yük və çatdırılma ünvanı düymələrini naviqator seçim modalına çevirmək
+- [x] Google Maps, Waze və Apple Maps keçidlərini mövcud məkan səhifəsindəki ikonlarla tətbiq etmək
+- [x] Koordinat olmadıqda ünvan mətnindən istifadə etmək
+- [ ] Frontend TypeScript/build yoxlamasını icra etmək
+- [ ] Lokal brauzerdə hər iki düymə və üç naviqator keçidini yoxlamaq
+
+**Cari qeyd (2026-12-24):** Modal və keçidlər GitHub `main` branch-də implementasiya edildi. Lokal build və brauzer yoxlaması bu sessiyada aparılmadığı üçün mərhələ hələ `IN_PROGRESS` saxlanılır.
+
 ## Layihə üzrə daimi UI/UX qaydaları
 - Bütün səhifələrdə sidebar və topbar eyni quruluşda olmalıdır.
 - Səhifə açıldıqda uyğun sidebar elementi (və ya ana bölmə) active olmalıdır.
