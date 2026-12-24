@@ -39,7 +39,7 @@
 - [x] Migration, `php artisan storage:link`, backend və frontend build yoxlamaları (istifadəçi tərəfindən tamamlandığı təsdiqləndi)
 - [x] Yeni məkan yaratma, redaktə, şəkil silmə/sıralama və legacy şəkilsiz məkan sınaqları (istifadəçi tərəfindən tamamlandığı təsdiqləndi)
 - [x] Public məkan kataloqu üçün yalnız `published` məkanları qaytaran, axtarış və kateqoriya/ölkə/şəhər filtrlərini dəstəkləyən təhlükəsiz API
-- [ ] `business_categories` üçün DB-də kateqoriya rəngi və kateqoriyaya uyğun marker ikon/rəngi (ayrıca UI/API tələbi kimi açıq qalır)
+- [x] `business_categories.marker_color` və `marker_icon` DB konfiqurasiyası; public API və xəritə/list markerlərində kateqoriya rəng/ikonunun istifadəsi (konfiqurasiya hələlik yalnız DB-dən idarə olunur)
 - [x] `/business-places` public xəritə kataloqu, məkan axtarışı, kateqoriya/ölkə/şəhər filtrləri, nəticə siyahısı və marker klikində yan detal paneli
 - [x] Public kataloqda mobil marker seçimi üçün aşağıdan açılan, backdrop və aşağı swipe ilə bağlanan bottom-sheet; desktop sağ detal paneli saxlanılır
 - [x] Məkan detal şəklinə klikdə bütün şəkillər üçün fullscreen carousel, mobil swipe, əvvəlki/növbəti düymələri və Escape bağlanması
@@ -51,7 +51,7 @@
 
 **Məkanlar — yekun vəziyyət (2026-12-24):** İstifadəçi məkanların yaradılması, idarə edilməsi, abunəlik axını, şəkillər və public kataloq üzrə işlərin tamamlandığını təsdiqləyib. Məkan yaratma/redaktə, şəkil yükləmə/silmə/sıralama, migration və storage link, backend/frontend build və public kataloq sınaqları tamamlanmış kimi qeyd edildi. Public kataloq yalnız `published` məkanları göstərir; axtarış və kateqoriya/ölkə/şəhər filtrləri, Leaflet/OpenStreetMap xəritəsi, marker seçimi və detal paneli mövcuddur. Mobil marker seçimi aşağıdan açılan bottom-sheet göstərir; backdrop və aşağı swipe ilə bağlanır. Desktop-da sağ detal paneli saxlanılır. Detal şəkli kliklənəndə bütün sıralanmış şəkillər fullscreen qalereyada açılır; mobil swipe, əvvəlki/növbəti düymələri, sayğac və Escape dəstəklənir. Vahid sidebar menyusu və topbar qaydaları qorunub. Lokal yoxlamaların tamamlandığı istifadəçi tərəfindən təsdiqlənib.
 
-**Açıq qalan ayrıca qeyd:** `business_categories` cədvəlində kateqoriyaya bağlı marker rəngi/ikon konfiqurasiyası hələ ayrıca TODO-dur; bu, məkanların əsas CRUD, abunəlik və kataloq axınının tamamlanmasına mane olmur. Shared hosting Cron Job və real recurring bank charge yoxlamaları isə production hazırlığı çərçivəsində ayrıca qalır.
+**Kateqoriya marker konfiqurasiyası (2026-12-24):** `business_categories` cədvəlinə `marker_color` və `marker_icon` sahələri əlavə edildi. Mövcud standart kateqoriyalara ilkin dəyərlər verilir; kateqoriya API-si və public məkan API-si bu məlumatları qaytarır. Xəritə markerləri və nəticə siyahısındakı ikonlar DB konfiqurasiyasından istifadə edir. Hazırda rəng/ikon yalnız DB-dən idarə olunur; admin idarəetmə UI-sı sonrakı işdir. Production Cron Job, real recurring bank charge və ümumi production testləri ayrıca mərhələdə qalır.
 
 ## 2. OTP kodunu yenidən göndərmək problemi — `TODO`
 - [ ] OTP resend endpoint və frontend axınını yoxlamaq
@@ -113,6 +113,7 @@
 ## Tamamlanmış işlərin qeydi
 | Tarix | Mərhələ | Nəticə | Yoxlama |
 |---|---|---|---|
+| 2026-12-24 | Kateqoriya marker rəngi və ikonu — tamamlandı | `business_categories` üçün DB konfiqurasiyası, API ötürülməsi və xəritə/list markerlərində tətbiqi. Admin UI bu mərhələyə daxil deyil. | Kod dəyişiklikləri commit edildi; lokal migration/build və vizual yoxlama nəticəsi ayrıca təsdiq gözləyir. |
 | 2026-12-24 | Məkanlar funksionallığı — tamamlandı | Məkan CRUD və aylıq abunəlik axını, şəkil idarəetməsi, public xəritə kataloqu, mobil bottom-sheet və fullscreen şəkil qalereyası tamamlandı. | Lokal migration/storage link, build və funksional sınaqların tamamlandığı istifadəçi tərəfindən təsdiqləndi; real recurring bank charge və hosting Cron Job production yoxlaması ayrıca açıqdır. |
 | 2026-12-24 | Ödəniş və avtomatik abunəlik yenilənməsi (carrier + business_place) — implementasiya | Hər iki abunəlik növü `subscriptions:charge-due` tərəfindən seçilir; aktiv saxlanılmış Kapital Bank tokeni ilə recurring ödəniş başladılır, bank statusu yoxlanılır və uğurlu ödənişdə abunəlik dövrü tətbiq edilir. | Kod auditi: `ChargeDueSubscriptions` hər iki `kind`-i emal edir; carrier checkout-da token saxlananda `auto_renew=true` və `payment_method_id` yazılır. Real bank recurring sınağı və hosting Cron Job konfiqurasiyası ayrıca təsdiq gözləyir. |
 
