@@ -103,6 +103,9 @@ export default function PublicBusinessPlacesPage() {
     const [countryId, setCountryId] = useState("");
     const [cityId, setCityId] = useState("");
     const [selected, setSelected] = useState<number | null>(null);
+    const [galleryIndex, setGalleryIndex] = useState<number | null>(null);
+    const sheetTouchStart = useRef<number | null>(null);
+    const galleryTouchStart = useRef<{ x: number; y: number } | null>(null);
     const mapElement = useRef<HTMLDivElement>(null);
     const mapInstance = useRef<PublicLeafletMap | null>(null);
     const countriesQuery = useQuery({
@@ -161,6 +164,26 @@ export default function PublicBusinessPlacesPage() {
     const places = placesQuery.data ?? [];
     const categories = categoriesQuery.data ?? [];
     const active = places.find((p) => p.id === selected) ?? null;
+    const activeImages = active
+        ? [...active.images].sort((a, b) => a.sort_order - b.sort_order)
+        : [];
+    useEffect(() => {
+        if (galleryIndex === null) return;
+        const onKeyDown = (event: KeyboardEvent) => {
+            if (event.key === "Escape") setGalleryIndex(null);
+            if (event.key === "ArrowRight")
+                setGalleryIndex((index) => index === null ? null : (index + 1) % activeImages.length);
+            if (event.key === "ArrowLeft")
+                setGalleryIndex((index) => index === null ? null : (index - 1 + activeImages.length) % activeImages.length);
+        };
+        document.addEventListener("keydown", onKeyDown);
+        const previousOverflow = document.body.style.overflow;
+        document.body.style.overflow = "hidden";
+        return () => {
+            document.removeEventListener("keydown", onKeyDown);
+            document.body.style.overflow = previousOverflow;
+        };
+    }, [galleryIndex, activeImages.length]);
     useEffect(() => {
         if (!mapElement.current) return;
         let cancelled = false;
@@ -296,121 +319,57 @@ export default function PublicBusinessPlacesPage() {
                             id="public-business-places-map"
                             ref={mapElement}
                         />
-                        <aside className="public-places-results">
+                        {active && (
+                            <button className="public-places-backdrop" aria-label="Məkan məlumatlarını bağla" onClick={() => setSelected(null)} />
+                        )}
+                        <aside className={"public-places-results" + (active ? " is-sheet" : "")}>
                             {active ? (
                                 <article className="public-place-detail">
-                                    <button
-                                        className="public-place-back"
-                                        onClick={() => setSelected(null)}
-                                    >
-                                        ← Bütün məkanlar
-                                    </button>
-                                    {active.images[0] && (
-                                        <img
-                                            className="public-place-cover"
-                                            src={active.images[0].url}
-                                            alt={active.name}
-                                        />
+                                    <div className="public-place-sheet-handle"
+                                        onTouchStart={(event) => { sheetTouchStart.current = event.touches[0]?.clientY ?? null; }}
+                                        onTouchEnd={(event) => {
+                                            const startY = sheetTouchStart.current;
+                                            const endY = event.changedTouches[0]?.clientY;
+                                            sheetTouchStart.current = null;
+                                            if (startY !== null && endY !== undefined && endY - startY > 65) setSelected(null);
+                                        }}>
+                                        <span />
+                                    </div>
+                                    <button className="public-place-back" onClick={() => setSelected(null)}>← Bütün məkanlar</button>
+                                    {activeImages[0] && (
+                                        <button type="button" className="public-place-cover-button"
+                                            onClick={() => setGalleryIndex(0)} aria-label="Məkan şəkillərini tam ekranda aç">
+                                            <img className="public-place-cover" src={activeImages[0].url} alt={active.name} />
+                                            {activeImages.length > 1 && <span className="public-place-image-count">{activeImages.length} şəkil</span>}
+                                        </button>
                                     )}
-                                    <span className="public-place-category">
-                                        {active.category_name}
-                                    </span>
+                                    <span className="public-place-category">{active.category_name}</span>
                                     <h2>{active.name}</h2>
-                                    <p>
-                                        <MapPin size={15} />
-                                        {[
-                                            active.city_name,
-                                            active.country_name,
-                                            active.address,
-                                        ]
-                                            .filter(Boolean)
-                                            .join(", ")}
-                                    </p>
-                                    {active.description && (
-                                        <div className="public-place-description">
-                                            {active.description}
-                                        </div>
-                                    )}
-                                    {active.phone && (
-                                        <a href={"tel:" + active.phone}>
-                                            {active.phone}
-                                        </a>
-                                    )}
-                                    {active.website && (
-                                        <a
-                                            href={active.website}
-                                            target="_blank"
-                                            rel="noreferrer"
-                                        >
-                                            Veb-sayt
-                                        </a>
-                                    )}
+                                    <p><MapPin size={15} />{[active.city_name, active.country_name, active.address].filter(Boolean).join(", ")}</p>
+                                    {active.description && <div className="public-place-description">{active.description}</div>}
+                                    {active.phone && <a href={"tel:" + active.phone}>{active.phone}</a>}
+                                    {active.website && <a href={active.website} target="_blank" rel="noreferrer">Veb-sayt</a>}
                                 </article>
                             ) : (
                                 <>
-                                    <div className="public-places-results-head">
-                                        <strong>Məkanlar</strong>
-                                        <span>{places.length} nəticə</span>
-                                    </div>
+                                    <div className="public-places-results-head"><strong>Məkanlar</strong><span>{places.length} nəticə</span></div>
                                     {placesQuery.isLoading ? (
-                                        <p className="public-places-empty">
-                                            Məkanlar yüklənir...
-                                        </p>
+                                        <p className="public-places-empty">Məkanlar yüklənir...</p>
                                     ) : placesQuery.isError ? (
-                                        <p className="public-places-empty">
-                                            Məkanları yükləmək mümkün olmadı.
-                                        </p>
+                                        <p className="public-places-empty">Məkanları yükləmək mümkün olmadı.</p>
                                     ) : places.length === 0 ? (
-                                        <p className="public-places-empty">
-                                            Axtarışa uyğun dərc edilmiş məkan
-                                            tapılmadı.
-                                        </p>
+                                        <p className="public-places-empty">Axtarışa uyğun dərc edilmiş məkan tapılmadı.</p>
                                     ) : (
                                         places.map((place) => {
-                                            const Icon = categoryIcon(
-                                                place.category_name,
-                                            );
+                                            const Icon = categoryIcon(place.category_name);
                                             return (
-                                                <button
-                                                    className={
-                                                        "public-place-row" +
-                                                        (selected === place.id
-                                                            ? " is-selected"
-                                                            : "")
-                                                    }
-                                                    key={place.id}
-                                                    onClick={() =>
-                                                        setSelected(place.id)
-                                                    }
-                                                >
-                                                    {place.images[0] && (
-                                                        <img
-                                                            src={
-                                                                place.images[0]
-                                                                    .url
-                                                            }
-                                                            alt=""
-                                                        />
-                                                    )}
-                                                    <span className="public-place-row-icon">
-                                                        <Icon size={18} />
-                                                    </span>
+                                                <button className={"public-place-row" + (selected === place.id ? " is-selected" : "")}
+                                                    key={place.id} onClick={() => setSelected(place.id)}>
+                                                    {place.images[0] && <img src={place.images[0].url} alt="" />}
+                                                    <span className="public-place-row-icon"><Icon size={18} /></span>
                                                     <span className="public-place-row-copy">
-                                                        <strong>
-                                                            {place.name}
-                                                        </strong>
-                                                        <small>
-                                                            {
-                                                                place.category_name
-                                                            }{" "}
-                                                            ·{" "}
-                                                            {[
-                                                                place.city_name,
-                                                                place.country_name,
-                                                            ]
-                                                                .filter(Boolean)
-                                                                .join(", ")}
-                                                        </small>
+                                                        <strong>{place.name}</strong>
+                                                        <small>{place.category_name} · {[place.city_name, place.country_name].filter(Boolean).join(", ")}</small>
                                                     </span>
                                                 </button>
                                             );
@@ -422,6 +381,32 @@ export default function PublicBusinessPlacesPage() {
                     </section>
                 </main>
             </div>
+            {galleryIndex !== null && activeImages.length > 0 && (
+                <div className="public-place-gallery" role="dialog" aria-modal="true"
+                    aria-label={active ? active.name + " şəkil qalereyası" : "Şəkil qalereyası"}
+                    onClick={() => setGalleryIndex(null)}>
+                    <button className="public-place-gallery-close" onClick={() => setGalleryIndex(null)} aria-label="Qalereyanı bağla">×</button>
+                    <span className="public-place-gallery-counter">{galleryIndex + 1} / {activeImages.length}</span>
+                    <button className="public-place-gallery-nav is-prev" aria-label="Əvvəlki şəkil"
+                        onClick={(event) => { event.stopPropagation(); setGalleryIndex((galleryIndex - 1 + activeImages.length) % activeImages.length); }}>‹</button>
+                    <div className="public-place-gallery-stage" onClick={(event) => event.stopPropagation()}
+                        onTouchStart={(event) => { galleryTouchStart.current = { x: event.touches[0].clientX, y: event.touches[0].clientY }; }}
+                        onTouchEnd={(event) => {
+                            const origin = galleryTouchStart.current;
+                            galleryTouchStart.current = null;
+                            if (!origin) return;
+                            const dx = event.changedTouches[0].clientX - origin.x;
+                            const dy = event.changedTouches[0].clientY - origin.y;
+                            if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy)) {
+                                setGalleryIndex((index) => index === null ? null : (index + (dx < 0 ? 1 : -1) + activeImages.length) % activeImages.length);
+                            }
+                        }}>
+                        <img src={activeImages[galleryIndex].url} alt={(active?.name ?? "Məkan") + " — şəkil " + (galleryIndex + 1)} />
+                    </div>
+                    <button className="public-place-gallery-nav is-next" aria-label="Növbəti şəkil"
+                        onClick={(event) => { event.stopPropagation(); setGalleryIndex((galleryIndex + 1) % activeImages.length); }}>›</button>
+                </div>
+            )}
         </div>
     );
 }
