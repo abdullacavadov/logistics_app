@@ -35,6 +35,7 @@ class BusinessPlaceController extends Controller
                   ->orWhere('l.name', 'like', '%' . $search . '%');
             });
         }
+        if ($request->filled('place_id')) $query->where('bp.id', (int) $request->query('place_id'));
         if ($request->filled('category_id')) $query->where('bp.category_id', (int) $request->query('category_id'));
         if ($request->filled('country_id')) $query->where('bp.country_id', (int) $request->query('country_id'));
         if ($request->filled('location_id')) $query->where('bp.location_id', (int) $request->query('location_id'));
