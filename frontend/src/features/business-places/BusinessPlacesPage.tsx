@@ -324,6 +324,7 @@ export default function BusinessPlacesPage() {
         mutationFn: ({
             id,
             payload,
+            imageItems,
         }: {
             id: number;
             payload: Partial<PlacePayload>;
