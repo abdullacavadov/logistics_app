@@ -11,7 +11,7 @@ export function MyWorkspaceSidebar() {
   const parentPage = Object.entries(pagePaths)
     .filter(([, path]) => path !== '/' && location.pathname.startsWith(path + '/'))
     .sort((a, b) => b[1].length - a[1].length)[0]?.[0]
-  const page = exactPage ?? parentPage ?? 'Bütün elanlar'
+  const page = exactPage ?? (location.pathname === '/my/business-places' || location.pathname.startsWith('/my/business-places/') ? 'Məkanlar' : parentPage) ?? 'Bütün elanlar'
 
   return <MarketplaceSidebar theme={theme} page={page} onNavigate={(label) => navigate(pagePaths[label] ?? '/')} />
 }
