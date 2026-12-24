@@ -35,6 +35,7 @@ Route::prefix('v1')->group(function () {
     Route::get('routes', [CarrierRouteController::class, 'index'])->middleware('throttle:60,1');
     Route::get('subscription-plans', [SubscriptionController::class, 'plans'])->middleware('throttle:60,1');
     Route::get('business-place-categories', [BusinessPlaceController::class, 'categories'])->middleware('throttle:60,1');
+    Route::get('business-places', [BusinessPlaceController::class, 'publicIndex'])->middleware('throttle:60,1');
     Route::get('payments/kapital/return', [PaymentController::class, 'return'])->name('kapital.payment.return')->middleware('throttle:30,1');
 
     Route::middleware(['auth:sanctum', EnsurePhoneIsVerified::class, 'throttle:60,1'])->group(function () {
