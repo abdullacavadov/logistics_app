@@ -2,7 +2,7 @@
 
 > Bu fayl layihənin iş planının əsas mənbəyidir. Hər yeni işə başlamazdan əvvəl oxunmalı, iş tamamlandıqda isə statusu və nəticəsi burada yenilənməlidir.
 >
-> **Son yenilənmə:** 2026-12-23  
+> **Son yenilənmə:** 2026-12-24  
 > **İş qaydası:** Mərhələlər verilmiş ardıcıllıqla icra olunur. İş yalnız kod dəyişiklikləri edildikdə və mümkün yoxlamalar aparıldıqda `DONE` kimi işarələnir. Test istifadəçi tərəfindən tələb olunursa, lokal yoxlama nəticəsi ayrıca qeyd edilir.
 
 ## Statuslar
@@ -38,7 +38,6 @@
 - [x] Formada şəkil preview, drag-and-drop sıralama, ilk şəkil üçün “Əsas şəkil” nişanı
 - [ ] Migration, `php artisan storage:link`, backend və frontend build yoxlamaları
 - [ ] Yeni məkan yaratma, redaktə, şəkil silmə/sıralama və legacy şəkilsiz məkan sınaqları
-- [ ] Lokal migration, backend və frontend build/test yoxlamaları
 - [x] Abunəlik grace müddəti bitəndə business_place məkanını published-dən pending-ə qaytarmaq; manual deactivated statusunu qorumaq
 - [x] Grace expiry, hələ grace-da olan abunəlik və manual deactivation üçün Feature test əlavə etmək (lokal icra nəticəsi istifadəçi tərəfindən ayrıca təsdiqlənməlidir)
 
