@@ -19,21 +19,34 @@ class ChargeDueSubscriptions extends Command
 
     public function handle(KapitalBankService $bank, SubscriptionService $subscriptions): int
     {
-        // Grace access is time-bounded even when an ambiguous/partial payment
-        // has been paused for manual reconciliation and has no next poll time.
-        DB::table('subscriptions')
-            ->whereIn('kind', ['carrier', 'business_place'])
-            ->where('status', 'grace')
-            ->where(function ($query) {
-                $query->whereNull('retry_until')->orWhere('retry_until', '<=', now());
-            })
-            ->update([
+        // Expired grace subscriptions must stop granting public place visibility.
+        // Keep manually deactivated/rejected places untouched; only published places
+        // are moved back to pending so a successful renewal can republish them.
+        DB::transaction(function () use ($subscriptions) {
+            $expiredGrace = DB::table('subscriptions')
+                ->whereIn('kind', ['carrier', 'business_place'])
+                ->where('status', 'grace')
+                ->where(function ($query) {
+                    $query->whereNull('retry_until')->orWhere('retry_until', '<=', now());
+                })
+                ->get(['id', 'user_id', 'kind', 'place_id']);
+
+            if ($expiredGrace->isEmpty()) {
+                return;
+            }
+
+            DB::table('subscriptions')->whereIn('id', $expiredGrace->pluck('id'))->update([
                 'status' => 'payment_failed',
                 'auto_renew' => false,
                 'next_payment_at' => null,
                 'last_payment_status' => 'failed',
                 'updated_at' => now(),
             ]);
+
+            foreach ($expiredGrace as $subscription) {
+                $subscriptions->moveFailedPlaceSubscriptionToPending($subscription);
+            }
+        });
 
         $ids = DB::table('subscriptions')
             ->whereIn('kind', ['carrier', 'business_place'])
@@ -398,6 +411,13 @@ class ChargeDueSubscriptions extends Command
                 'last_payment_status' => 'failed',
                 'updated_at' => now(),
             ]);
+
+            if (!$shouldRetry) {
+                $subscriptions = DB::table('subscriptions')->where('id', $fresh->id)->first();
+                if ($subscriptions) {
+                    app(SubscriptionService::class)->moveFailedPlaceSubscriptionToPending($subscriptions);
+                }
+            }
 
             if ($paymentId) {
                 DB::table('payments')->where('id', $paymentId)->update([
