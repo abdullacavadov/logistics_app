@@ -12,16 +12,15 @@ type Place = {
   phone:string; email:string|null; website:string|null; category_id:number; category_name:string;
   country_name:string|null; city_name:string|null; images:Array<{id:number;url:string;sort_order:number}>;
 };
-type LeafletMarker = { addTo:(map:unknown)=>LeafletMarker; bindTooltip:(text:string,opts?:unknown)=>LeafletMarker; on:(event:string,cb:()=>void)=>LeafletMarker; remove:()=>void };
-type LeafletMap = { setView:(point:[number,number],zoom:number)=>LeafletMap; fitBounds:(bounds:unknown,opts?:unknown)=>LeafletMap; remove:()=>void };
-type Leaflet = { map:(el:HTMLElement,opts?:unknown)=>LeafletMap; tileLayer:(url:string,opts:unknown)=>{addTo:(map:LeafletMap)=>void}; marker:(point:[number,number],opts?:unknown)=>LeafletMarker };
-declare global { interface Window { L?:Leaflet } }
-function loadLeaflet():Promise<Leaflet>{
- if(window.L)return Promise.resolve(window.L);
+type PublicLeafletMarker = { addTo:(map:PublicLeafletMap)=>PublicLeafletMarker; bindTooltip:(text:string,opts?:Record<string,unknown>)=>PublicLeafletMarker; on:(event:string,cb:()=>void)=>PublicLeafletMarker; remove:()=>void };
+type PublicLeafletMap = { setView:(point:[number,number],zoom:number)=>PublicLeafletMap; fitBounds:(bounds:unknown,opts?:Record<string,unknown>)=>PublicLeafletMap; remove:()=>void };
+type PublicLeaflet = { map:(el:HTMLElement,opts?:Record<string,unknown>)=>PublicLeafletMap; tileLayer:(url:string,opts:Record<string,unknown>)=>{addTo:(map:PublicLeafletMap)=>void}; marker:(point:[number,number],opts?:Record<string,unknown>)=>PublicLeafletMarker; latLngBounds:(points:[number,number][])=>unknown };
+function loadLeaflet():Promise<PublicLeaflet>{
+ if(window.L)return Promise.resolve(window.L as unknown as PublicLeaflet);
  return new Promise((resolve,reject)=>{
   let script=document.getElementById("public-places-leaflet") as HTMLScriptElement|null;
   if(!script){script=document.createElement("script");script.id="public-places-leaflet";script.src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js";document.head.appendChild(script);}
-  script.addEventListener("load",()=>window.L?resolve(window.L):reject(),{once:true});
+  script.addEventListener("load",()=>window.L?resolve(window.L as unknown as PublicLeaflet):reject(),{once:true});
   script.addEventListener("error",reject,{once:true});
   if(!document.getElementById("public-places-leaflet-css")){const link=document.createElement("link");link.id="public-places-leaflet-css";link.rel="stylesheet";link.href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css";document.head.appendChild(link);}
  });
@@ -52,7 +51,7 @@ export default function PublicBusinessPlacesPage(){
     marker.on("click",()=>setSelected(place.id));
    });
    if(valid.length===1)map.setView([Number(valid[0].lat),Number(valid[0].lng)],13);
-   else if(valid.length>1){const bounds=(window as any).L.latLngBounds(valid.map(p=>[Number(p.lat),Number(p.lng)]));map.fitBounds(bounds,{padding:[35,35],maxZoom:12});}
+   else if(valid.length>1){const bounds=L.latLngBounds(valid.map(p=>[Number(p.lat),Number(p.lng)] as [number,number]));map.fitBounds(bounds,{padding:[35,35],maxZoom:12});}
   }).catch(()=>{});
   return()=>{cancelled=true;mapInstance.current?.remove();mapInstance.current=null;};
  },[places]);
