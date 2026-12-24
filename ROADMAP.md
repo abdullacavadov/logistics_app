@@ -19,7 +19,7 @@
 - [x] `business_owner` qeydiyyat rolunu və məkan idarəetmə səhifəsini əlavə etmək
 - [x] `subscription_settings.monthly_place_price` aylıq USD qiymətini və admin UI idarəsini əlavə etmək
 - [x] Məkan üçün Kapital Bank checkout, promo/avtomatik endirim və ödəniş təsdiqindən sonra aktivləşmə axınını əlavə etmək
-- [x] Məkan abunəliyinin təkrar aylıq charge mexanizminə qoşulması
+- [x] Məkan və daşıyıcı (carrier/sürücü) abunəliklərinin eyni təkrar aylıq charge mexanizminə qoşulması; saxlanılmış Kapital Bank tokeni, ölkə əmsalı və avtomatik endirimlə recurring charge
 - [x] Məkan redaktə UI-sı və mövcud bank checkout sorğusunu təhlükəsiz davam etdirmə
 - [x] Kateqoriya endpoint controller importunu düzəltmək; LoadForm ölkə/şəhər modal seçicisini, sosial platforma brand ikon dropdown-unu və sürüşdürülən xəritə markerini tətbiq etmək
 - [x] Məkan statuslarını aktiv/ödəniş xətası/gözləyir/deaktiv statusuna uyğun rəngləmək
@@ -98,7 +98,7 @@
 ## Tamamlanmış işlərin qeydi
 | Tarix | Mərhələ | Nəticə | Yoxlama |
 |---|---|---|---|
-| — | — | Hələ qeyd yoxdur | — |
+| 2026-12-24 | Ödəniş və avtomatik abunəlik yenilənməsi (carrier + business_place) — implementasiya | Hər iki abunəlik növü `subscriptions:charge-due` tərəfindən seçilir; aktiv saxlanılmış Kapital Bank tokeni ilə recurring ödəniş başladılır, bank statusu yoxlanılır və uğurlu ödənişdə abunəlik dövrü tətbiq edilir. | Kod auditi: `ChargeDueSubscriptions` hər iki `kind`-i emal edir; carrier checkout-da token saxlananda `auto_renew=true` və `payment_method_id` yazılır. Real bank recurring sınağı və hosting Cron Job konfiqurasiyası ayrıca təsdiq gözləyir. |
 
 ## Yeniləmə qaydası
 Hər mərhələ tamamlananda:
@@ -107,5 +107,7 @@ Hər mərhələ tamamlananda:
 3. Test nəticəsini, varsa, qeyd et; yoxlanmamış hissələri tamamlanmış kimi göstərmə.
 4. Növbəti mərhələnin statusunu `IN_PROGRESS` et.
 
+
+**Ödəniş mexanizmi qeydi (2026-12-24):** Carrier/sürücü və business_place abunəlikləri eyni recurring command-dan istifadə edir. Carrier checkout uğurlu olduqda Kapital Bank-dan qaytarılan stored token `payment_methods`-da saxlanır və abunəliyə bağlanır; bundan sonra saatlıq command həmin tokenlə ödəniş edə bilir. Bu səbəbdən payment recurring implementasiyası tamamlanmış sayılır, lakin shared hosting Cron Job və real recurring charge ayrıca deploy/inteqrasiya yoxlamasıdır.
 
 **Abunəlik expiry bugfix qeydi (2026-12-24, branch: fix/place-subscription-expiry-deactivation):** Grace müddəti bitmiş business_place abunəliyi payment_failed-ə keçərkən bağlı məkanın published statusu artıq pending-ə qaytarılır. Bu sinxronizasiya command-ın grace-expiry mərhələsində, recurring ödənişdə retry limiti bitəndə və HPP payment return final failure verəndə tətbiq edilir. Yalnız published məkan dəyişir; owner tərəfindən deactivated edilmiş məkan bərpa olunmur. tests/Feature/PlaceSubscriptionExpiryTest.php expired grace, hələ grace-da olan abunəlik və manual deactivation hallarını yoxlamaq üçün əlavə edilib. GitHub inteqrasiyası lokal PHP/PHPUnit mühitini işlətmədiyi üçün bu branch-də testin nəticəsi hələ lokal təsdiqlənməyib; roadmap mərhələsi IN_PROGRESS qalır.
