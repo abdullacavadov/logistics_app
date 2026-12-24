@@ -85,27 +85,35 @@ class BusinessPlaceController extends Controller
         $files = $request->file('images', []);
         $socials = isset($data['socials']) ? json_encode($data['socials'], JSON_UNESCAPED_UNICODE) : null;
         unset($data['images'], $data['socials']);
-        $id = DB::transaction(function () use ($data, $files, $socials, $request) {
-            $id = DB::table('business_places')->insertGetId([
-                ...$data,
-                'socials' => $socials,
-                'owner_id' => $request->user()->id,
-                'status' => 'pending',
-                'created_at' => now(),
-                'updated_at' => now(),
-            ]);
-            foreach ($files as $index => $file) {
-                $path = $file->store("business-places/{$id}", 'public');
-                DB::table('business_place_images')->insert([
-                    'business_place_id' => $id,
-                    'path' => $path,
-                    'sort_order' => $index,
+        $storedPaths = [];
+        try {
+            $id = DB::transaction(function () use ($data, $files, $socials, $request, &$storedPaths) {
+                $id = DB::table('business_places')->insertGetId([
+                    ...$data,
+                    'socials' => $socials,
+                    'owner_id' => $request->user()->id,
+                    'status' => 'pending',
                     'created_at' => now(),
                     'updated_at' => now(),
                 ]);
-            }
-            return $id;
-        });
+                foreach ($files as $index => $file) {
+                    $path = $file->store("business-places/{$id}", 'public');
+                    if (!$path) throw new \\RuntimeException('Şəkil faylı saxlanıla bilmədi.');
+                    $storedPaths[] = $path;
+                    DB::table('business_place_images')->insert([
+                        'business_place_id' => $id,
+                        'path' => $path,
+                        'sort_order' => $index,
+                        'created_at' => now(),
+                        'updated_at' => now(),
+                    ]);
+                }
+                return $id;
+            });
+        } catch (\\Throwable $exception) {
+            Storage::disk('public')->delete($storedPaths);
+            throw $exception;
+        }
         $place = DB::table('business_places')->where('id', $id)->first();
         $place->images = DB::table('business_place_images')->where('business_place_id', $id)->orderBy('sort_order')->get()->map(function ($image) {
             $image->url = Storage::disk('public')->url($image->path);
@@ -180,37 +188,45 @@ class BusinessPlaceController extends Controller
         unset($data['images'], $data['image_order']);
 
         $removedPaths = [];
-        DB::transaction(function () use ($id, $data, $order, $currentImages, $files, &$removedPaths) {
-            DB::table('business_places')->where('id', $id)->update([...$data, 'updated_at' => now()]);
-            $keepIds = [];
-            foreach ($order as $sortOrder => $token) {
-                if (str_starts_with($token, 'existing:')) {
-                    $imageId = (int) substr($token, 9);
-                    $keepIds[] = $imageId;
-                    DB::table('business_place_images')->where('id', $imageId)->where('business_place_id', $id)->update([
-                        'sort_order' => $sortOrder,
-                        'updated_at' => now(),
-                    ]);
-                } else {
-                    $fileIndex = (int) substr($token, 4);
-                    $file = $files[$fileIndex];
-                    $path = $file->store("business-places/{$id}", 'public');
-                    DB::table('business_place_images')->insert([
-                        'business_place_id' => $id,
-                        'path' => $path,
-                        'sort_order' => $sortOrder,
-                        'created_at' => now(),
-                        'updated_at' => now(),
-                    ]);
+        $newPaths = [];
+        try {
+            DB::transaction(function () use ($id, $data, $order, $currentImages, $files, &$removedPaths, &$newPaths) {
+                DB::table('business_places')->where('id', $id)->update([...$data, 'updated_at' => now()]);
+                $keepIds = [];
+                foreach ($order as $sortOrder => $token) {
+                    if (str_starts_with($token, 'existing:')) {
+                        $imageId = (int) substr($token, 9);
+                        $keepIds[] = $imageId;
+                        DB::table('business_place_images')->where('id', $imageId)->where('business_place_id', $id)->update([
+                            'sort_order' => $sortOrder,
+                            'updated_at' => now(),
+                        ]);
+                    } else {
+                        $fileIndex = (int) substr($token, 4);
+                        $file = $files[$fileIndex];
+                        $path = $file->store("business-places/{$id}", 'public');
+                        if (!$path) throw new \\RuntimeException('Şəkil faylı saxlanıla bilmədi.');
+                        $newPaths[] = $path;
+                        DB::table('business_place_images')->insert([
+                            'business_place_id' => $id,
+                            'path' => $path,
+                            'sort_order' => $sortOrder,
+                            'created_at' => now(),
+                            'updated_at' => now(),
+                        ]);
+                    }
                 }
-            }
-            foreach ($currentImages as $image) {
-                if (!in_array((int) $image->id, $keepIds, true)) {
-                    $removedPaths[] = $image->path;
-                    DB::table('business_place_images')->where('id', $image->id)->delete();
+                foreach ($currentImages as $image) {
+                    if (!in_array((int) $image->id, $keepIds, true)) {
+                        $removedPaths[] = $image->path;
+                        DB::table('business_place_images')->where('id', $image->id)->delete();
+                    }
                 }
-            }
-        });
+            });
+        } catch (\\Throwable $exception) {
+            Storage::disk('public')->delete($newPaths);
+            throw $exception;
+        }
         foreach ($removedPaths as $path) Storage::disk('public')->delete($path);
 
         $updated = DB::table('business_places')->where('id', $id)->first();
