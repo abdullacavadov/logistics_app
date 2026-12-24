@@ -26,6 +26,20 @@ class SubscriptionService
             ->exists();
     }
 
+    /** Hide a published place when its linked subscription no longer grants access. */
+    public function moveFailedPlaceSubscriptionToPending(object $subscription): void
+    {
+        if (($subscription->kind ?? null) !== 'business_place' || empty($subscription->place_id)) {
+            return;
+        }
+
+        DB::table('business_places')
+            ->where('id', $subscription->place_id)
+            ->where('owner_id', $subscription->user_id)
+            ->where('status', 'published')
+            ->update(['status' => 'pending', 'updated_at' => now()]);
+    }
+
     /** Prevents a duplicate bank callback from extending the same paid period twice. */
     public function applySuccessfulPayment(int $paymentId): bool
     {
