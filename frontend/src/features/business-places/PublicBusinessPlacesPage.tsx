@@ -28,7 +28,7 @@ function loadLeaflet():Promise<PublicLeaflet>{
 const categoryIcon=(name:string)=>{const value=name.toLowerCase();if(value.includes("otel"))return Hotel;if(value.includes("anbar"))return Warehouse;if(value.includes("logistika")||value.includes("ydm"))return Truck;return Store;};
 export default function PublicBusinessPlacesPage(){
  const [search,setSearch]=useState(""); const [category,setCategory]=useState(""); const [countryId,setCountryId]=useState(""); const [cityId,setCityId]=useState(""); const [selected,setSelected]=useState<number|null>(null);
- const mapElement=useRef<HTMLDivElement>(null); const mapInstance=useRef<LeafletMap|null>(null);
+ const mapElement=useRef<HTMLDivElement>(null); const mapInstance=useRef<PublicLeafletMap|null>(null);
  const countriesQuery=useQuery({queryKey:["catalog","countries"],queryFn:async()=> (await api.get<{data:Array<{id:number;name:string}>}>("/catalog/countries")).data.data,staleTime:300000});
  const citiesQuery=useQuery({queryKey:["catalog","locations",countryId],queryFn:async()=> (await api.get<{data:Array<{id:number;name:string}>}>("/catalog/locations",{params:{country_id:countryId,per_page:100}})).data.data,enabled:Boolean(countryId),staleTime:300000});
  const categoriesQuery=useQuery({queryKey:["business-place-categories"],queryFn:async()=> (await api.get<{data:Array<{id:number;name:string}>}>("/business-place-categories")).data.data,staleTime:300000});
