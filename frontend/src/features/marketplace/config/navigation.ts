@@ -6,7 +6,7 @@ export const primaryNav = [
     { label: "Mənim elanlarım", icon: LayoutGrid },
     { label: "Marşrutlarım", icon: Route },
     { label: "Sifarişlərim", icon: ClipboardList },
-    { label: "Məkanlarım", icon: House },
+    { label: "Məkanlar", icon: House },
 
     { label: "Abunəlik və Analitika", icon: ChartNoAxesCombined },
     
@@ -35,7 +35,7 @@ export const pagePaths: Record<string, string> = {
     "Sənədlər": "/documents",
     "Bilik bazası": "/knowledge-base",
     "Profil": "/profile",
-    "Məkanlarım": "/my/business-places",
+    "Məkanlar": "/my/business-places",
     "Platforma haqqında": "/about",
     "İstifadə şərtləri": "/terms",
     "Məxfilik Siyasəti": "/privacy",
