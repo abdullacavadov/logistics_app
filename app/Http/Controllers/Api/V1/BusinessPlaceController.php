@@ -98,7 +98,7 @@ class BusinessPlaceController extends Controller
                 ]);
                 foreach ($files as $index => $file) {
                     $path = $file->store("business-places/{$id}", 'public');
-                    if (!$path) throw new \\RuntimeException('Şəkil faylı saxlanıla bilmədi.');
+                    if (!$path) throw new \RuntimeException('Şəkil faylı saxlanıla bilmədi.');
                     $storedPaths[] = $path;
                     DB::table('business_place_images')->insert([
                         'business_place_id' => $id,
@@ -110,7 +110,7 @@ class BusinessPlaceController extends Controller
                 }
                 return $id;
             });
-        } catch (\\Throwable $exception) {
+        } catch (\Throwable $exception) {
             Storage::disk('public')->delete($storedPaths);
             throw $exception;
         }
@@ -205,7 +205,7 @@ class BusinessPlaceController extends Controller
                         $fileIndex = (int) substr($token, 4);
                         $file = $files[$fileIndex];
                         $path = $file->store("business-places/{$id}", 'public');
-                        if (!$path) throw new \\RuntimeException('Şəkil faylı saxlanıla bilmədi.');
+                        if (!$path) throw new \RuntimeException('Şəkil faylı saxlanıla bilmədi.');
                         $newPaths[] = $path;
                         DB::table('business_place_images')->insert([
                             'business_place_id' => $id,
@@ -223,7 +223,7 @@ class BusinessPlaceController extends Controller
                     }
                 }
             });
-        } catch (\\Throwable $exception) {
+        } catch (\Throwable $exception) {
             Storage::disk('public')->delete($newPaths);
             throw $exception;
         }
