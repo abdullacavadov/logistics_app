@@ -261,7 +261,7 @@ export default function PublicBusinessPlacesPage() {
                             className="public-places-owner-link"
                             to="/my/business-places"
                         >
-                            Məkanlarıma keç <ArrowRight size={17} />
+                            Biznesini əlavə et <ArrowRight size={17} />
                         </Link>
                     </header>
                     <section className="public-places-toolbar">
