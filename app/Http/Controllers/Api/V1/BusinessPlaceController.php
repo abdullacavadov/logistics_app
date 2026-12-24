@@ -16,7 +16,7 @@ class BusinessPlaceController extends Controller
 
     public function categories()
     {
-        return response()->json(['data' => DB::table('business_categories')->where('is_active', true)->orderBy('name')->get()]);
+        return response()->json(['data' => DB::table('business_categories')->where('is_active', true)->orderBy('name')->get(['id', 'name', 'marker_color', 'marker_icon'])]);
     }
 
     public function publicIndex(Request $request)
@@ -42,7 +42,7 @@ class BusinessPlaceController extends Controller
         $places = $query->orderBy('bp.name')->limit(300)->get([
             'bp.id', 'bp.name', 'bp.description', 'bp.address', 'bp.lat', 'bp.lng',
             'bp.phone', 'bp.email', 'bp.website', 'bp.socials',
-            'bc.id as category_id', 'bc.name as category_name',
+            'bc.id as category_id', 'bc.name as category_name', 'bc.marker_color as category_color', 'bc.marker_icon as category_icon',
             'c.name as country_name', 'l.name as city_name'
         ]);
         foreach ($places as $place) {
