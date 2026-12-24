@@ -43,7 +43,7 @@ export function AppRouter() {
       <Route path="/my/business-places" element={<RequireAuth><BusinessPlacesPage /></RequireAuth>} />
       <Route path="/my/business-places/checkout/:id" element={<RequireAuth><BusinessPlaceCheckoutPage /></RequireAuth>} />
       <Route path="/admin/subscription-plans" element={<RequireAuth><AdminSubscriptionPlansPage /></RequireAuth>} />
-      {Object.values(pagePaths).filter((path) => path !== '/loads/map' && path !== '/my/loads' && path !== '/my/offers' && path !== '/my/routes' && path !== '/my/vehicles' && path !== '/my/assignments' && path !== '/pricing-analytics' && path !== '/my/business-places').map((path) => (
+      {Object.values(pagePaths).filter((path) => path !== '/loads/map' && path !== '/my/loads' && path !== '/my/offers' && path !== '/my/routes' && path !== '/my/vehicles' && path !== '/my/assignments' && path !== '/pricing-analytics' && path !== '/business-places' && path !== '/my/business-places').map((path) => (
         <Route key={path} path={path} element={<MarketplacePage />} />
       ))}
       <Route path="*" element={<Navigate to="/" replace />} />
