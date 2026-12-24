@@ -103,9 +103,15 @@ function loadLeaflet(): Promise<PublicLeaflet> {
 }
 const categoryIcon = (key: string | null | undefined) => {
     const icons: Record<string, typeof Store> = {
-        store: Store, hotel: Hotel, warehouse: Warehouse, truck: Truck,
-        "building-2": Building2, "map-pin": MapPinIcon, fuel: Fuel,
-        utensils: Utensils, wrench: Wrench,
+        store: Store,
+        hotel: Hotel,
+        warehouse: Warehouse,
+        truck: Truck,
+        "building-2": Building2,
+        "map-pin": MapPinIcon,
+        fuel: Fuel,
+        utensils: Utensils,
+        wrench: Wrench,
     };
     return icons[key ?? ""] ?? MapPinIcon;
 };
@@ -154,9 +160,14 @@ export default function PublicBusinessPlacesPage() {
         queryKey: ["business-place-categories"],
         queryFn: async () =>
             (
-                await api.get<{ data: Array<{ id: number; name: string; marker_color: string | null; marker_icon: string | null }> }>(
-                    "/business-place-categories",
-                )
+                await api.get<{
+                    data: Array<{
+                        id: number;
+                        name: string;
+                        marker_color: string | null;
+                        marker_icon: string | null;
+                    }>;
+                }>("/business-place-categories")
             ).data.data,
         staleTime: 300000,
     });
@@ -202,20 +213,34 @@ export default function PublicBusinessPlacesPage() {
         ? [...active.images].sort((a, b) => a.sort_order - b.sort_order)
         : [];
     const galleryImage =
-        galleryIndex === null ? null : activeImages[galleryIndex] ?? null;
-    const latitude = active && String(active.lat).trim() !== "" ? Number(active.lat) : NaN;
-    const longitude = active && String(active.lng).trim() !== "" ? Number(active.lng) : NaN;
-    const hasCoordinates = Number.isFinite(latitude) && Number.isFinite(longitude) && latitude >= -90 && latitude <= 90 && longitude >= -180 && longitude <= 180;
+        galleryIndex === null ? null : (activeImages[galleryIndex] ?? null);
+    const latitude =
+        active && String(active.lat).trim() !== "" ? Number(active.lat) : NaN;
+    const longitude =
+        active && String(active.lng).trim() !== "" ? Number(active.lng) : NaN;
+    const hasCoordinates =
+        Number.isFinite(latitude) &&
+        Number.isFinite(longitude) &&
+        latitude >= -90 &&
+        latitude <= 90 &&
+        longitude >= -180 &&
+        longitude <= 180;
     const sharePlace = async () => {
         if (!active) return;
         const url = new URL(window.location.pathname, window.location.origin);
         url.searchParams.set("place", String(active.id));
         const link = url.toString();
-        const coordinates = hasCoordinates ? `\nKoordinatlar: ${latitude}, ${longitude}` : "";
+        const coordinates = hasCoordinates
+            ? `\nKoordinatlar: ${latitude}, ${longitude}`
+            : "";
         const text = `${active.name}\n${active.address}${coordinates}\n${link}`;
         try {
             if (navigator.share) {
-                await navigator.share({ title: active.name, text: `${active.name}\n${active.address}${coordinates}`, url: link });
+                await navigator.share({
+                    title: active.name,
+                    text: `${active.name}\n${active.address}${coordinates}`,
+                    url: link,
+                });
                 setShareMessage("Paylaşım pəncərəsi açıldı.");
             } else if (navigator.clipboard?.writeText) {
                 await navigator.clipboard.writeText(text);
@@ -225,7 +250,9 @@ export default function PublicBusinessPlacesPage() {
             }
         } catch (error) {
             if (error instanceof Error && error.name === "AbortError") return;
-            setShareMessage("Paylaşmaq mümkün olmadı. Linki brauzerin ünvan sətrindən kopyalayın.");
+            setShareMessage(
+                "Paylaşmaq mümkün olmadı. Linki brauzerin ünvan sətrindən kopyalayın.",
+            );
         }
     };
     useEffect(() => {
@@ -233,9 +260,16 @@ export default function PublicBusinessPlacesPage() {
         const onKeyDown = (event: KeyboardEvent) => {
             if (event.key === "Escape") setGalleryIndex(null);
             if (event.key === "ArrowRight")
-                setGalleryIndex((index) => index === null ? null : (index + 1) % activeImages.length);
+                setGalleryIndex((index) =>
+                    index === null ? null : (index + 1) % activeImages.length,
+                );
             if (event.key === "ArrowLeft")
-                setGalleryIndex((index) => index === null ? null : (index - 1 + activeImages.length) % activeImages.length);
+                setGalleryIndex((index) =>
+                    index === null
+                        ? null
+                        : (index - 1 + activeImages.length) %
+                          activeImages.length,
+                );
         };
         document.addEventListener("keydown", onKeyDown);
         const previousOverflow = document.body.style.overflow;
@@ -269,17 +303,19 @@ export default function PublicBusinessPlacesPage() {
                 valid.forEach((place) => {
                     const Icon = categoryIcon(place.category_icon);
                     const color = categoryColor(place.category_color);
-                    const svg = renderToStaticMarkup(createElement(Icon, { size: 18, strokeWidth: 2.4 }));
+                    const svg = renderToStaticMarkup(
+                        createElement(Icon, { size: 18, strokeWidth: 2.4 }),
+                    );
                     const markerIcon = L.divIcon({
                         className: "public-map-marker-host",
                         html: `<div class="public-map-marker" style="--marker-color:${color}"><span>${svg}</span></div>`,
                         iconSize: [32, 36],
                         iconAnchor: [16, 34],
                     });
-                    const marker = L.marker([
-                        Number(place.lat),
-                        Number(place.lng),
-                    ], { icon: markerIcon }).addTo(map);
+                    const marker = L.marker(
+                        [Number(place.lat), Number(place.lng)],
+                        { icon: markerIcon },
+                    ).addTo(map);
                     marker.bindTooltip(place.name, { direction: "top" });
                     marker.on("click", () => setSelected(place.id));
                 });
@@ -390,68 +426,229 @@ export default function PublicBusinessPlacesPage() {
                             ref={mapElement}
                         />
                         {active && (
-                            <button className="public-places-backdrop" aria-label="Məkan məlumatlarını bağla" onClick={() => selectPlace(null)} />
+                            <button
+                                className="public-places-backdrop"
+                                aria-label="Məkan məlumatlarını bağla"
+                                onClick={() => selectPlace(null)}
+                            />
                         )}
-                        <aside className={"public-places-results" + (active ? " is-sheet" : "")}>
+                        <aside
+                            className={
+                                "public-places-results" +
+                                (active ? " is-sheet" : "")
+                            }
+                        >
                             {active ? (
                                 <article className="public-place-detail">
-                                    <div className="public-place-sheet-handle"
-                                        onTouchStart={(event) => { sheetTouchStart.current = event.touches[0]?.clientY ?? null; }}
+                                    <div
+                                        className="public-place-sheet-handle"
+                                        onTouchStart={(event) => {
+                                            sheetTouchStart.current =
+                                                event.touches[0]?.clientY ??
+                                                null;
+                                        }}
                                         onTouchEnd={(event) => {
-                                            const startY = sheetTouchStart.current;
-                                            const endY = event.changedTouches[0]?.clientY;
+                                            const startY =
+                                                sheetTouchStart.current;
+                                            const endY =
+                                                event.changedTouches[0]
+                                                    ?.clientY;
                                             sheetTouchStart.current = null;
-                                            if (startY !== null && endY !== undefined && endY - startY > 65) selectPlace(null);
-                                        }}>
+                                            if (
+                                                startY !== null &&
+                                                endY !== undefined &&
+                                                endY - startY > 65
+                                            )
+                                                selectPlace(null);
+                                        }}
+                                    >
                                         <span />
                                     </div>
-                                    <button className="public-place-back" onClick={() => selectPlace(null)}>← Bütün məkanlar</button>
+                                    <button
+                                        className="public-place-back"
+                                        onClick={() => selectPlace(null)}
+                                    >
+                                        ← Bütün məkanlar
+                                    </button>
                                     {activeImages[0] && (
-                                        <button type="button" className="public-place-cover-button"
-                                            onClick={() => setGalleryIndex(0)} aria-label="Məkan şəkillərini tam ekranda aç">
-                                            <img className="public-place-cover" src={activeImages[0].url} alt={active.name} />
-                                            {activeImages.length > 1 && <span className="public-place-image-count">{activeImages.length} şəkil</span>}
+                                        <button
+                                            type="button"
+                                            className="public-place-cover-button"
+                                            onClick={() => setGalleryIndex(0)}
+                                            aria-label="Məkan şəkillərini tam ekranda aç"
+                                        >
+                                            <img
+                                                className="public-place-cover"
+                                                src={activeImages[0].url}
+                                                alt={active.name}
+                                            />
+                                            {activeImages.length > 1 && (
+                                                <span className="public-place-image-count">
+                                                    {activeImages.length} şəkil
+                                                </span>
+                                            )}
                                         </button>
                                     )}
-                                    <span className="public-place-category">{active.category_name}</span>
+                                    <span className="public-place-category">
+                                        {active.category_name}
+                                    </span>
                                     <h2>{active.name}</h2>
-                                    <p><MapPin size={15} />{[active.city_name, active.country_name, active.address].filter(Boolean).join(", ")}</p>
-                                    {active.description && <div className="public-place-description">{active.description}</div>}
-                                    {active.phone && <a href={"tel:" + active.phone}>{active.phone}</a>}
-                                    {active.website && <a href={active.website} target="_blank" rel="noreferrer">Veb-sayt</a>}
+                                    <p>
+                                        <MapPin size={15} />
+                                        {[
+                                            active.city_name,
+                                            active.country_name,
+                                            active.address,
+                                        ]
+                                            .filter(Boolean)
+                                            .join(", ")}
+                                    </p>
+                                    {active.description && (
+                                        <div className="public-place-description">
+                                            {active.description}
+                                        </div>
+                                    )}
+                                    {active.phone && (
+                                        <a href={"tel:" + active.phone}>
+                                            {active.phone}
+                                        </a>
+                                    )}
+                                    {active.website && (
+                                        <a
+                                            href={active.website}
+                                            target="_blank"
+                                            rel="noreferrer"
+                                        >
+                                            Veb-sayt
+                                        </a>
+                                    )}
                                     <div className="public-place-actions">
                                         {hasCoordinates ? (
                                             <div className="public-place-route-actions">
-                                                <span><Navigation size={15} /> Marşrut aç</span>
-                                                <a href={`https://www.google.com/maps/dir/?api=1&destination=${latitude},${longitude}`} target="_blank" rel="noopener noreferrer">Google Maps</a>
-                                                <a href={`https://waze.com/ul?ll=${latitude},${longitude}&navigate=yes`} target="_blank" rel="noopener noreferrer">Waze</a>
-                                                <a href={`https://maps.apple.com/?daddr=${latitude},${longitude}&dirflg=d`} target="_blank" rel="noopener noreferrer">Apple Maps</a>
+                                                <span>
+                                                    <Navigation size={15} />{" "}
+                                                    Marşrut aç
+                                                </span>
+                                                <a
+                                                    href={`https://www.google.com/maps/dir/?api=1&destination=${latitude},${longitude}`}
+                                                    target="_blank"
+                                                    rel="noopener noreferrer"
+                                                >
+                                                    <img src="/assets/icons/google-maps.webp" alt="" />
+                                                    Google Maps
+                                                </a>
+                                                <a
+                                                    href={`https://waze.com/ul?ll=${latitude},${longitude}&navigate=yes`}
+                                                    target="_blank"
+                                                    rel="noopener noreferrer"
+                                                >
+                                                    <img src="/assets/icons/waze.png" alt="" />
+                                                    Waze
+                                                </a>
+                                                <a
+                                                    href={`https://maps.apple.com/?daddr=${latitude},${longitude}&dirflg=d`}
+                                                    target="_blank"
+                                                    rel="noopener noreferrer"
+                                                >
+                                                    <img src="/assets/icons/apple-maps.jpg" alt="" />
+                                                    Apple Maps
+                                                </a>
                                             </div>
-                                        ) : <span className="public-place-no-coordinates">Marşrut üçün koordinatlar mövcud deyil.</span>}
-                                        <button type="button" className="public-place-share" onClick={sharePlace}><Share2 size={16} /> Paylaş</button>
+                                        ) : (
+                                            <span className="public-place-no-coordinates">
+                                                Marşrut üçün koordinatlar mövcud
+                                                deyil.
+                                            </span>
+                                        )}
+                                        <button
+                                            type="button"
+                                            className="public-place-share"
+                                            onClick={sharePlace}
+                                        >
+                                            <Share2 size={16} /> Paylaş
+                                        </button>
                                     </div>
-                                    {shareMessage && <span className="public-place-share-message" role="status">{shareMessage}</span>}
+                                    {shareMessage && (
+                                        <span
+                                            className="public-place-share-message"
+                                            role="status"
+                                        >
+                                            {shareMessage}
+                                        </span>
+                                    )}
                                 </article>
                             ) : (
                                 <>
-                                    <div className="public-places-results-head"><strong>Məkanlar</strong><span>{places.length} nəticə</span></div>
+                                    <div className="public-places-results-head">
+                                        <strong>Məkanlar</strong>
+                                        <span>{places.length} nəticə</span>
+                                    </div>
                                     {placesQuery.isLoading ? (
-                                        <p className="public-places-empty">Məkanlar yüklənir...</p>
+                                        <p className="public-places-empty">
+                                            Məkanlar yüklənir...
+                                        </p>
                                     ) : placesQuery.isError ? (
-                                        <p className="public-places-empty">Məkanları yükləmək mümkün olmadı.</p>
+                                        <p className="public-places-empty">
+                                            Məkanları yükləmək mümkün olmadı.
+                                        </p>
                                     ) : places.length === 0 ? (
-                                        <p className="public-places-empty">Axtarışa uyğun dərc edilmiş məkan tapılmadı.</p>
+                                        <p className="public-places-empty">
+                                            Axtarışa uyğun dərc edilmiş məkan
+                                            tapılmadı.
+                                        </p>
                                     ) : (
                                         places.map((place) => {
-                                            const Icon = categoryIcon(place.category_icon);
+                                            const Icon = categoryIcon(
+                                                place.category_icon,
+                                            );
                                             return (
-                                                <button className={"public-place-row" + (selected === place.id ? " is-selected" : "")}
-                                                    key={place.id} onClick={() => selectPlace(place.id)}>
-                                                    {place.images[0] && <img src={place.images[0].url} alt="" />}
-                                                    <span className="public-place-row-icon" style={{ color: categoryColor(place.category_color) }}><Icon size={18} /></span>
+                                                <button
+                                                    className={
+                                                        "public-place-row" +
+                                                        (selected === place.id
+                                                            ? " is-selected"
+                                                            : "")
+                                                    }
+                                                    key={place.id}
+                                                    onClick={() =>
+                                                        selectPlace(place.id)
+                                                    }
+                                                >
+                                                    {place.images[0] && (
+                                                        <img
+                                                            src={
+                                                                place.images[0]
+                                                                    .url
+                                                            }
+                                                            alt=""
+                                                        />
+                                                    )}
+                                                    <span
+                                                        className="public-place-row-icon"
+                                                        style={{
+                                                            color: categoryColor(
+                                                                place.category_color,
+                                                            ),
+                                                        }}
+                                                    >
+                                                        <Icon size={18} />
+                                                    </span>
                                                     <span className="public-place-row-copy">
-                                                        <strong>{place.name}</strong>
-                                                        <small>{place.category_name} · {[place.city_name, place.country_name].filter(Boolean).join(", ")}</small>
+                                                        <strong>
+                                                            {place.name}
+                                                        </strong>
+                                                        <small>
+                                                            {
+                                                                place.category_name
+                                                            }{" "}
+                                                            ·{" "}
+                                                            {[
+                                                                place.city_name,
+                                                                place.country_name,
+                                                            ]
+                                                                .filter(Boolean)
+                                                                .join(", ")}
+                                                        </small>
                                                     </span>
                                                 </button>
                                             );
@@ -463,32 +660,98 @@ export default function PublicBusinessPlacesPage() {
                     </section>
                 </main>
             </div>
-            {galleryIndex !== null && galleryImage && activeImages.length > 0 && (
-                <div className="public-place-gallery" role="dialog" aria-modal="true"
-                    aria-label={active ? active.name + " şəkil qalereyası" : "Şəkil qalereyası"}
-                    onClick={() => setGalleryIndex(null)}>
-                    <button className="public-place-gallery-close" onClick={() => setGalleryIndex(null)} aria-label="Qalereyanı bağla">×</button>
-                    <span className="public-place-gallery-counter">{galleryIndex + 1} / {activeImages.length}</span>
-                    <button className="public-place-gallery-nav is-prev" aria-label="Əvvəlki şəkil"
-                        onClick={(event) => { event.stopPropagation(); setGalleryIndex((galleryIndex - 1 + activeImages.length) % activeImages.length); }}>‹</button>
-                    <div className="public-place-gallery-stage" onClick={(event) => event.stopPropagation()}
-                        onTouchStart={(event) => { galleryTouchStart.current = { x: event.touches[0].clientX, y: event.touches[0].clientY }; }}
-                        onTouchEnd={(event) => {
-                            const origin = galleryTouchStart.current;
-                            galleryTouchStart.current = null;
-                            if (!origin) return;
-                            const dx = event.changedTouches[0].clientX - origin.x;
-                            const dy = event.changedTouches[0].clientY - origin.y;
-                            if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy)) {
-                                setGalleryIndex((index) => index === null ? null : (index + (dx < 0 ? 1 : -1) + activeImages.length) % activeImages.length);
-                            }
-                        }}>
-                        <img src={galleryImage.url} alt={(active?.name ?? "Məkan") + " — şəkil " + (galleryIndex + 1)} />
+            {galleryIndex !== null &&
+                galleryImage &&
+                activeImages.length > 0 && (
+                    <div
+                        className="public-place-gallery"
+                        role="dialog"
+                        aria-modal="true"
+                        aria-label={
+                            active
+                                ? active.name + " şəkil qalereyası"
+                                : "Şəkil qalereyası"
+                        }
+                        onClick={() => setGalleryIndex(null)}
+                    >
+                        <button
+                            className="public-place-gallery-close"
+                            onClick={() => setGalleryIndex(null)}
+                            aria-label="Qalereyanı bağla"
+                        >
+                            ×
+                        </button>
+                        <span className="public-place-gallery-counter">
+                            {galleryIndex + 1} / {activeImages.length}
+                        </span>
+                        <button
+                            className="public-place-gallery-nav is-prev"
+                            aria-label="Əvvəlki şəkil"
+                            onClick={(event) => {
+                                event.stopPropagation();
+                                setGalleryIndex(
+                                    (galleryIndex - 1 + activeImages.length) %
+                                        activeImages.length,
+                                );
+                            }}
+                        >
+                            ‹
+                        </button>
+                        <div
+                            className="public-place-gallery-stage"
+                            onClick={(event) => event.stopPropagation()}
+                            onTouchStart={(event) => {
+                                galleryTouchStart.current = {
+                                    x: event.touches[0].clientX,
+                                    y: event.touches[0].clientY,
+                                };
+                            }}
+                            onTouchEnd={(event) => {
+                                const origin = galleryTouchStart.current;
+                                galleryTouchStart.current = null;
+                                if (!origin) return;
+                                const dx =
+                                    event.changedTouches[0].clientX - origin.x;
+                                const dy =
+                                    event.changedTouches[0].clientY - origin.y;
+                                if (
+                                    Math.abs(dx) > 45 &&
+                                    Math.abs(dx) > Math.abs(dy)
+                                ) {
+                                    setGalleryIndex((index) =>
+                                        index === null
+                                            ? null
+                                            : (index +
+                                                  (dx < 0 ? 1 : -1) +
+                                                  activeImages.length) %
+                                              activeImages.length,
+                                    );
+                                }
+                            }}
+                        >
+                            <img
+                                src={galleryImage.url}
+                                alt={
+                                    (active?.name ?? "Məkan") +
+                                    " — şəkil " +
+                                    (galleryIndex + 1)
+                                }
+                            />
+                        </div>
+                        <button
+                            className="public-place-gallery-nav is-next"
+                            aria-label="Növbəti şəkil"
+                            onClick={(event) => {
+                                event.stopPropagation();
+                                setGalleryIndex(
+                                    (galleryIndex + 1) % activeImages.length,
+                                );
+                            }}
+                        >
+                            ›
+                        </button>
                     </div>
-                    <button className="public-place-gallery-nav is-next" aria-label="Növbəti şəkil"
-                        onClick={(event) => { event.stopPropagation(); setGalleryIndex((galleryIndex + 1) % activeImages.length); }}>›</button>
-                </div>
-            )}
+                )}
         </div>
     );
 }
