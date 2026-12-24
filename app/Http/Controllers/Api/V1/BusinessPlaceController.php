@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\V1;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 
 class BusinessPlaceController extends Controller
 {
@@ -31,6 +32,10 @@ class BusinessPlaceController extends Controller
         $placePrice = (float) (DB::table('subscription_settings')->where('id', 1)->value('monthly_place_price') ?? 0);
         foreach ($places as $place) {
             $place->socials = $place->socials ? json_decode($place->socials, true) : [];
+            $place->images = DB::table('business_place_images')->where('business_place_id', $place->id)->orderBy('sort_order')->orderBy('id')->get()->map(function ($image) {
+                $image->url = Storage::disk('public')->url($image->path);
+                return $image;
+            });
             $place->subscription = DB::table('subscriptions')->where('kind', 'business_place')->where('place_id', $place->id)->orderByDesc('id')->first();
             $place->monthly_price_usd = $place->subscription->monthly_price_usd ?? $placePrice;
         }
@@ -65,25 +70,48 @@ class BusinessPlaceController extends Controller
             'address' => 'required|string|max:255',
             'lat' => 'required|numeric|between:-90,90',
             'lng' => 'required|numeric|between:-180,180',
-            'phone' => ['required','string','regex:/^\+[1-9][0-9]{7,14}$/','max:30'],
+            'phone' => ['required','string','regex:/^\\+[1-9][0-9]{7,14}$/','max:30'],
             'email' => 'nullable|email|max:190',
             'socials' => 'nullable|array|max:30',
             'socials.*.platform' => 'required|string|max:40',
             'socials.*.url' => 'required|url|max:255',
             'website' => 'nullable|url|max:255',
+            'images' => 'required|array|min:1|max:10',
+            'images.*' => 'required|image|mimes:jpg,jpeg,png,webp|max:5120',
         ]);
-        if ($data['location_id'] && !DB::table('locations')->where('id', $data['location_id'])->where('country_id', $data['country_id'])->exists()) {
+        if (!empty($data['location_id']) && !DB::table('locations')->where('id', $data['location_id'])->where('country_id', $data['country_id'])->exists()) {
             return response()->json(['error' => ['code' => 'location_country_mismatch', 'message' => 'Şəhər seçilmiş ölkəyə aid deyil.']], 422);
         }
-        $data['socials'] = isset($data['socials']) ? json_encode($data['socials'], JSON_UNESCAPED_UNICODE) : null;
-        $id = DB::table('business_places')->insertGetId([
-            ...$data,
-            'owner_id' => $request->user()->id,
-            'status' => 'pending',
-            'created_at' => now(),
-            'updated_at' => now(),
-        ]);
-        return response()->json(['data' => DB::table('business_places')->where('id', $id)->first(), 'message' => 'Məkan yaradıldı. Aktivləşdirmək üçün aylıq ödəniş edin.'], 201);
+        $files = $request->file('images', []);
+        $socials = isset($data['socials']) ? json_encode($data['socials'], JSON_UNESCAPED_UNICODE) : null;
+        unset($data['images'], $data['socials']);
+        $id = DB::transaction(function () use ($data, $files, $socials, $request) {
+            $id = DB::table('business_places')->insertGetId([
+                ...$data,
+                'socials' => $socials,
+                'owner_id' => $request->user()->id,
+                'status' => 'pending',
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+            foreach ($files as $index => $file) {
+                $path = $file->store("business-places/{$id}", 'public');
+                DB::table('business_place_images')->insert([
+                    'business_place_id' => $id,
+                    'path' => $path,
+                    'sort_order' => $index,
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ]);
+            }
+            return $id;
+        });
+        $place = DB::table('business_places')->where('id', $id)->first();
+        $place->images = DB::table('business_place_images')->where('business_place_id', $id)->orderBy('sort_order')->get()->map(function ($image) {
+            $image->url = Storage::disk('public')->url($image->path);
+            return $image;
+        });
+        return response()->json(['data' => $place, 'message' => 'Məkan yaradıldı. Aktivləşdirmək üçün aylıq ödəniş edin.'], 201);
     }
 
     public function update(Request $request, int $id)
@@ -100,20 +128,97 @@ class BusinessPlaceController extends Controller
             'address' => 'sometimes|required|string|max:255',
             'lat' => 'sometimes|required|numeric|between:-90,90',
             'lng' => 'sometimes|required|numeric|between:-180,180',
-            'phone' => ['sometimes','required','string','regex:/^\+[1-9][0-9]{7,14}$/','max:30'],
+            'phone' => ['sometimes','required','string','regex:/^\\+[1-9][0-9]{7,14}$/','max:30'],
             'email' => 'nullable|email|max:190',
             'socials' => 'nullable|array|max:30',
             'socials.*.platform' => 'required|string|max:40',
             'socials.*.url' => 'required|url|max:255',
             'website' => 'nullable|url|max:255',
+            'images' => 'sometimes|array|max:10',
+            'images.*' => 'required|image|mimes:jpg,jpeg,png,webp|max:5120',
+            'image_order' => 'required|string',
         ]);
         $effectiveCountryId = $data['country_id'] ?? $place->country_id;
-        if (isset($data['location_id']) && $data['location_id'] && !DB::table('locations')->where('id', $data['location_id'])->where('country_id', $effectiveCountryId)->exists()) {
+        if (array_key_exists('location_id', $data) && $data['location_id'] && !DB::table('locations')->where('id', $data['location_id'])->where('country_id', $effectiveCountryId)->exists()) {
             return response()->json(['error' => ['code' => 'location_country_mismatch', 'message' => 'Şəhər seçilmiş ölkəyə aid deyil.']], 422);
         }
+
+        $order = json_decode($request->input('image_order'), true);
+        if (!is_array($order) || !array_is_list($order)) {
+            return response()->json(['error' => ['code' => 'invalid_image_order', 'message' => 'Şəkillərin sıralaması düzgün deyil.']], 422);
+        }
+        $currentImages = DB::table('business_place_images')->where('business_place_id', $id)->orderBy('sort_order')->get();
+        $currentIds = $currentImages->pluck('id')->map(fn ($value) => (int) $value)->all();
+        $files = $request->file('images', []);
+        $seenExisting = [];
+        $seenNew = [];
+        if (count($order) < 1 || count($order) > 10) {
+            return response()->json(['error' => ['code' => 'invalid_image_count', 'message' => 'Məkan üçün 1–10 şəkil tələb olunur.']], 422);
+        }
+        foreach ($order as $token) {
+            if (!is_string($token)) return response()->json(['error' => ['code' => 'invalid_image_order', 'message' => 'Şəkil sıralaması düzgün deyil.']], 422);
+            if (preg_match('/^existing:(\\d+)$/', $token, $match)) {
+                $imageId = (int) $match[1];
+                if (!in_array($imageId, $currentIds, true) || in_array($imageId, $seenExisting, true)) {
+                    return response()->json(['error' => ['code' => 'invalid_image_order', 'message' => 'Şəkil siyahısı dəyişib. Səhifəni yeniləyin.']], 422);
+                }
+                $seenExisting[] = $imageId;
+            } elseif (preg_match('/^new:(\\d+)$/', $token, $match)) {
+                $fileIndex = (int) $match[1];
+                if (!array_key_exists($fileIndex, $files) || in_array($fileIndex, $seenNew, true)) {
+                    return response()->json(['error' => ['code' => 'invalid_image_order', 'message' => 'Yeni şəkil siyahısı düzgün deyil.']], 422);
+                }
+                $seenNew[] = $fileIndex;
+            } else {
+                return response()->json(['error' => ['code' => 'invalid_image_order', 'message' => 'Şəkil sıralaması düzgün deyil.']], 422);
+            }
+        }
+        if (count($seenNew) !== count($files)) {
+            return response()->json(['error' => ['code' => 'invalid_image_order', 'message' => 'Yeni şəkillərin sıralaması natamamdır.']], 422);
+        }
         if (array_key_exists('socials', $data)) $data['socials'] = $data['socials'] ? json_encode($data['socials'], JSON_UNESCAPED_UNICODE) : null;
-        DB::table('business_places')->where('id', $id)->update([...$data, 'updated_at' => now()]);
-        return response()->json(['data' => DB::table('business_places')->where('id', $id)->first()]);
+        unset($data['images'], $data['image_order']);
+
+        $removedPaths = [];
+        DB::transaction(function () use ($id, $data, $order, $currentImages, $files, &$removedPaths) {
+            DB::table('business_places')->where('id', $id)->update([...$data, 'updated_at' => now()]);
+            $keepIds = [];
+            foreach ($order as $sortOrder => $token) {
+                if (str_starts_with($token, 'existing:')) {
+                    $imageId = (int) substr($token, 9);
+                    $keepIds[] = $imageId;
+                    DB::table('business_place_images')->where('id', $imageId)->where('business_place_id', $id)->update([
+                        'sort_order' => $sortOrder,
+                        'updated_at' => now(),
+                    ]);
+                } else {
+                    $fileIndex = (int) substr($token, 4);
+                    $file = $files[$fileIndex];
+                    $path = $file->store("business-places/{$id}", 'public');
+                    DB::table('business_place_images')->insert([
+                        'business_place_id' => $id,
+                        'path' => $path,
+                        'sort_order' => $sortOrder,
+                        'created_at' => now(),
+                        'updated_at' => now(),
+                    ]);
+                }
+            }
+            foreach ($currentImages as $image) {
+                if (!in_array((int) $image->id, $keepIds, true)) {
+                    $removedPaths[] = $image->path;
+                    DB::table('business_place_images')->where('id', $image->id)->delete();
+                }
+            }
+        });
+        foreach ($removedPaths as $path) Storage::disk('public')->delete($path);
+
+        $updated = DB::table('business_places')->where('id', $id)->first();
+        $updated->images = DB::table('business_place_images')->where('business_place_id', $id)->orderBy('sort_order')->get()->map(function ($image) {
+            $image->url = Storage::disk('public')->url($image->path);
+            return $image;
+        });
+        return response()->json(['data' => $updated]);
     }
 
     public function destroy(Request $request, int $id)
