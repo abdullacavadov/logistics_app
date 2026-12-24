@@ -17,6 +17,7 @@ import AdminSubscriptionPlansPage from '../features/subscriptions/AdminSubscript
 import AssignmentsPage from '../features/assignments/AssignmentsPage'
 import DriverOffersPage from '../features/assignments/DriverOffersPage'
 import BusinessPlacesPage from '../features/business-places/BusinessPlacesPage'
+import PublicBusinessPlacesPage from '../features/business-places/PublicBusinessPlacesPage'
 import BusinessPlaceCheckoutPage from '../features/business-places/BusinessPlaceCheckoutPage'
 
 export function AppRouter() {
@@ -38,6 +39,7 @@ export function AppRouter() {
       <Route path="/my/assignments" element={<RequireAuth><AssignmentsPage /></RequireAuth>} />
       <Route path="/drivers/offers" element={<RequireAuth><DriverOffersPage /></RequireAuth>} />
       <Route path="/pricing-analytics" element={<SubscriptionPage />} />
+      <Route path="/business-places" element={<PublicBusinessPlacesPage />} />
       <Route path="/my/business-places" element={<RequireAuth><BusinessPlacesPage /></RequireAuth>} />
       <Route path="/my/business-places/checkout/:id" element={<RequireAuth><BusinessPlaceCheckoutPage /></RequireAuth>} />
       <Route path="/admin/subscription-plans" element={<RequireAuth><AdminSubscriptionPlansPage /></RequireAuth>} />
