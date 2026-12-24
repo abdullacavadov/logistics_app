@@ -14,7 +14,18 @@ class PlaceSubscriptionExpiryTest extends TestCase
     {
         parent::setUp();
 
-        Schema::create('subscriptions', function (Blueprint $table) {
+        // Force this feature test onto its own in-memory SQLite database.
+        // Do not let a developer's local .env DB settings point tests at MySQL.
+        config([
+            'database.default' => 'sqlite',
+            'database.connections.sqlite.database' => ':memory:',
+            'database.connections.sqlite.url' => null,
+        ]);
+        DB::purge('sqlite');
+        DB::setDefaultConnection('sqlite');
+        DB::purge();
+
+        Schema::connection('sqlite')->create('subscriptions', function (Blueprint $table) {
             $table->id();
             $table->unsignedBigInteger('user_id');
             $table->string('kind');
@@ -27,7 +38,7 @@ class PlaceSubscriptionExpiryTest extends TestCase
             $table->dateTime('updated_at')->nullable();
         });
 
-        Schema::create('business_places', function (Blueprint $table) {
+        Schema::connection('sqlite')->create('business_places', function (Blueprint $table) {
             $table->id();
             $table->unsignedBigInteger('owner_id');
             $table->string('status');
