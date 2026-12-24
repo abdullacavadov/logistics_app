@@ -774,6 +774,13 @@ class PaymentController extends Controller
                 'updated_at' => now(),
             ]);
 
+            if (!$keepGrace) {
+                $failedSubscription = DB::table('subscriptions')->where('id', $payment->subscription_id)->first();
+                if ($failedSubscription) {
+                    $subscriptions->moveFailedPlaceSubscriptionToPending($failedSubscription);
+                }
+            }
+
             return $this->redirectToFrontend('failed', $request);
         }
 
