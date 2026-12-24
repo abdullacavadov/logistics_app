@@ -167,6 +167,8 @@ export default function PublicBusinessPlacesPage() {
     const activeImages = active
         ? [...active.images].sort((a, b) => a.sort_order - b.sort_order)
         : [];
+    const galleryImage =
+        galleryIndex === null ? null : activeImages[galleryIndex] ?? null;
     useEffect(() => {
         if (galleryIndex === null) return;
         const onKeyDown = (event: KeyboardEvent) => {
@@ -381,7 +383,7 @@ export default function PublicBusinessPlacesPage() {
                     </section>
                 </main>
             </div>
-            {galleryIndex !== null && activeImages.length > 0 && (
+            {galleryIndex !== null && galleryImage && activeImages.length > 0 && (
                 <div className="public-place-gallery" role="dialog" aria-modal="true"
                     aria-label={active ? active.name + " şəkil qalereyası" : "Şəkil qalereyası"}
                     onClick={() => setGalleryIndex(null)}>
@@ -401,7 +403,7 @@ export default function PublicBusinessPlacesPage() {
                                 setGalleryIndex((index) => index === null ? null : (index + (dx < 0 ? 1 : -1) + activeImages.length) % activeImages.length);
                             }
                         }}>
-                        <img src={activeImages[galleryIndex].url} alt={(active?.name ?? "Məkan") + " — şəkil " + (galleryIndex + 1)} />
+                        <img src={galleryImage.url} alt={(active?.name ?? "Məkan") + " — şəkil " + (galleryIndex + 1)} />
                     </div>
                     <button className="public-place-gallery-nav is-next" aria-label="Növbəti şəkil"
                         onClick={(event) => { event.stopPropagation(); setGalleryIndex((galleryIndex + 1) % activeImages.length); }}>›</button>
