@@ -41,7 +41,7 @@
 - [ ] Public məkan kataloqu üçün yalnız `published` məkanları qaytaran API və məkan detal endpoint-i
 - [ ] `business_categories` üçün DB-də kateqoriya rəngi və kateqoriyaya uyğun marker ikon/rəngi
 - [ ] Google Maps üslublu `/business-places` xəritəsi, axtarış/filtrlər və marker yan paneli
-- [ ] Sidebar-da vahid `Məkanlar` menyusu və public səhifədən `/my/business-places` keçidi
+- [x] Sidebar-da vahid `Məkanlar` menyusu; hazırkı mərhələdə mövcud idarəetmə səhifəsinə (`/my/business-places`) yönləndirmə. Public kataloq hazır olanda menyu `/business-places`-ə keçiriləcək.
 - [x] Abunəlik grace müddəti bitəndə business_place məkanını published-dən pending-ə qaytarmaq; manual deactivated statusunu qorumaq
 - [x] Grace expiry, hələ grace-da olan abunəlik və manual deactivation üçün Feature test əlavə etmək (lokal icra nəticəsi istifadəçi tərəfindən ayrıca təsdiqlənməlidir)
 
