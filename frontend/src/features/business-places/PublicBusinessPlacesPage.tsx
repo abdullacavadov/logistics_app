@@ -28,11 +28,34 @@ function loadLeaflet():Promise<Leaflet>{
 }
 const categoryIcon=(name:string)=>{const value=name.toLowerCase();if(value.includes("otel"))return Hotel;if(value.includes("anbar"))return Warehouse;if(value.includes("logistika")||value.includes("ydm"))return Truck;return Store;};
 export default function PublicBusinessPlacesPage(){
- const [search,setSearch]=useState(""); const [category,setCategory]=useState(""); const [countryId,setCountryId]=useState(""); const [cityId,setCityId]=useState(""); const [selected,setSelected]=useState<number|null>(null);\n const mapElement=useRef<HTMLDivElement>(null); const mapInstance=useRef<LeafletMap|null>(null);
- const countriesQuery=useQuery({queryKey:["catalog","countries"],queryFn:async()=> (await api.get<{data:Array<{id:number;name:string}>}>("/catalog/countries")).data.data,staleTime:300000});\n const citiesQuery=useQuery({queryKey:["catalog","locations",countryId],queryFn:async()=> (await api.get<{data:Array<{id:number;name:string}>}>("/catalog/locations",{params:{country_id:countryId,per_page:100}})).data.data,enabled:Boolean(countryId),staleTime:300000});\n const categoriesQuery=useQuery({queryKey:["business-place-categories"],queryFn:async()=> (await api.get<{data:Array<{id:number;name:string}>}>("/business-place-categories")).data.data,staleTime:300000});\n const placesQuery=useQuery({queryKey:["public-business-places",search,category,countryId,cityId],queryFn:async()=> (await api.get<{data:Place[]}>("/business-places",{params:{search:search||undefined,category_id:category||undefined,country_id:countryId||undefined,location_id:cityId||undefined}})).data.data,staleTime:30000});
+ const [search,setSearch]=useState(""); const [category,setCategory]=useState(""); const [countryId,setCountryId]=useState(""); const [cityId,setCityId]=useState(""); const [selected,setSelected]=useState<number|null>(null);
+ const mapElement=useRef<HTMLDivElement>(null); const mapInstance=useRef<LeafletMap|null>(null);
+ const countriesQuery=useQuery({queryKey:["catalog","countries"],queryFn:async()=> (await api.get<{data:Array<{id:number;name:string}>}>("/catalog/countries")).data.data,staleTime:300000});
+ const citiesQuery=useQuery({queryKey:["catalog","locations",countryId],queryFn:async()=> (await api.get<{data:Array<{id:number;name:string}>}>("/catalog/locations",{params:{country_id:countryId,per_page:100}})).data.data,enabled:Boolean(countryId),staleTime:300000});
+ const categoriesQuery=useQuery({queryKey:["business-place-categories"],queryFn:async()=> (await api.get<{data:Array<{id:number;name:string}>}>("/business-place-categories")).data.data,staleTime:300000});
+ const placesQuery=useQuery({queryKey:["public-business-places",search,category,countryId,cityId],queryFn:async()=> (await api.get<{data:Place[]}>("/business-places",{params:{search:search||undefined,category_id:category||undefined,country_id:countryId||undefined,location_id:cityId||undefined}})).data.data,staleTime:30000});
  const places=placesQuery.data??[];
  const categories=categoriesQuery.data??[];
- const active=places.find(p=>p.id===selected)??null;\n useEffect(()=>{\n  if(!mapElement.current)return; let cancelled=false;\n  loadLeaflet().then(L=>{\n   if(cancelled||!mapElement.current)return;\n   mapInstance.current?.remove();\n   const map=L.map(mapElement.current).setView([40.4093,49.8671],5);\n   L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap"}).addTo(map);\n   mapInstance.current=map;\n   const valid=places.filter(p=>Number.isFinite(Number(p.lat))&&Number.isFinite(Number(p.lng)));\n   valid.forEach(place=>{\n    const marker=L.marker([Number(place.lat),Number(place.lng)]).addTo(map);\n    marker.bindTooltip(place.name,{direction:"top"});\n    marker.on("click",()=>setSelected(place.id));\n   });\n   if(valid.length===1)map.setView([Number(valid[0].lat),Number(valid[0].lng)],13);\n   else if(valid.length>1){const bounds=(window as any).L.latLngBounds(valid.map(p=>[Number(p.lat),Number(p.lng)]));map.fitBounds(bounds,{padding:[35,35],maxZoom:12});}\n  }).catch(()=>{});\n  return()=>{cancelled=true;mapInstance.current?.remove();mapInstance.current=null;};\n },[places]);
+ const active=places.find(p=>p.id===selected)??null;
+ useEffect(()=>{
+  if(!mapElement.current)return; let cancelled=false;
+  loadLeaflet().then(L=>{
+   if(cancelled||!mapElement.current)return;
+   mapInstance.current?.remove();
+   const map=L.map(mapElement.current).setView([40.4093,49.8671],5);
+   L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap"}).addTo(map);
+   mapInstance.current=map;
+   const valid=places.filter(p=>Number.isFinite(Number(p.lat))&&Number.isFinite(Number(p.lng)));
+   valid.forEach(place=>{
+    const marker=L.marker([Number(place.lat),Number(place.lng)]).addTo(map);
+    marker.bindTooltip(place.name,{direction:"top"});
+    marker.on("click",()=>setSelected(place.id));
+   });
+   if(valid.length===1)map.setView([Number(valid[0].lat),Number(valid[0].lng)],13);
+   else if(valid.length>1){const bounds=(window as any).L.latLngBounds(valid.map(p=>[Number(p.lat),Number(p.lng)]));map.fitBounds(bounds,{padding:[35,35],maxZoom:12});}
+  }).catch(()=>{});
+  return()=>{cancelled=true;mapInstance.current?.remove();mapInstance.current=null;};
+ },[places]);
  return <div className="app-shell public-places-shell"><MyWorkspaceSidebar/><div className="main-area"><UnifiedTopbar page="Məkanlar"/><main className="public-places-page">
   <header className="public-places-heading"><div><span className="public-places-eyebrow">YOLDAŞ MƏKANLAR</span><h1>Biznes məkanlarını kəşf et</h1><p>Yaxınlıqdakı mağaza, otel, anbar və logistika mərkəzlərini xəritədə tap.</p></div><Link className="public-places-owner-link" to="/my/business-places">Məkanlarıma keç <ArrowRight size={17}/></Link></header>
   <section className="public-places-toolbar"><label className="public-places-search"><Search size={18}/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Məkan, ünvan və ya şəhər axtar..."/></label><select value={category} onChange={e=>setCategory(e.target.value)}><option value="">Bütün kateqoriyalar</option>{categories.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select><select value={countryId} onChange={e=>{setCountryId(e.target.value);setCityId("");}}><option value="">Bütün ölkələr</option>{(countriesQuery.data??[]).map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select>{countryId&&<select value={cityId} onChange={e=>setCityId(e.target.value)}><option value="">Bütün şəhərlər</option>{(citiesQuery.data??[]).map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select>}<span className="public-places-count">{places.length} məkan</span></section>
