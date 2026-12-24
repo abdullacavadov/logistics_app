@@ -19,6 +19,46 @@ class BusinessPlaceController extends Controller
         return response()->json(['data' => DB::table('business_categories')->where('is_active', true)->orderBy('name')->get()]);
     }
 
+    public function publicIndex(Request $request)
+    {
+        $query = DB::table('business_places as bp')
+            ->join('business_categories as bc', 'bc.id', '=', 'bp.category_id')
+            ->leftJoin('countries as c', 'c.id', '=', 'bp.country_id')
+            ->leftJoin('locations as l', 'l.id', '=', 'bp.location_id')
+            ->where('bp.status', 'published');
+
+        if ($request->filled('search')) {
+            $search = trim((string) $request->query('search'));
+            $query->where(function ($q) use ($search) {
+                $q->where('bp.name', 'like', '%' . $search . '%')
+                  ->orWhere('bp.address', 'like', '%' . $search . '%')
+                  ->orWhere('l.name', 'like', '%' . $search . '%');
+            });
+        }
+        if ($request->filled('category_id')) $query->where('bp.category_id', (int) $request->query('category_id'));
+        if ($request->filled('country_id')) $query->where('bp.country_id', (int) $request->query('country_id'));
+        if ($request->filled('location_id')) $query->where('bp.location_id', (int) $request->query('location_id'));
+
+        $places = $query->orderBy('bp.name')->limit(300)->get([
+            'bp.id', 'bp.name', 'bp.description', 'bp.address', 'bp.lat', 'bp.lng',
+            'bp.phone', 'bp.email', 'bp.website', 'bp.socials',
+            'bc.id as category_id', 'bc.name as category_name',
+            'c.name as country_name', 'l.name as city_name'
+        ]);
+        foreach ($places as $place) {
+            $place->socials = $place->socials ? json_decode($place->socials, true) : [];
+            $place->images = DB::table('business_place_images')
+                ->where('business_place_id', $place->id)
+                ->orderBy('sort_order')->orderBy('id')->get(['id', 'path', 'sort_order'])
+                ->map(function ($image) {
+                    $image->url = Storage::disk('public')->url($image->path);
+                    unset($image->path);
+                    return $image;
+                });
+        }
+        return response()->json(['data' => $places]);
+    }
+
     public function mine(Request $request)
     {
         if (!$this->owner($request)) return $this->forbidden();
