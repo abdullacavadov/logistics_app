@@ -62,8 +62,8 @@ export default function VerifyPhonePage() {
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (!/^\d{4}$/.test(code)) {
-      setClientError('4 rəqəmli təsdiq kodunu daxil edin.')
-      focusFirstInvalidField(formRef.current, { code: '4 rəqəmli təsdiq kodunu daxil edin.' })
+      setClientError('Telefonunuza gələn sms-dəki 4 rəqəmli təsdiq kodunu daxil edin.')
+      focusFirstInvalidField(formRef.current, { code: 'Telefonunuza gələn sms-dəki 4 rəqəmli təsdiq kodunu daxil edin.' })
       return
     }
     setClientError('')
@@ -113,7 +113,6 @@ export default function VerifyPhonePage() {
           <img src={logoLight} alt={APP_NAME} />
         </Link>
         <div className="auth-visual-copy">
-          <span className="auth-eyebrow">PHONE VERIFICATION</span>
           <h1>Hesabınızı<br /><em>təhlükəsiz</em> təsdiqləyin.</h1>
           <p>Telefon nömrəsinin təsdiqi hesabınıza giriş üçün tələb olunur.</p>
         </div>
