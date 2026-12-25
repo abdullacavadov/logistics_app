@@ -2,7 +2,7 @@
 
 > Bu fayl layihənin iş planının əsas mənbəyidir. Hər yeni işə başlamazdan əvvəl oxunmalı, iş tamamlandıqda isə statusu və nəticəsi burada yenilənməlidir.
 >
-> **Son yenilənmə:** 2026-12-24  
+> **Son yenilənmə:** 2026-12-25  
 > **İş qaydası:** Mərhələlər verilmiş ardıcıllıqla icra olunur. İş yalnız kod dəyişiklikləri edildikdə və mümkün yoxlamalar aparıldıqda `DONE` kimi işarələnir. Test istifadəçi tərəfindən tələb olunursa, lokal yoxlama nəticəsi ayrıca qeyd edilir.
 
 ## Statuslar
@@ -62,10 +62,16 @@
 - [ ] Xətaları istifadəçiyə uyğun mesajlarla göstərmək
 - [ ] Sınaq və nəticəni qeyd etmək
 
-### 3. Profil məlumatlarının yenilənməsi — `TODO`
-- [ ] Backend profil update endpoint-i və icazələri yoxlamaq
-- [ ] Frontend forması, validasiya və uğur/xəta mesajlarını hazırlamaq
-- [ ] Məlumatların təhlükəsiz saxlanmasını və yenidən yüklənməsini yoxlamaq
+### 3. Profil məlumatlarının yenilənməsi — `IN_PROGRESS`
+- [x] Backend profil endpoint-i: ad və e-poçtun update-i; email dəyişəndə email verification statusunu sıfırlamaq
+- [x] Telefon dəyişiklik sorğusu və authenticated-user-ə bağlı, hash-lənmiş OTP challenge
+- [x] Telefonu yalnız uğurlu OTP təsdiqindən sonra dəyişmək; köhnə nömrəni təsdiqə qədər saxlamaq
+- [x] Profil forması: ad, telefon, e-poçt; qeydiyyat ölkəsi və hesab tipi read-only/disabled
+- [x] Cari şifrə yoxlaması ilə şifrə yeniləmə endpoint-i və frontend forması
+- [x] Telefon OTP ilə şifrə bərpası, kod cəhd limiti və SMS göndəriş limitləri
+- [x] Profil, telefon OTP və şifrə bərpası səhifələrini route-lara qoşmaq; ümumi sidebar/topbar və Profil active state
+- [ ] Backend PHP syntax, migration və API Feature testlərini lokalda işlətmək
+- [ ] Frontend TypeScript/build və profil/OTP/şifrə axınlarını brauzerdə sınaqdan keçirmək
 
 ### 4. WhatsApp Web-dən scraping/import — `TODO`
 - [ ] İstifadə ssenarisini və məlumat mənbəyini dəqiqləşdirmək
