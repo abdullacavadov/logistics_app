@@ -5,6 +5,7 @@ export interface AuthUser {
   name: string
   email: string | null
   phone: string | null
+  country_id?: number
 }
 
 export interface AuthResponse {
