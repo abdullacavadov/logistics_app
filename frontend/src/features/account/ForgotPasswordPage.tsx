@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import type { AxiosError } from "axios";
 import { ArrowRight, LockKeyhole } from "lucide-react";
@@ -20,6 +20,13 @@ export default function ForgotPasswordPage() {
     const [error, setError] = useState("");
     const [message, setMessage] = useState("");
     const [busy, setBusy] = useState(false);
+    const [resendCountdown, setResendCountdown] = useState(0);
+    useEffect(() => {
+        if (resendCountdown <= 0) return;
+        const timer = window.setTimeout(() => setResendCountdown((value) => Math.max(0, value - 1)), 1000);
+        return () => window.clearTimeout(timer);
+    }, [resendCountdown]);
+
     async function requestCode(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
         const normalized = normalizePhoneNumber(phone, phoneCountry);
@@ -36,6 +43,8 @@ export default function ForgotPasswordPage() {
             setVerificationId(response.data.verification_id);
             setPhone(normalized);
             setMessage(response.message);
+            setCode("");
+            setResendCountdown(60);
         } catch (caught) {
             const apiError = caught as AxiosError<ApiError>;
             setError(
@@ -49,6 +58,26 @@ export default function ForgotPasswordPage() {
             setBusy(false);
         }
     }
+    async function resendCode() {
+        if (!verificationId || busy || resendCountdown > 0) return;
+        setBusy(true);
+        setError("");
+        try {
+            const response = await authApi.resendPasswordReset({ verification_id: verificationId });
+            setCode("");
+            setMessage(response.message);
+            setResendCountdown(60);
+        } catch (caught) {
+            const apiError = caught as AxiosError<ApiError>;
+            const retryAfter = Number(apiError.response?.headers["retry-after"] ?? 0);
+            const bodyRetryAfter = Number((apiError.response?.data as { error?: { retry_after?: number } } | undefined)?.error?.retry_after ?? 0);
+            setResendCountdown(Math.max(retryAfter, bodyRetryAfter));
+            setError(apiError.response?.data?.error?.message ?? apiError.response?.data?.message ?? "Yeni SMS kodu göndərilmədi.");
+        } finally {
+            setBusy(false);
+        }
+    }
+
     async function reset(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
         if (!/^\d{4}$/.test(code)) {
@@ -215,6 +244,15 @@ export default function ForgotPasswordPage() {
                                 {busy ? "Yenilənir…" : "Şifrəni yenilə"}{" "}
                                 <ArrowRight size={18} />
                             </button>
+                            <p className="auth-switch">
+                                Kod gəlmədi?{" "}
+                                <button type="button" className="auth-inline-button" onClick={resendCode} disabled={busy || resendCountdown > 0}>
+                                    {busy ? "Göndərilir…" : resendCountdown > 0 ? `Yenidən göndər (${resendCountdown}s)` : "Yenidən göndər"}
+                                </button>
+                            </p>
+                            <p className="auth-subtitle" role="status" aria-live="polite">
+                                {resendCountdown > 0 ? `Yeni kod istəməzdən əvvəl ${resendCountdown} saniyə gözləyin.` : "Yeni kod göndərə bilərsiniz."}
+                            </p>
                         </form>
                     )}
                     <p className="auth-switch">
