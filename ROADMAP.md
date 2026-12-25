@@ -56,7 +56,7 @@
 
 **Kateqoriya marker konfiqurasiyası (2026-12-24):** `business_categories` cədvəlinə `marker_color` və `marker_icon` sahələri əlavə edildi. Mövcud standart kateqoriyalara ilkin dəyərlər verilir; kateqoriya API-si və public məkan API-si bu məlumatları qaytarır. Xəritə markerləri və nəticə siyahısındakı ikonlar DB konfiqurasiyasından istifadə edir. Hazırda rəng/ikon yalnız DB-dən idarə olunur; admin idarəetmə UI-sı sonrakı işdir. Production Cron Job, real recurring bank charge və ümumi production testləri ayrıca mərhələdə qalır.
 
-## 2. OTP kodunu yenidən göndərmək problemi — `IN_PROGRESS`
+## 2. OTP kodunu yenidən göndərmək problemi — `DONE`
 - [x] Register resend endpoint və VerifyPhone frontend axınını audit etmək
 - [x] Forgot Password OTP servisi, challenge və reset UI-sını audit etmək
 - [x] Forgot Password üçün ayrıca resend endpoint və API client əlavə etmək
@@ -66,8 +66,10 @@
 - [x] Resend üçün 60 saniyə server cooldown, 5 OTP/SMS challenge limiti və endpoint throttle tətbiq etmək
 - [x] Carbon `diffInSeconds` əvəzinə timestamp hesablaması tətbiq etmək; resend cooldown-un yanlış 285 saniyə kimi göstərilməsi problemini register və forgot-password backend-lərində düzəltmək
 - [ ] Lokal sınaq: 60 saniyə tamamlandıqdan sonra resend sorğusunun keçməsi və 60 saniyədən əvvəl düzgün qalan saniyənin göstərilməsi
-- [ ] PHP syntax, Laravel feature test və frontend TypeScript/build yoxlamaları
+- [x] PHP syntax xətası düzəldildi (istifadəçi tərəfindən təsdiqləndi); Laravel feature test və frontend TypeScript/build yoxlamaları ayrıca yekun test mərhələsində
 - [ ] Register və Forgot Password üçün real SMS resend, cooldown, limit, köhnə kod və SMS provider failure sınaqları
+
+**Tamamlanma qeydi (2026-12-25):** Register və Forgot Password OTP resend axınları, 60 saniyə cooldown hesablamasının düzəlişi və syntax xətasının aradan qaldırılması tamamlandı. Syntax düzəlişinin istifadəçi tərəfindən edildiyi təsdiqlənib. Laravel feature test, frontend build və SMS provayderi ilə tam sınaqlar ayrıca yekun test mərhələsində qalır.
 
 ### 3. Profil məlumatlarının yenilənməsi — `DONE`
 - [x] Backend profil endpoint-i: ad və e-poçtun update-i; email dəyişəndə email verification statusunu sıfırlamaq
@@ -145,7 +147,7 @@
 ## Tamamlanmış işlərin qeydi
 | Tarix | Mərhələ | Nəticə | Yoxlama |
 |---|---|---|---|
-| 2026-12-25 | Profil məlumatlarının yenilənməsi — DONE | Profil redaktəsi, telefon OTP təsdiqi, şifrə yeniləmə/bərpası, show/hide ikonları və OTP rate-limit mesajları. | İstifadəçi lokal funksional yoxlamanın tamamlandığını təsdiqlədi. |
+| 2026-12-25 | OTP resend — DONE | Register/Forgot Password resend endpoint və UI, 60 saniyə cooldown, limitlər, SMS failure zamanı əvvəlki OTP-nin qorunması; Carbon cooldown bugfix və syntax xətasının düzəldilməsi. | Syntax xətası istifadəçi tərəfindən düzəldildi; Laravel feature test, frontend build və real SMS sınaqları ayrıca yekun test mərhələsindədir. |\n| 2026-12-25 | Profil məlumatlarının yenilənməsi — DONE | Profil redaktəsi, telefon OTP təsdiqi, şifrə yeniləmə/bərpası, show/hide ikonları və OTP rate-limit mesajları. | İstifadəçi lokal funksional yoxlamanın tamamlandığını təsdiqlədi. |
 |---|---|---|---|
 | 2026-12-24 | Sifarişlərdə naviqator seçimi — DONE | Yük və çatdırılma ünvanı düymələri üçün Google Maps, Waze və Apple Maps seçim modalı; koordinat yoxdursa ünvan əsasında keçid. | İstifadəçi lokal build və brauzer yoxlamalarının tamamlandığını təsdiqlədi. |
 | 2026-12-24 | Public məkan marşrutu və paylaşımı — implementasiya | Detal panelində Google Maps/Waze/Apple Maps istiqamətləri, Web Share/clipboard fallback və konkret məkan deep-link-i. | Kod dəyişiklikləri edildi; frontend build və real cihaz testləri hələ aparılmayıb. |
