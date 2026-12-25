@@ -45,7 +45,8 @@ class AccountController extends Controller
         try {
             $challenge = $otp->issue($request->user(), $data['phone'], 'phone_change');
         } catch (RuntimeException $exception) {
-            return response()->json(['error' => ['code' => $exception->getMessage(), 'message' => 'SMS göndərmə limiti bitib. Bir müddət sonra yenidən cəhd edin.']], 429);
+            $limit = $this->otpLimitDetails($exception);
+            return response()->json(['error' => ['code' => 'send_limit_reached', 'message' => $limit['message'], 'retry_after' => $limit['retry_after']]], 429, ['Retry-After' => (string) $limit['retry_after']]);
         }
 
         return response()->json([
@@ -91,13 +92,27 @@ class AccountController extends Controller
         try {
             $challenge = $otp->issuePasswordReset($data['phone']);
         } catch (RuntimeException $exception) {
-            return response()->json(['error' => ['code' => 'send_limit_reached', 'message' => 'SMS göndərmə limiti bitib. Bir müddət sonra yenidən cəhd edin.']], 429);
+            $limit = $this->otpLimitDetails($exception);
+            return response()->json(['error' => ['code' => 'send_limit_reached', 'message' => $limit['message'], 'retry_after' => $limit['retry_after']]], 429, ['Retry-After' => (string) $limit['retry_after']]);
         }
 
         return response()->json([
             'data' => ['verification_id' => $challenge['verification_id'], 'phone_masked' => $challenge['phone_masked'], 'expires_at' => $challenge['expires_at']],
             'message' => 'Əgər bu nömrə hesabla əlaqəlidirsə, təsdiq kodu SMS ilə göndərilib.',
         ], 200);
+    }
+
+    private function otpLimitDetails(RuntimeException $exception): array
+    {
+        $retryAfter = 86400;
+        if (str_starts_with($exception->getMessage(), 'send_limit_reached:')) {
+            $retryAfter = max(1, (int) substr($exception->getMessage(), strlen('send_limit_reached:')));
+        }
+        $minutes = (int) ceil($retryAfter / 60);
+        $message = $minutes >= 60
+            ? 'SMS sorğusu limiti dolub. Təxminən ' . (int) ceil($minutes / 60) . ' saat sonra yenidən cəhd edin.'
+            : 'SMS sorğusu limiti dolub. ' . $minutes . ' dəqiqə sonra yenidən cəhd edin.';
+        return ['retry_after' => $retryAfter, 'message' => $message];
     }
 
     public function resetPassword(Request $request, AccountOtpService $otp)
