@@ -147,6 +147,7 @@ export default function ForgotPasswordPage() {
                             ? "SMS kodunu və yeni şifrənizi daxil edin."
                             : "Hesabınıza bağlı telefon nömrəsini daxil edin. Təsdiq kodu SMS ilə göndəriləcək."}
                     </p>
+                    {message && verificationId && <p className="auth-subtitle" role="status">{message}</p>}
                     {!verificationId ? (
                         <form className="auth-form" onSubmit={requestCode}>
                             <label className="auth-field">
