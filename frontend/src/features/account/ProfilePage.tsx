@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { KeyRound, UserRound, ShieldCheck } from 'lucide-react'
+import { Eye, EyeOff, KeyRound, UserRound, ShieldCheck } from 'lucide-react'
 import type { AxiosError } from 'axios'
 import PhoneNumberField, { normalizePhoneNumber } from '../auth/PhoneNumberField'
 import { useAuth } from '../auth/hooks/useAuth'
@@ -29,6 +29,9 @@ export default function ProfilePage() {
   const [currentPassword, setCurrentPassword] = useState('')
   const [newPassword, setNewPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
+  const [showCurrentPassword, setShowCurrentPassword] = useState(false)
+  const [showNewPassword, setShowNewPassword] = useState(false)
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false)
   const [passwordMessage, setPasswordMessage] = useState('')
   const [passwordError, setPasswordError] = useState('')
   const [savingProfile, setSavingProfile] = useState(false)
@@ -113,9 +116,9 @@ export default function ProfilePage() {
         <section className="account-card">
           <div className="account-card-heading"><span className="account-icon"><ShieldCheck size={20} /></span><div><h2>Hesab təhlükəsizliyi</h2><p>Şifrənizi yeniləyin və hesab girişini qoruyun.</p></div></div>
           {!passwordOpen ? <button className="account-secondary-button" onClick={() => setPasswordOpen(true)}><KeyRound size={17} /> Şifrəni yenilə</button> : <form className="account-form" onSubmit={submitPassword}>
-            <label>Cari şifrə<input type="password" autoComplete="current-password" required value={currentPassword} onChange={event => setCurrentPassword(event.target.value)} /><Link className="account-forgot-link" to="/forget-password">Şifrəni unutmuşam</Link></label>
-            <label>Yeni şifrə<input type="password" autoComplete="new-password" minLength={8} required value={newPassword} onChange={event => setNewPassword(event.target.value)} /></label>
-            <label>Yeni şifrənin təkrarı<input type="password" autoComplete="new-password" minLength={8} required value={confirmPassword} onChange={event => setConfirmPassword(event.target.value)} /></label>
+            <label>Cari şifrə<div className="account-password-wrap"><input type={showCurrentPassword ? 'text' : 'password'} autoComplete="current-password" required value={currentPassword} onChange={event => setCurrentPassword(event.target.value)} /><button className="account-password-toggle" type="button" aria-label={showCurrentPassword ? 'Cari şifrəni gizlət' : 'Cari şifrəni göstər'} onClick={() => setShowCurrentPassword(value => !value)}>{showCurrentPassword ? <EyeOff size={18} /> : <Eye size={18} />}</button></div><Link className="account-forgot-link" to="/forget-password">Şifrəni unutmuşam</Link></label>
+            <label>Yeni şifrə<div className="account-password-wrap"><input type={showNewPassword ? 'text' : 'password'} autoComplete="new-password" minLength={8} required value={newPassword} onChange={event => setNewPassword(event.target.value)} /><button className="account-password-toggle" type="button" aria-label={showNewPassword ? 'Yeni şifrəni gizlət' : 'Yeni şifrəni göstər'} onClick={() => setShowNewPassword(value => !value)}>{showNewPassword ? <EyeOff size={18} /> : <Eye size={18} />}</button></div></label>
+            <label>Yeni şifrənin təkrarı<div className="account-password-wrap"><input type={showConfirmPassword ? 'text' : 'password'} autoComplete="new-password" minLength={8} required value={confirmPassword} onChange={event => setConfirmPassword(event.target.value)} /><button className="account-password-toggle" type="button" aria-label={showConfirmPassword ? 'Şifrə təkrarını gizlət' : 'Şifrə təkrarını göstər'} onClick={() => setShowConfirmPassword(value => !value)}>{showConfirmPassword ? <EyeOff size={18} /> : <Eye size={18} />}</button></div></label>
             {passwordError && <p className="account-alert is-error" role="alert">{passwordError}</p>}
             {passwordMessage && <p className="account-alert is-success" role="status">{passwordMessage}</p>}
             <div className="account-form-actions"><button className="account-primary-button" type="submit" disabled={savingPassword}>{savingPassword ? 'Yenilənir…' : 'Şifrəni yenilə'}</button><button className="account-secondary-button" type="button" onClick={() => { setPasswordOpen(false); setPasswordError(''); setPasswordMessage('') }}>Ləğv et</button></div>
