@@ -90,7 +90,7 @@ export default function ProfilePage() {
 
   const roleLabels: Record<string, string> = { shipper: 'Yük sahibi', carrier: 'Daşıyıcı', forwarder: 'Ekspeditor', business_owner: 'Məkan sahibi', admin: 'Administrator' }
   const role = auth.data?.data.roles?.map(item => roleLabels[item] ?? item).join(', ') || '—'
-  const countryId = (user as (typeof user & { country_id?: number }))?.country_id
+  const countryId = user?.country_id
   const country = countries.data?.find(item => item.id === countryId)?.name ?? '—'
 
   return <div className="app-shell" data-theme="light">
