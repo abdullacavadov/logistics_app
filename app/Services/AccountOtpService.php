@@ -117,8 +117,13 @@ class AccountOtpService
             if ($challenge->send_count >= 5) {
                 throw new RuntimeException('send_limit_reached:86400');
             }
-            if (now()->diffInSeconds($challenge->last_sent_at) < 60) {
-                throw new RuntimeException('resend_too_soon:' . max(1, 60 - now()->diffInSeconds($challenge->last_sent_at)));
+            // Carbon's diffInSeconds may be signed (and fractional) across versions.
+            // Use timestamps and clamp future DB timestamps to avoid reporting an
+            // incorrect multi-minute cooldown to the client.
+            $lastSentAt = \\Illuminate\\Support\\Carbon::parse($challenge->last_sent_at)->getTimestamp();
+            $elapsedSeconds = max(0, now()->getTimestamp() - $lastSentAt);
+            if ($elapsedSeconds < 60) {
+                throw new RuntimeException('resend_too_soon:' . (60 - $elapsedSeconds));
             }
 
             // Keep the current OTP valid if the provider fails. Only rotate the hash
