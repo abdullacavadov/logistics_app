@@ -40,7 +40,9 @@ export default function ForgotPasswordPage() {
             const apiError = caught as AxiosError<ApiError>;
             setError(
                 apiError.response?.data?.error?.message ??
-                    apiError.response?.data?.message ??
+                    (apiError.response?.status === 429
+                        ? `Sorğu limiti dolub. ${Math.max(1, Math.ceil(Number(apiError.response.headers["retry-after"] ?? 60) / 60))} dəqiqə sonra yenidən cəhd edin.`
+                        : apiError.response?.data?.message) ??
                     "SMS sorğusu göndərilə bilmədi.",
             );
         } finally {
