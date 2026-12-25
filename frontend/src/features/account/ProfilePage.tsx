@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { KeyRound, UserRound, ShieldCheck } from 'lucide-react'
 import type { AxiosError } from 'axios'
@@ -113,7 +113,7 @@ export default function ProfilePage() {
         <section className="account-card">
           <div className="account-card-heading"><span className="account-icon"><ShieldCheck size={20} /></span><div><h2>Hesab təhlükəsizliyi</h2><p>Şifrənizi yeniləyin və hesab girişini qoruyun.</p></div></div>
           {!passwordOpen ? <button className="account-secondary-button" onClick={() => setPasswordOpen(true)}><KeyRound size={17} /> Şifrəni yenilə</button> : <form className="account-form" onSubmit={submitPassword}>
-            <label>Cari şifrə<input type="password" autoComplete="current-password" required value={currentPassword} onChange={event => setCurrentPassword(event.target.value)} /><a className="account-forgot-link" href="/forget-password">Şifrəni unutmuşam</a></label>
+            <label>Cari şifrə<input type="password" autoComplete="current-password" required value={currentPassword} onChange={event => setCurrentPassword(event.target.value)} /><Link className="account-forgot-link" to="/forget-password">Şifrəni unutmuşam</Link></label>
             <label>Yeni şifrə<input type="password" autoComplete="new-password" minLength={8} required value={newPassword} onChange={event => setNewPassword(event.target.value)} /></label>
             <label>Yeni şifrənin təkrarı<input type="password" autoComplete="new-password" minLength={8} required value={confirmPassword} onChange={event => setConfirmPassword(event.target.value)} /></label>
             {passwordError && <p className="account-alert is-error" role="alert">{passwordError}</p>}
