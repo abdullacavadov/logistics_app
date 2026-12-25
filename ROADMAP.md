@@ -64,6 +64,8 @@
 - [x] Register resend SMS delivery failure zamanı əvvəlki OTP hash/attempts/expiry məlumatını qorumaq
 - [x] Forgot Password resend SMS delivery failure zamanı əvvəlki OTP-ni etibarlı saxlamaq; uğurlu provayder qəbulundan sonra yeni hash-i aktivləşdirmək
 - [x] Resend üçün 60 saniyə server cooldown, 5 OTP/SMS challenge limiti və endpoint throttle tətbiq etmək
+- [x] Carbon `diffInSeconds` əvəzinə timestamp hesablaması tətbiq etmək; resend cooldown-un yanlış 285 saniyə kimi göstərilməsi problemini register və forgot-password backend-lərində düzəltmək
+- [ ] Lokal sınaq: 60 saniyə tamamlandıqdan sonra resend sorğusunun keçməsi və 60 saniyədən əvvəl düzgün qalan saniyənin göstərilməsi
 - [ ] PHP syntax, Laravel feature test və frontend TypeScript/build yoxlamaları
 - [ ] Register və Forgot Password üçün real SMS resend, cooldown, limit, köhnə kod və SMS provider failure sınaqları
 
