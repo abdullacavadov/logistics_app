@@ -4723,3 +4723,17 @@ button.load-contact-action {
         width: 100%;
     }
 }
+
+.auth-forgot-password {
+    margin: -6px 0 0;
+    text-align: right;
+    font-size: 12px;
+}
+.auth-forgot-password a {
+    color: var(--primary, #0540ac);
+    font-weight: 650;
+    text-decoration: none;
+}
+.auth-forgot-password a:hover {
+    text-decoration: underline;
+}
