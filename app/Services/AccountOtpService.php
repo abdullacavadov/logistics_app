@@ -73,43 +73,48 @@ class AccountOtpService
 
     public function verifyPhoneChange(User $authenticatedUser, string $verificationId, string $code): User
     {
-        return DB::transaction(function () use ($authenticatedUser, $verificationId, $code) {
+        $result = DB::transaction(function () use ($authenticatedUser, $verificationId, $code) {
             $challenge = DB::table('account_otp_challenges')->where('verification_id', $verificationId)->lockForUpdate()->first();
             if (!$challenge || $challenge->purpose !== 'phone_change' || (int) $challenge->user_id !== $authenticatedUser->id || $challenge->consumed_at || now()->greaterThan($challenge->expires_at)) {
-                throw new RuntimeException('verification_unavailable');
+                return ['error' => 'verification_unavailable'];
             }
-            if ($challenge->attempts >= 5) throw new RuntimeException('attempt_limit_reached');
+            if ($challenge->attempts >= 5) return ['error' => 'attempt_limit_reached'];
             if (!Hash::check($code, $challenge->code_hash)) {
                 DB::table('account_otp_challenges')->where('id', $challenge->id)->increment('attempts');
-                throw new RuntimeException('invalid_code');
+                return ['error' => 'invalid_code'];
             }
             if (User::where('phone', $challenge->phone)->where('id', '!=', $authenticatedUser->id)->exists()) {
-                throw new RuntimeException('phone_already_used');
+                return ['error' => 'phone_already_used'];
             }
             DB::table('account_otp_challenges')->where('user_id', $authenticatedUser->id)->where('purpose', 'phone_change')->whereNull('consumed_at')->update(['consumed_at' => now(), 'updated_at' => now()]);
             $user = User::lockForUpdate()->findOrFail($authenticatedUser->id);
             $user->forceFill(['phone' => $challenge->phone, 'phone_verified_at' => now()])->save();
-            return $user;
+            return ['user' => $user];
         });
+
+        if (isset($result['error'])) throw new RuntimeException($result['error']);
+        return $result['user'];
     }
 
     public function resetPassword(string $verificationId, string $code, string $password): void
     {
-        DB::transaction(function () use ($verificationId, $code, $password) {
+        $result = DB::transaction(function () use ($verificationId, $code, $password) {
             $challenge = DB::table('account_otp_challenges')->where('verification_id', $verificationId)->lockForUpdate()->first();
             if (!$challenge || $challenge->purpose !== 'password_reset' || $challenge->consumed_at || now()->greaterThan($challenge->expires_at)) {
-                throw new RuntimeException('verification_unavailable');
+                return ['error' => 'verification_unavailable'];
             }
-            if ($challenge->attempts >= 5) throw new RuntimeException('attempt_limit_reached');
+            if ($challenge->attempts >= 5) return ['error' => 'attempt_limit_reached'];
             if (!Hash::check($code, $challenge->code_hash)) {
                 DB::table('account_otp_challenges')->where('id', $challenge->id)->increment('attempts');
-                throw new RuntimeException('invalid_code');
+                return ['error' => 'invalid_code'];
             }
             $user = User::lockForUpdate()->findOrFail($challenge->user_id);
             $user->forceFill(['password' => $password])->save();
-            DB::table('account_otp_challenges')->where('id', $challenge->id)->update(['consumed_at' => now(), 'updated_at' => now()]);
             DB::table('account_otp_challenges')->where('user_id', $user->id)->where('purpose', 'password_reset')->whereNull('consumed_at')->update(['consumed_at' => now(), 'updated_at' => now()]);
+            return ['ok' => true];
         });
+
+        if (isset($result['error'])) throw new RuntimeException($result['error']);
     }
 
     private function maskPhone(string $phone): string
