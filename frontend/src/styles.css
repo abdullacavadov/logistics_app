@@ -4737,3 +4737,28 @@ button.load-contact-action {
 .auth-forgot-password a:hover {
     text-decoration: underline;
 }
+
+.account-password-wrap {
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+.account-password-wrap input {
+    padding-right: 46px;
+}
+.account-password-toggle {
+    position: absolute;
+    right: 5px;
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 34px;
+    border: 0;
+    border-radius: 8px;
+    color: var(--text-soft);
+    background: transparent;
+}
+.account-password-toggle:hover {
+    color: var(--primary);
+    background: var(--surface-soft);
+}
