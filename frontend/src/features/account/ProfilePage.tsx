@@ -64,7 +64,7 @@ export default function ProfilePage() {
       setProfileMessage(response.message ?? 'Profil məlumatları yeniləndi.')
     } catch (caught) {
       const error = caught as AxiosError<AccountError>
-      setProfileError(error.response?.data?.error?.message ?? error.response?.data?.message ?? 'Profil məlumatlarını saxlamaq mümkün olmadı.')
+      setProfileError(error.response?.data?.error?.message ?? (error.response?.status === 429 ? `Sorğu limiti dolub. ${Math.max(1, Math.ceil(Number(error.response.headers['retry-after'] ?? 60) / 60))} dəqiqə sonra yenidən cəhd edin.` : error.response?.data?.message) ?? 'Profil məlumatlarını saxlamaq mümkün olmadı.')
     } finally {
       setSavingProfile(false)
     }
