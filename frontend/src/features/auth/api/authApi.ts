@@ -65,7 +65,7 @@ export const authApi = {
     return data
   },
 
-  async logout(): Promise<void> {
+  async updateProfile(payload: { name: string; email: string | null }): Promise<AuthResponse> {\n    const { data } = await api.put<AuthResponse>('/auth/profile', payload)\n    return data\n  },\n\n  async requestPhoneChange(payload: { phone: string }): Promise<PhoneVerificationPendingResponse> {\n    await initializeCsrf()\n    const { data } = await api.post<PhoneVerificationPendingResponse>('/auth/profile/phone-change', payload)\n    return data\n  },\n\n  async verifyPhoneChange(payload: { verification_id: string; code: string }): Promise<AuthResponse> {\n    await initializeCsrf()\n    const { data } = await api.post<AuthResponse>('/auth/profile/phone-change/verify', payload)\n    return data\n  },\n\n  async updatePassword(payload: { current_password: string; password: string; password_confirmation: string }): Promise<{ message: string }> {\n    await initializeCsrf()\n    const { data } = await api.put<{ message: string }>('/auth/password', payload)\n    return data\n  },\n\n  async requestPasswordReset(payload: { phone: string }): Promise<PhoneVerificationPendingResponse> {\n    await initializeCsrf()\n    const { data } = await api.post<PhoneVerificationPendingResponse>('/auth/password/forgot', payload)\n    return data\n  },\n\n  async resetPassword(payload: { verification_id: string; code: string; password: string; password_confirmation: string }): Promise<{ message: string }> {\n    await initializeCsrf()\n    const { data } = await api.post<{ message: string }>('/auth/password/reset', payload)\n    return data\n  },\n\n  async logout(): Promise<void> {
     await initializeCsrf()
     await api.post('/auth/logout')
   },
