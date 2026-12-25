@@ -85,6 +85,9 @@ class PhoneVerificationService
             if (!$challenge || $challenge->consumed_at || now()->greaterThan($challenge->expires_at)) {
                 throw new RuntimeException('verification_unavailable');
             }
+            if (now()->diffInSeconds($challenge->last_sent_at) < 60) {
+                throw new RuntimeException('resend_too_soon');
+            }
             if ($challenge->send_count >= 5 || !RateLimiter::attempt(
                 'phone-verification:' . $challenge->user_id,
                 5,
@@ -92,9 +95,6 @@ class PhoneVerificationService
                 86400
             )) {
                 throw new RuntimeException('send_limit_reached');
-            }
-            if (now()->diffInSeconds($challenge->last_sent_at) < 60) {
-                throw new RuntimeException('resend_too_soon');
             }
 
             DB::table('phone_verification_challenges')->where('id', $challenge->id)->update([
