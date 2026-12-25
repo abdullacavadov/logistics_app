@@ -56,11 +56,16 @@
 
 **Kateqoriya marker konfiqurasiyası (2026-12-24):** `business_categories` cədvəlinə `marker_color` və `marker_icon` sahələri əlavə edildi. Mövcud standart kateqoriyalara ilkin dəyərlər verilir; kateqoriya API-si və public məkan API-si bu məlumatları qaytarır. Xəritə markerləri və nəticə siyahısındakı ikonlar DB konfiqurasiyasından istifadə edir. Hazırda rəng/ikon yalnız DB-dən idarə olunur; admin idarəetmə UI-sı sonrakı işdir. Production Cron Job, real recurring bank charge və ümumi production testləri ayrıca mərhələdə qalır.
 
-## 2. OTP kodunu yenidən göndərmək problemi — `TODO`
-- [ ] OTP resend endpoint və frontend axınını yoxlamaq
-- [ ] Müddət, limit, əvvəlki kodun etibarsızlaşdırılması və SMS göndərişini yoxlamaq
-- [ ] Xətaları istifadəçiyə uyğun mesajlarla göstərmək
-- [ ] Sınaq və nəticəni qeyd etmək
+## 2. OTP kodunu yenidən göndərmək problemi — `IN_PROGRESS`
+- [x] Register resend endpoint və VerifyPhone frontend axınını audit etmək
+- [x] Forgot Password OTP servisi, challenge və reset UI-sını audit etmək
+- [x] Forgot Password üçün ayrıca resend endpoint və API client əlavə etmək
+- [x] Forgot Password səhifəsinə 60 saniyə countdown, resend düyməsi və xəta/gözləmə mesajları əlavə etmək
+- [x] Register resend SMS delivery failure zamanı əvvəlki OTP hash/attempts/expiry məlumatını qorumaq
+- [x] Forgot Password resend SMS delivery failure zamanı əvvəlki OTP-ni etibarlı saxlamaq; uğurlu provayder qəbulundan sonra yeni hash-i aktivləşdirmək
+- [x] Resend üçün 60 saniyə server cooldown, 5 OTP/SMS challenge limiti və endpoint throttle tətbiq etmək
+- [ ] PHP syntax, Laravel feature test və frontend TypeScript/build yoxlamaları
+- [ ] Register və Forgot Password üçün real SMS resend, cooldown, limit, köhnə kod və SMS provider failure sınaqları
 
 ### 3. Profil məlumatlarının yenilənməsi — `DONE`
 - [x] Backend profil endpoint-i: ad və e-poçtun update-i; email dəyişəndə email verification statusunu sıfırlamaq
