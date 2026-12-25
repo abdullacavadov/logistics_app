@@ -23,6 +23,7 @@ Route::prefix('v1')->group(function () {
     Route::post('auth/verify-phone', [AuthController::class, 'verifyPhone'])->middleware('throttle:10,1');
     Route::post('auth/resend-phone-code', [AuthController::class, 'resendPhoneCode'])->middleware('throttle:3,1');
     Route::post('auth/password/forgot', [AccountController::class, 'requestPasswordReset'])->middleware('throttle:10,1');
+    Route::post('auth/password/resend', [AccountController::class, 'resendPasswordReset'])->middleware('throttle:3,1');
     Route::post('auth/password/reset', [AccountController::class, 'resetPassword'])->middleware('throttle:10,1');
     Route::get('catalog/countries', [CatalogController::class, 'countries'])->middleware('throttle:60,1');
     Route::get('catalog/locations', [CatalogController::class, 'locations'])->middleware('throttle:60,1');
