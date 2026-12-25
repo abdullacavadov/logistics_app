@@ -86,7 +86,7 @@ class AccountOtpService
             if (User::where('phone', $challenge->phone)->where('id', '!=', $authenticatedUser->id)->exists()) {
                 throw new RuntimeException('phone_already_used');
             }
-            DB::table('account_otp_challenges')->where('id', $challenge->id)->update(['consumed_at' => now(), 'updated_at' => now()]);
+            DB::table('account_otp_challenges')->where('user_id', $authenticatedUser->id)->where('purpose', 'phone_change')->whereNull('consumed_at')->update(['consumed_at' => now(), 'updated_at' => now()]);
             $user = User::lockForUpdate()->findOrFail($authenticatedUser->id);
             $user->forceFill(['phone' => $challenge->phone, 'phone_verified_at' => now()])->save();
             return $user;
