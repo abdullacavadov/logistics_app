@@ -134,6 +134,7 @@ export default function LoginPage() {
               </div>
               {fieldErrors.password && <small className="auth-error" role="alert">{fieldErrors.password}</small>}
             </label>
+            <p className="auth-forgot-password"><Link to="/forget-password">Şifrəni unutmusunuz?</Link></p>
             {errorMessage && <p className="auth-error" role="alert">{errorMessage}</p>}
             <button className="auth-submit" type="submit" disabled={loginMutation.isPending}>
               {loginMutation.isPending ? 'Daxil olunur…' : 'Daxil ol'} <ArrowRight size={18} />
