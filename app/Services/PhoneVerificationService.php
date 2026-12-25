@@ -107,6 +107,8 @@ class PhoneVerificationService
                 'updated_at' => now(),
             ]);
 
+            // Return the pre-rotation challenge snapshot. If SMS delivery fails,
+            // restore the previous hash so a code that the user already has remains valid.
             return $challenge;
         });
 
