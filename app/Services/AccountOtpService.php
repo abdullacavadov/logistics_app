@@ -101,6 +101,65 @@ class AccountOtpService
         return $result['user'];
     }
 
+    public function resendPasswordReset(string $verificationId): array
+    {
+        $code = (string) random_int(1000, 9999);
+
+        $result = DB::transaction(function () use ($verificationId, $code) {
+            $challenge = DB::table('account_otp_challenges')
+                ->where('verification_id', $verificationId)
+                ->lockForUpdate()
+                ->first();
+
+            if (!$challenge || $challenge->purpose !== 'password_reset' || $challenge->consumed_at || now()->greaterThan($challenge->expires_at)) {
+                throw new RuntimeException('verification_unavailable');
+            }
+            if ($challenge->send_count >= 5) {
+                throw new RuntimeException('send_limit_reached:86400');
+            }
+            if (now()->diffInSeconds($challenge->last_sent_at) < 60) {
+                throw new RuntimeException('resend_too_soon:' . max(1, 60 - now()->diffInSeconds($challenge->last_sent_at)));
+            }
+
+            // Keep the current OTP valid if the provider fails. Only rotate the hash
+            // after the provider has accepted the replacement SMS.
+            DB::table('account_otp_challenges')->where('id', $challenge->id)->update([
+                'send_count' => $challenge->send_count + 1,
+                'last_sent_at' => now(),
+                'updated_at' => now(),
+            ]);
+
+            $sent = false;
+            try {
+                $this->sms->sendOtp((string) $challenge->phone, $code);
+                $sent = true;
+            } catch (\Throwable $exception) {
+                Log::warning('Password reset OTP resend failed.', [
+                    'exception_class' => get_class($exception),
+                ]);
+            }
+
+            if ($sent) {
+                DB::table('account_otp_challenges')->where('id', $challenge->id)->update([
+                    'code_hash' => Hash::make($code),
+                    'attempts' => 0,
+                    'expires_at' => now()->addMinutes(5),
+                    'updated_at' => now(),
+                ]);
+            }
+
+            return [
+                'verification_id' => $verificationId,
+                'phone_masked' => $this->maskPhone((string) $challenge->phone),
+                'expires_at' => ($sent ? now()->addMinutes(5) : \Illuminate\Support\Carbon::parse($challenge->expires_at))->toISOString(),
+                'sms_sent' => $sent,
+                'retry_after' => 60,
+            ];
+        });
+
+        return $result;
+    }
+
     public function resetPassword(string $verificationId, string $code, string $password): void
     {
         $result = DB::transaction(function () use ($verificationId, $code, $password) {
