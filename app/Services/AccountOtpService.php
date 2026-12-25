@@ -49,7 +49,7 @@ class AccountOtpService
         try {
             $this->sms->sendOtp($phone, $code);
             $sent = true;
-        } catch (\\Throwable $exception) {
+        } catch (\Throwable $exception) {
             Log::warning('Account OTP SMS delivery failed.', ['purpose' => $purpose, 'exception_class' => get_class($exception)]);
         }
 
