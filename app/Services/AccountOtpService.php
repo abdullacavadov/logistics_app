@@ -16,10 +16,15 @@ class AccountOtpService
 
     public function issue(?User $user, string $phone, string $purpose): array
     {
-        $limitKey = 'account-otp:' . $purpose . ':' . ($user?->id ?? hash('sha256', $phone));
-        if (!RateLimiter::attempt($limitKey, 5, fn () => true, 86400)) {
-            throw new RuntimeException('send_limit_reached');
+        // Versioned key avoids carrying stale counters from the earlier OTP implementation.
+        // Include the target phone so an abandoned request for another number cannot
+        // exhaust the current phone-change/reset attempt's allowance.
+        $phoneKey = hash('sha256', $phone);
+        $limitKey = 'account-otp:v2:' . $purpose . ':' . ($user?->id ?? 'guest') . ':' . $phoneKey;
+        if (RateLimiter::tooManyAttempts($limitKey, 5)) {
+            throw new RuntimeException('send_limit_reached:' . RateLimiter::availableIn($limitKey));
         }
+        RateLimiter::hit($limitKey, 86400);
 
         $code = (string) random_int(1000, 9999);
         $verificationId = (string) Str::uuid();
@@ -49,7 +54,7 @@ class AccountOtpService
         try {
             $this->sms->sendOtp($phone, $code);
             $sent = true;
-        } catch (\Throwable $exception) {
+        } catch (\\Throwable $exception) {
             Log::warning('Account OTP SMS delivery failed.', ['purpose' => $purpose, 'exception_class' => get_class($exception)]);
         }
 
