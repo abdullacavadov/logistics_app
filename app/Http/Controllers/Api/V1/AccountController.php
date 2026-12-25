@@ -1,14 +1,15 @@
 <?php
 
-namespace App\\Http\\Controllers\\Api\\V1;
+namespace App\Http\\Controllers\\Api\\V1;
 
-use App\\Http\\Controllers\\Controller;
+use App\Http\\Controllers\\Controller;
 use App\\Models\\User;
 use App\\Services\\AccountOtpService;
-use Illuminate\\Http\\Request;
-use Illuminate\\Support\\Facades\\DB;
-use Illuminate\\Support\\Facades\\Hash;
-use Illuminate\\Validation\\Rule;\nuse RuntimeException;
+use Illuminate\Http\\Request;
+use Illuminate\Support\\Facades\\DB;
+use Illuminate\Support\\Facades\\Hash;
+use Illuminate\Validation\\Rule;
+use RuntimeException;
 
 class AccountController extends Controller
 {
@@ -38,7 +39,11 @@ class AccountController extends Controller
             return response()->json(['message' => 'Telefon nömrəsi dəyişməyib.']);
         }
 
-        try {\n            $challenge = $otp->issue($request->user(), $data['phone'], 'phone_change');\n        } catch (RuntimeException $exception) {\n            return response()->json(['error' => ['code' => $exception->getMessage(), 'message' => 'SMS göndərmə limiti bitib. Bir müddət sonra yenidən cəhd edin.']], 429);\n        }
+        try {
+            $challenge = $otp->issue($request->user(), $data['phone'], 'phone_change');
+        } catch (RuntimeException $exception) {
+            return response()->json(['error' => ['code' => $exception->getMessage(), 'message' => 'SMS göndərmə limiti bitib. Bir müddət sonra yenidən cəhd edin.']], 429);
+        }
 
         return response()->json([
             'data' => ['verification_id' => $challenge['verification_id'], 'phone_masked' => $challenge['phone_masked'], 'expires_at' => $challenge['expires_at']],
@@ -49,7 +54,13 @@ class AccountController extends Controller
     public function verifyPhoneChange(Request $request, AccountOtpService $otp)
     {
         $data = $request->validate(['verification_id' => 'required|uuid', 'code' => 'required|string|regex:/^[0-9]{4}$/']);
-        try {\n            $user = $otp->verifyPhoneChange($request->user(), $data['verification_id'], $data['code']);\n        } catch (RuntimeException $exception) {\n            $code = $exception->getMessage();\n            $messages = ['invalid_code' => 'Təsdiq kodu yanlışdır.', 'attempt_limit_reached' => 'Cəhd limiti bitib. Yeni kod istəyin.', 'verification_unavailable' => 'Təsdiq kodunun vaxtı bitib və ya artıq istifadə olunub.', 'phone_already_used' => 'Bu telefon nömrəsi başqa hesabda istifadə olunur.'];\n            return response()->json(['error' => ['code' => $code, 'message' => $messages[$code] ?? 'Telefonu təsdiqləmək mümkün olmadı.']], 422);\n        }
+        try {
+            $user = $otp->verifyPhoneChange($request->user(), $data['verification_id'], $data['code']);
+        } catch (RuntimeException $exception) {
+            $code = $exception->getMessage();
+            $messages = ['invalid_code' => 'Təsdiq kodu yanlışdır.', 'attempt_limit_reached' => 'Cəhd limiti bitib. Yeni kod istəyin.', 'verification_unavailable' => 'Təsdiq kodunun vaxtı bitib və ya artıq istifadə olunub.', 'phone_already_used' => 'Bu telefon nömrəsi başqa hesabda istifadə olunur.'];
+            return response()->json(['error' => ['code' => $code, 'message' => $messages[$code] ?? 'Telefonu təsdiqləmək mümkün olmadı.']], 422);
+        }
 
         return response()->json(['data' => ['user' => $user, 'roles' => $user->roles()], 'message' => 'Telefon nömrəsi dəyişdirildi və təsdiqləndi.']);
     }
@@ -74,7 +85,11 @@ class AccountController extends Controller
     public function requestPasswordReset(Request $request, AccountOtpService $otp)
     {
         $data = $request->validate(['phone' => ['required', 'string', 'regex:/^\\+[1-9][0-9]{7,14}$/']]);
-        try {\n            $challenge = $otp->issuePasswordReset($data['phone']);\n        } catch (RuntimeException $exception) {\n            return response()->json(['error' => ['code' => 'send_limit_reached', 'message' => 'SMS göndərmə limiti bitib. Bir müddət sonra yenidən cəhd edin.']], 429);\n        }
+        try {
+            $challenge = $otp->issuePasswordReset($data['phone']);
+        } catch (RuntimeException $exception) {
+            return response()->json(['error' => ['code' => 'send_limit_reached', 'message' => 'SMS göndərmə limiti bitib. Bir müddət sonra yenidən cəhd edin.']], 429);
+        }
 
         return response()->json([
             'data' => ['verification_id' => $challenge['verification_id'], 'phone_masked' => $challenge['phone_masked'], 'expires_at' => $challenge['expires_at']],
@@ -90,7 +105,13 @@ class AccountController extends Controller
             'password' => 'required|string|min:8|confirmed',
         ]);
 
-        try {\n            $otp->resetPassword($data['verification_id'], $data['code'], $data['password']);\n        } catch (RuntimeException $exception) {\n            $code = $exception->getMessage();\n            $messages = ['invalid_code' => 'Təsdiq kodu yanlışdır.', 'attempt_limit_reached' => 'Cəhd limiti bitib. Yeni kod istəyin.', 'verification_unavailable' => 'Təsdiq kodu yanlışdır, vaxtı bitib və ya istifadə olunub.'];\n            return response()->json(['error' => ['code' => $code, 'message' => $messages[$code] ?? 'Şifrəni yeniləmək mümkün olmadı.']], 422);\n        }
+        try {
+            $otp->resetPassword($data['verification_id'], $data['code'], $data['password']);
+        } catch (RuntimeException $exception) {
+            $code = $exception->getMessage();
+            $messages = ['invalid_code' => 'Təsdiq kodu yanlışdır.', 'attempt_limit_reached' => 'Cəhd limiti bitib. Yeni kod istəyin.', 'verification_unavailable' => 'Təsdiq kodu yanlışdır, vaxtı bitib və ya istifadə olunub.'];
+            return response()->json(['error' => ['code' => $code, 'message' => $messages[$code] ?? 'Şifrəni yeniləmək mümkün olmadı.']], 422);
+        }
 
         return response()->json(['message' => 'Şifrə yeniləndi. Yeni şifrə ilə daxil ola bilərsiniz.']);
     }
