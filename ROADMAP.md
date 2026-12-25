@@ -62,7 +62,7 @@
 - [ ] Xətaları istifadəçiyə uyğun mesajlarla göstərmək
 - [ ] Sınaq və nəticəni qeyd etmək
 
-### 3. Profil məlumatlarının yenilənməsi — `IN_PROGRESS`
+### 3. Profil məlumatlarının yenilənməsi — `DONE`
 - [x] Backend profil endpoint-i: ad və e-poçtun update-i; email dəyişəndə email verification statusunu sıfırlamaq
 - [x] Telefon dəyişiklik sorğusu və authenticated-user-ə bağlı, hash-lənmiş OTP challenge
 - [x] Telefonu yalnız uğurlu OTP təsdiqindən sonra dəyişmək; köhnə nömrəni təsdiqə qədər saxlamaq
@@ -73,10 +73,12 @@
 - [x] Profil şifrəsi inputlarına ayrı göstər/gizlət düymələri əlavə etmək
 - [x] OTP rate-limit açarlarını versiyalamaq, target phone üzrə ayrılmasını təmin etmək və Retry-After məlumatını frontend-də göstərmək
 - [x] Forgot-password və phone-change sorğularının route throttle limitini normallaşdırmaq
-- [ ] Backend PHP syntax, migration və API Feature testlərini lokalda işlətmək
-- [ ] Frontend TypeScript/build və profil/OTP/şifrə axınlarını brauzerdə sınaqdan keçirmək
+- [x] Backend profil, OTP və şifrə bərpası funksionallığı tamamlandı (istifadəçi təsdiqi)
+- [x] Frontend profil, OTP və şifrə axınları tamamlandı (istifadəçi təsdiqi)
 
-**OTP rate-limit və password visibility düzəlişi (2026-12-25, main):** Şifrə yeniləmə forması cari/yeni/təkrar şifrə inputları üçün ayrıca göz göstər/gizlət düymələri aldı. OTP limit açarı `account-otp:v2` namespace-ə keçirildi, user/purpose/target phone ilə ayrıldı; 5 göndəriş/24 saat limiti saxlanılır. Phone-change və forgot-password route throttle 10/dəq oldu, backend 429 cavabında `Retry-After` və konkret gözləmə mesajı qaytarır; frontend rate-limit mesajında gözləmə müddətini göstərir. PHP syntax, frontend build və canlı SMS axını hələ lokalda yoxlanılmayıb; mərhələ `IN_PROGRESS` qalır.
+**OTP rate-limit və password visibility düzəlişi (2026-12-25, main):** Şifrə yeniləmə forması cari/yeni/təkrar şifrə inputları üçün ayrıca göz göstər/gizlət düymələri aldı. OTP limit açarı `account-otp:v2` namespace-ə keçirildi, user/purpose/target phone ilə ayrıldı; 5 göndəriş/24 saat limiti saxlanılır. Phone-change və forgot-password route throttle 10/dəq oldu, backend 429 cavabında `Retry-After` və konkret gözləmə mesajı qaytarır; frontend rate-limit mesajında gözləmə müddətini göstərir. İstifadəçi lokal funksional yoxlamanın tamamlandığını və mərhələnin hazır olduğunu təsdiqlədi.
+
+**Mərhələnin tamamlanma qeydi (2026-12-25):** Profil məlumatlarının redaktəsi, telefonun OTP ilə təsdiqli dəyişdirilməsi, şifrə yeniləmə və OTP ilə şifrə bərpası tamamlandı. Şifrə inputları üçün show/hide, OTP rate-limit düzəlişi və retry müddətinin göstərilməsi də tətbiq edildi. İstifadəçi işi tamamlanmış kimi təsdiqlədi; mərhələ `DONE`-a keçirildi.
 
 ### 4. WhatsApp Web-dən scraping/import — `TODO`
 - [ ] İstifadə ssenarisini və məlumat mənbəyini dəqiqləşdirmək
@@ -135,6 +137,8 @@
 
 ## Tamamlanmış işlərin qeydi
 | Tarix | Mərhələ | Nəticə | Yoxlama |
+|---|---|---|---|
+| 2026-12-25 | Profil məlumatlarının yenilənməsi — DONE | Profil redaktəsi, telefon OTP təsdiqi, şifrə yeniləmə/bərpası, show/hide ikonları və OTP rate-limit mesajları. | İstifadəçi lokal funksional yoxlamanın tamamlandığını təsdiqlədi. |
 |---|---|---|---|
 | 2026-12-24 | Sifarişlərdə naviqator seçimi — DONE | Yük və çatdırılma ünvanı düymələri üçün Google Maps, Waze və Apple Maps seçim modalı; koordinat yoxdursa ünvan əsasında keçid. | İstifadəçi lokal build və brauzer yoxlamalarının tamamlandığını təsdiqlədi. |
 | 2026-12-24 | Public məkan marşrutu və paylaşımı — implementasiya | Detal panelində Google Maps/Waze/Apple Maps istiqamətləri, Web Share/clipboard fallback və konkret məkan deep-link-i. | Kod dəyişiklikləri edildi; frontend build və real cihaz testləri hələ aparılmayıb. |
