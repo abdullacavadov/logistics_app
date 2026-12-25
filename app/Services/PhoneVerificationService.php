@@ -132,7 +132,7 @@ class PhoneVerificationService
         return [
             'verification_id' => $verificationId,
             'phone_masked' => $this->maskPhone((string) $user->phone),
-            'expires_at' => now()->addMinutes(5)->toISOString(),
+            'expires_at' => $sent ? now()->addMinutes(5)->toISOString() : $challenge->expires_at,
             'sms_sent' => $sent,
         ];
     }
