@@ -151,7 +151,7 @@ class AccountOtpService
             return [
                 'verification_id' => $verificationId,
                 'phone_masked' => $this->maskPhone((string) $challenge->phone),
-                'expires_at' => ($sent ? now()->addMinutes(5) : now()->parse($challenge->expires_at))->toISOString(),
+                'expires_at' => ($sent ? now()->addMinutes(5) : \\Illuminate\\Support\\Carbon::parse($challenge->expires_at))->toISOString(),
                 'sms_sent' => $sent,
                 'retry_after' => 60,
             ];
