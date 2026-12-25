@@ -133,7 +133,7 @@ class AccountOtpService
             try {
                 $this->sms->sendOtp((string) $challenge->phone, $code);
                 $sent = true;
-            } catch (\\Throwable $exception) {
+            } catch (\Throwable $exception) {
                 Log::warning('Password reset OTP resend failed.', [
                     'exception_class' => get_class($exception),
                 ]);
@@ -151,7 +151,7 @@ class AccountOtpService
             return [
                 'verification_id' => $verificationId,
                 'phone_masked' => $this->maskPhone((string) $challenge->phone),
-                'expires_at' => ($sent ? now()->addMinutes(5) : \\Illuminate\\Support\\Carbon::parse($challenge->expires_at))->toISOString(),
+                'expires_at' => ($sent ? now()->addMinutes(5) : \Illuminate\Support\Carbon::parse($challenge->expires_at))->toISOString(),
                 'sms_sent' => $sent,
                 'retry_after' => 60,
             ];
