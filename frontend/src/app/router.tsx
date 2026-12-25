@@ -19,6 +19,9 @@ import DriverOffersPage from '../features/assignments/DriverOffersPage'
 import BusinessPlacesPage from '../features/business-places/BusinessPlacesPage'
 import PublicBusinessPlacesPage from '../features/business-places/PublicBusinessPlacesPage'
 import BusinessPlaceCheckoutPage from '../features/business-places/BusinessPlaceCheckoutPage'
+import ProfilePage from '../features/account/ProfilePage'
+import PhoneChangeVerifyPage from '../features/account/PhoneChangeVerifyPage'
+import ForgotPasswordPage from '../features/account/ForgotPasswordPage'
 
 export function AppRouter() {
   return (
@@ -26,6 +29,9 @@ export function AppRouter() {
       <Route path="/login" element={<LoginPage />} />
       <Route path="/register" element={<RegisterPage />} />
       <Route path="/verify-phone" element={<VerifyPhonePage />} />
+      <Route path="/forget-password" element={<ForgotPasswordPage />} />
+      <Route path="/profile" element={<RequireAuth><ProfilePage /></RequireAuth>} />
+      <Route path="/profile/verify-phone" element={<RequireAuth><PhoneChangeVerifyPage /></RequireAuth>} />
       <Route path="/my/loads" element={<RequireAuth><MyLoadsPage /></RequireAuth>} />
       <Route path="/loads/new" element={<RequireAuth><LoadFormPage /></RequireAuth>} />
       <Route path="/loads/map" element={<LoadsMapPage />} />
