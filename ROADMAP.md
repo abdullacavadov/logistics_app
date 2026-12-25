@@ -70,8 +70,13 @@
 - [x] Cari şifrə yoxlaması ilə şifrə yeniləmə endpoint-i və frontend forması
 - [x] Telefon OTP ilə şifrə bərpası, kod cəhd limiti və SMS göndəriş limitləri
 - [x] Profil, telefon OTP və şifrə bərpası səhifələrini route-lara qoşmaq; ümumi sidebar/topbar və Profil active state
+- [x] Profil şifrəsi inputlarına ayrı göstər/gizlət düymələri əlavə etmək
+- [x] OTP rate-limit açarlarını versiyalamaq, target phone üzrə ayrılmasını təmin etmək və Retry-After məlumatını frontend-də göstərmək
+- [x] Forgot-password və phone-change sorğularının route throttle limitini normallaşdırmaq
 - [ ] Backend PHP syntax, migration və API Feature testlərini lokalda işlətmək
 - [ ] Frontend TypeScript/build və profil/OTP/şifrə axınlarını brauzerdə sınaqdan keçirmək
+
+**OTP rate-limit və password visibility düzəlişi (2026-12-25, main):** Şifrə yeniləmə forması cari/yeni/təkrar şifrə inputları üçün ayrıca göz göstər/gizlət düymələri aldı. OTP limit açarı `account-otp:v2` namespace-ə keçirildi, user/purpose/target phone ilə ayrıldı; 5 göndəriş/24 saat limiti saxlanılır. Phone-change və forgot-password route throttle 10/dəq oldu, backend 429 cavabında `Retry-After` və konkret gözləmə mesajı qaytarır; frontend rate-limit mesajında gözləmə müddətini göstərir. PHP syntax, frontend build və canlı SMS axını hələ lokalda yoxlanılmayıb; mərhələ `IN_PROGRESS` qalır.
 
 ### 4. WhatsApp Web-dən scraping/import — `TODO`
 - [ ] İstifadə ssenarisini və məlumat mənbəyini dəqiqləşdirmək
