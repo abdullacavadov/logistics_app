@@ -96,6 +96,12 @@ export const authApi = {
     return data
   },
 
+  async resendPasswordReset(payload: { verification_id: string }): Promise<PhoneVerificationPendingResponse> {
+    await initializeCsrf()
+    const { data } = await api.post<PhoneVerificationPendingResponse>('/auth/password/resend', payload)
+    return data
+  },
+
   async resetPassword(payload: { verification_id: string; code: string; password: string; password_confirmation: string }): Promise<{ message: string }> {
     await initializeCsrf()
     const { data } = await api.post<{ message: string }>('/auth/password/reset', payload)
