@@ -2,6 +2,7 @@
 use App\Http\Controllers\Api\V1\ApplicationController;
 use App\Http\Controllers\Api\V1\AssignmentController;
 use App\Http\Controllers\Api\V1\AuthController;
+use App\Http\Controllers\Api\V1\AccountController;
 use App\Http\Controllers\Api\V1\CarrierRouteController;
 use App\Http\Controllers\Api\V1\BusinessPlaceController;
 use App\Http\Controllers\Api\V1\CatalogController;
@@ -21,6 +22,8 @@ Route::prefix('v1')->group(function () {
     Route::post('auth/login', [AuthController::class, 'login']);
     Route::post('auth/verify-phone', [AuthController::class, 'verifyPhone'])->middleware('throttle:10,1');
     Route::post('auth/resend-phone-code', [AuthController::class, 'resendPhoneCode'])->middleware('throttle:3,1');
+    Route::post('auth/password/forgot', [AccountController::class, 'requestPasswordReset'])->middleware('throttle:5,1');
+    Route::post('auth/password/reset', [AccountController::class, 'resetPassword'])->middleware('throttle:10,1');
     Route::get('catalog/countries', [CatalogController::class, 'countries'])->middleware('throttle:60,1');
     Route::get('catalog/locations', [CatalogController::class, 'locations'])->middleware('throttle:60,1');
     Route::get('catalog/nearest-location', [CatalogController::class, 'nearestLocation'])->middleware('throttle:60,1');
@@ -40,6 +43,10 @@ Route::prefix('v1')->group(function () {
 
     Route::middleware(['auth:sanctum', EnsurePhoneIsVerified::class, 'throttle:60,1'])->group(function () {
         Route::get('auth/me', [AuthController::class, 'me']);
+        Route::put('auth/profile', [AccountController::class, 'updateProfile']);
+        Route::post('auth/profile/phone-change', [AccountController::class, 'requestPhoneChange'])->middleware('throttle:3,1');
+        Route::post('auth/profile/phone-change/verify', [AccountController::class, 'verifyPhoneChange'])->middleware('throttle:10,1');
+        Route::put('auth/password', [AccountController::class, 'updatePassword']);
         Route::get('notifications', [NotificationController::class, 'index']);
         Route::post('notifications/{id}/read', [NotificationController::class, 'markRead']);
         Route::post('auth/logout', [AuthController::class, 'logout']);

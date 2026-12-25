@@ -1,0 +1,125 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\User;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Str;
+use RuntimeException;
+
+class AccountOtpService
+{
+    public function __construct(private PostaGuverciniSmsService $sms) {}
+
+    public function issue(?User $user, string $phone, string $purpose): array
+    {
+        $limitKey = 'account-otp:' . $purpose . ':' . ($user?->id ?? hash('sha256', $phone));
+        if (!RateLimiter::attempt($limitKey, 5, fn () => true, 86400)) {
+            throw new RuntimeException('send_limit_reached');
+        }
+
+        $code = (string) random_int(1000, 9999);
+        $verificationId = (string) Str::uuid();
+        $now = now();
+
+        DB::transaction(function () use ($user, $phone, $purpose, $code, $verificationId, $now) {
+            DB::table('account_otp_challenges')->where('purpose', $purpose)
+                ->when($user, fn ($query) => $query->where('user_id', $user->id), fn ($query) => $query->where('phone', $phone))
+                ->whereNull('consumed_at')->update(['consumed_at' => $now, 'updated_at' => $now]);
+
+            DB::table('account_otp_challenges')->insert([
+                'verification_id' => $verificationId,
+                'user_id' => $user?->id,
+                'phone' => $phone,
+                'purpose' => $purpose,
+                'code_hash' => Hash::make($code),
+                'attempts' => 0,
+                'send_count' => 1,
+                'last_sent_at' => $now,
+                'expires_at' => $now->copy()->addMinutes(5),
+                'created_at' => $now,
+                'updated_at' => $now,
+            ]);
+        });
+
+        $sent = false;
+        try {
+            $this->sms->sendOtp($phone, $code);
+            $sent = true;
+        } catch (\Throwable $exception) {
+            Log::warning('Account OTP SMS delivery failed.', ['purpose' => $purpose, 'exception_class' => get_class($exception)]);
+        }
+
+        return [
+            'verification_id' => $verificationId,
+            'phone_masked' => $this->maskPhone($phone),
+            'expires_at' => $now->copy()->addMinutes(5)->toISOString(),
+            'sms_sent' => $sent,
+        ];
+    }
+
+    public function issuePasswordReset(string $phone): array
+    {
+        $user = User::where('phone', $phone)->whereNotNull('phone_verified_at')->first();
+        // Keep the response shape identical to avoid revealing whether a phone is registered.
+        if (!$user) {
+            return ['verification_id' => (string) Str::uuid(), 'phone_masked' => $this->maskPhone($phone), 'expires_at' => now()->addMinutes(5)->toISOString(), 'sms_sent' => true];
+        }
+        return $this->issue($user, $phone, 'password_reset');
+    }
+
+    public function verifyPhoneChange(User $authenticatedUser, string $verificationId, string $code): User
+    {
+        $result = DB::transaction(function () use ($authenticatedUser, $verificationId, $code) {
+            $challenge = DB::table('account_otp_challenges')->where('verification_id', $verificationId)->lockForUpdate()->first();
+            if (!$challenge || $challenge->purpose !== 'phone_change' || (int) $challenge->user_id !== $authenticatedUser->id || $challenge->consumed_at || now()->greaterThan($challenge->expires_at)) {
+                return ['error' => 'verification_unavailable'];
+            }
+            if ($challenge->attempts >= 5) return ['error' => 'attempt_limit_reached'];
+            if (!Hash::check($code, $challenge->code_hash)) {
+                DB::table('account_otp_challenges')->where('id', $challenge->id)->increment('attempts');
+                return ['error' => 'invalid_code'];
+            }
+            if (User::where('phone', $challenge->phone)->where('id', '!=', $authenticatedUser->id)->exists()) {
+                return ['error' => 'phone_already_used'];
+            }
+            DB::table('account_otp_challenges')->where('user_id', $authenticatedUser->id)->where('purpose', 'phone_change')->whereNull('consumed_at')->update(['consumed_at' => now(), 'updated_at' => now()]);
+            $user = User::lockForUpdate()->findOrFail($authenticatedUser->id);
+            $user->forceFill(['phone' => $challenge->phone, 'phone_verified_at' => now()])->save();
+            return ['user' => $user];
+        });
+
+        if (isset($result['error'])) throw new RuntimeException($result['error']);
+        return $result['user'];
+    }
+
+    public function resetPassword(string $verificationId, string $code, string $password): void
+    {
+        $result = DB::transaction(function () use ($verificationId, $code, $password) {
+            $challenge = DB::table('account_otp_challenges')->where('verification_id', $verificationId)->lockForUpdate()->first();
+            if (!$challenge || $challenge->purpose !== 'password_reset' || $challenge->consumed_at || now()->greaterThan($challenge->expires_at)) {
+                return ['error' => 'verification_unavailable'];
+            }
+            if ($challenge->attempts >= 5) return ['error' => 'attempt_limit_reached'];
+            if (!Hash::check($code, $challenge->code_hash)) {
+                DB::table('account_otp_challenges')->where('id', $challenge->id)->increment('attempts');
+                return ['error' => 'invalid_code'];
+            }
+            $user = User::lockForUpdate()->findOrFail($challenge->user_id);
+            $user->forceFill(['password' => $password])->save();
+            DB::table('account_otp_challenges')->where('user_id', $user->id)->where('purpose', 'password_reset')->whereNull('consumed_at')->update(['consumed_at' => now(), 'updated_at' => now()]);
+            return ['ok' => true];
+        });
+
+        if (isset($result['error'])) throw new RuntimeException($result['error']);
+    }
+
+    private function maskPhone(string $phone): string
+    {
+        $digits = preg_replace('/\\D+/', '', $phone);
+        return strlen($digits) <= 4 ? '••••' : '+' . substr($digits, 0, 3) . str_repeat('•', max(3, strlen($digits) - 5)) . substr($digits, -2);
+    }
+}

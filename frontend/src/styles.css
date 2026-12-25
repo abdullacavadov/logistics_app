@@ -4550,3 +4550,190 @@ button.load-contact-action {
         height: 36px;
     }
 }
+
+
+/* Account profile and password recovery */
+.account-page {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 22px;
+    width: min(100%, 980px);
+    margin: 0 auto;
+    padding: 28px 30px 42px;
+}
+.account-card {
+    min-width: 0;
+    padding: 25px;
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    background: var(--surface);
+    box-shadow: var(--shadow);
+}
+.account-card-heading {
+    display: flex;
+    align-items: flex-start;
+    gap: 13px;
+    margin-bottom: 22px;
+}
+.account-icon {
+    display: grid;
+    place-items: center;
+    flex: 0 0 42px;
+    width: 42px;
+    height: 42px;
+    border-radius: 12px;
+    color: var(--primary);
+    background: var(--primary-soft);
+}
+.account-card-heading h2 {
+    margin: 0 0 5px;
+    color: var(--text);
+    font-size: 19px;
+    font-weight: 750;
+}
+.account-card-heading p {
+    margin: 0;
+    color: var(--text-soft);
+    font-size: 13px;
+    line-height: 1.5;
+}
+.account-form {
+    display: grid;
+    gap: 17px;
+}
+.account-form > label,
+.account-readonly-grid label {
+    display: grid;
+    gap: 7px;
+    color: var(--text);
+    font-size: 13px;
+    font-weight: 650;
+}
+.account-form input {
+    width: 100%;
+    min-width: 0;
+    height: 44px;
+    padding: 0 12px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    outline: none;
+    color: var(--text);
+    background: var(--surface);
+    font: inherit;
+    font-weight: 450;
+}
+.account-form input:focus {
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 12%, transparent);
+}
+.account-form input:disabled {
+    color: var(--text-soft);
+    background: var(--surface-soft);
+    opacity: 1;
+}
+.account-form label small,
+.account-help {
+    color: var(--text-soft);
+    font-size: 12px;
+    line-height: 1.5;
+    font-weight: 400;
+}
+.account-phone-wrap .auth-phone-input-wrap {
+    min-height: 44px;
+}
+.account-readonly-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+}
+.account-primary-button,
+.account-secondary-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 42px;
+    width: fit-content;
+    padding: 0 17px;
+    border: 1px solid transparent;
+    border-radius: 10px;
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 700;
+}
+.account-primary-button {
+    color: #fff;
+    background: var(--primary);
+}
+.account-secondary-button {
+    color: var(--text);
+    border-color: var(--line);
+    background: var(--surface);
+}
+.account-primary-button:disabled {
+    opacity: .65;
+    cursor: wait;
+}
+.account-alert {
+    margin: 0;
+    padding: 10px 12px;
+    border-radius: 9px;
+    font-size: 13px;
+    line-height: 1.5;
+}
+.account-alert.is-error {
+    color: #b42318;
+    background: #fff1f0;
+}
+.account-alert.is-success {
+    color: #087443;
+    background: #eaf8ef;
+}
+.account-form-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+.account-forgot-link {
+    width: fit-content;
+    color: var(--primary);
+    font-size: 12px;
+    font-weight: 600;
+    text-decoration: none;
+}
+.account-forgot-link:hover {
+    text-decoration: underline;
+}
+.account-otp-card {
+    width: min(100%, 620px);
+}
+@media (max-width: 680px) {
+    .account-page {
+        padding: 18px 14px 30px;
+        gap: 15px;
+    }
+    .account-card {
+        padding: 20px 16px;
+    }
+    .account-readonly-grid {
+        grid-template-columns: 1fr;
+    }
+    .account-primary-button,
+    .account-secondary-button {
+        width: 100%;
+    }
+}
+
+.auth-forgot-password {
+    margin: -6px 0 0;
+    text-align: right;
+    font-size: 12px;
+}
+.auth-forgot-password a {
+    color: var(--primary, #0540ac);
+    font-weight: 650;
+    text-decoration: none;
+}
+.auth-forgot-password a:hover {
+    text-decoration: underline;
+}
