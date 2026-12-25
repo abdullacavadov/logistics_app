@@ -13,6 +13,7 @@ export interface AuthResponse {
     user: AuthUser
     roles: string[]
   }
+  message?: string
 }
 
 export interface PhoneVerificationPendingResponse {
