@@ -169,7 +169,6 @@ export default function RegisterPage() {
                     <img src={logoLight} alt={APP_NAME} />
                 </Link>
                 <div className="auth-visual-copy">
-                    <span className="auth-eyebrow">YOUR LOGISTICS NETWORK</span>
                     <h1>
                         Logistika
                         <br />

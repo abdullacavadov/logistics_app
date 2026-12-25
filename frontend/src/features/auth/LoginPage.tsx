@@ -85,7 +85,6 @@ export default function LoginPage() {
           <img src={logoLight} alt={APP_NAME} />
         </Link>
         <div className="auth-visual-copy">
-          <span className="auth-eyebrow">LOGISTICS, CONNECTED</span>
           <h1>Daşınmalarınızı<br /><em>daha ağıllı</em> idarə edin.</h1>
           <p>Yük sahibləri və daşıyıcılar üçün vahid logistika platforması.</p>
           <div className="auth-feature-list">
