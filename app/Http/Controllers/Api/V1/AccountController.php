@@ -21,9 +21,13 @@ class AccountController extends Controller
             'email' => ['nullable', 'email', 'max:190', Rule::unique('users', 'email')->ignore($user->id)],
         ]);
 
+        $email = isset($data['email']) && trim($data['email']) !== '' ? strtolower(trim($data['email'])) : null;
+        $emailChanged = $email !== $user->email;
+
         $user->forceFill([
             'name' => trim($data['name']),
-            'email' => isset($data['email']) && trim($data['email']) !== '' ? strtolower(trim($data['email'])) : null,
+            'email' => $email,
+            'email_verified_at' => $emailChanged ? null : $user->email_verified_at,
         ])->save();
 
         return response()->json(['data' => ['user' => $user, 'roles' => $user->roles()], 'message' => 'Profil məlumatları yeniləndi.']);
