@@ -115,6 +115,49 @@ class AccountController extends Controller
         return ['retry_after' => $retryAfter, 'message' => $message];
     }
 
+    public function resendPasswordReset(Request $request, AccountOtpService $otp)
+    {
+        $data = $request->validate(['verification_id' => 'required|uuid']);
+
+        try {
+            $challenge = $otp->resendPasswordReset($data['verification_id']);
+        } catch (RuntimeException $exception) {
+            $code = $exception->getMessage();
+            $retryAfter = null;
+            if (str_starts_with($code, 'resend_too_soon:')) {
+                $retryAfter = max(1, (int) substr($code, strlen('resend_too_soon:')));
+            } elseif (str_starts_with($code, 'send_limit_reached:')) {
+                $retryAfter = max(1, (int) substr($code, strlen('send_limit_reached:')));
+            }
+
+            $messages = [
+                'verification_unavailable' => 'Təsdiq sessiyası tapılmadı və ya vaxtı bitib. Yeni kod istəyin.',
+                'send_limit_reached' => 'Kod göndərmə limiti bitib.',
+            ];
+            return response()->json([
+                'error' => [
+                    'code' => str_starts_with($code, 'resend_too_soon:') ? 'resend_too_soon' : $code,
+                    'message' => $retryAfter && $retryAfter < 86400
+                        ? "Yeni kod istəməzdən əvvəl {$retryAfter} saniyə gözləyin."
+                        : ($messages[$code] ?? 'Yeni kod göndərilmədi. Bir qədər sonra yenidən cəhd edin.'),
+                    'retry_after' => $retryAfter,
+                ],
+            ], 429, $retryAfter ? ['Retry-After' => (string) $retryAfter] : []);
+        }
+
+        return response()->json([
+            'data' => [
+                'verification_id' => $challenge['verification_id'],
+                'phone_masked' => $challenge['phone_masked'],
+                'expires_at' => $challenge['expires_at'],
+            ],
+            'message' => $challenge['sms_sent']
+                ? 'Yeni şifrə bərpa kodu SMS ilə göndərildi.'
+                : 'SMS göndərilmədi. Əvvəlki kodunuz hələ etibarlıdır. Bir qədər sonra yenidən cəhd edin.',
+            'error' => $challenge['sms_sent'] ? null : ['code' => 'sms_delivery_failed'],
+        ], $challenge['sms_sent'] ? 200 : 503);
+    }
+
     public function resetPassword(Request $request, AccountOtpService $otp)
     {
         $data = $request->validate([
