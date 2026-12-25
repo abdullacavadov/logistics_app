@@ -85,8 +85,12 @@ class PhoneVerificationService
             if (!$challenge || $challenge->consumed_at || now()->greaterThan($challenge->expires_at)) {
                 throw new RuntimeException('verification_unavailable');
             }
-            if (now()->diffInSeconds($challenge->last_sent_at) < 60) {
-                throw new RuntimeException('resend_too_soon');
+            // Avoid Carbon's version-dependent signed diff behavior and keep
+            // the server's cooldown response bounded to the intended 60 seconds.
+            $lastSentAt = \\Illuminate\\Support\\Carbon::parse($challenge->last_sent_at)->getTimestamp();
+            $elapsedSeconds = max(0, now()->getTimestamp() - $lastSentAt);
+            if ($elapsedSeconds < 60) {
+                throw new RuntimeException('resend_too_soon:' . (60 - $elapsedSeconds));
             }
             if ($challenge->send_count >= 5 || !RateLimiter::attempt(
                 'phone-verification:' . $challenge->user_id,
